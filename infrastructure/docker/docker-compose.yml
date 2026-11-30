@@ -1,0 +1,36 @@
+# Optional: Postgres + Redis in containers (for machines without native installs, CI, or staging).
+# Local dev on Sindu's PC uses the native PostgreSQL 18 service instead.
+#
+#   docker compose -f infrastructure/docker/docker-compose.yml up -d
+#   DATABASE_URL=postgres://wedding:wedding@localhost:55432/wedding_dev
+name: wedding-invitations
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: wedding
+      POSTGRES_PASSWORD: wedding
+      POSTGRES_DB: wedding_dev
+    ports:
+      - '55432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U wedding -d wedding_dev']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    ports:
+      - '56379:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

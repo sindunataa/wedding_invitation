@@ -1,0 +1,130 @@
+import type { DesignDocumentInput } from './document';
+import { DEFAULT_THEME } from './factory';
+
+/**
+ * Small hand-written sample ("Elegant 01" draft) used by tests and as the first template seed.
+ * Text uses placeholders so it renders for any couple.
+ */
+export const SAMPLE_DESIGN: DesignDocumentInput = {
+  version: 1,
+  canvas: { width: 1080 },
+  theme: DEFAULT_THEME,
+  sections: [
+    {
+      id: 'cover',
+      kind: 'cover',
+      height: 1920,
+      background: {
+        color: '$background',
+        overlay: { color: '#000000', opacity: 0.15 },
+      },
+      elements: [
+        {
+          id: 'cover-label',
+          type: 'text',
+          x: 140,
+          y: 560,
+          width: 800,
+          height: 60,
+          content: 'The Wedding of',
+          style: {
+            fontFamily: '$body',
+            fontSize: 36,
+            color: '$muted',
+            textAlign: 'center',
+            letterSpacing: 6,
+            textTransform: 'uppercase',
+          },
+          animation: { type: 'fade', duration: 800, delay: 200 },
+        },
+        {
+          id: 'cover-names',
+          type: 'text',
+          x: 90,
+          y: 660,
+          width: 900,
+          height: 200,
+          content: '{{couple.groom.nickname}} & {{couple.bride.nickname}}',
+          style: {
+            fontFamily: '$script',
+            fontSize: 120,
+            color: '$primary',
+            textAlign: 'center',
+          },
+          animation: { type: 'zoom-in', duration: 1000, delay: 400 },
+        },
+        {
+          id: 'cover-divider',
+          type: 'shape',
+          shape: 'line',
+          x: 390,
+          y: 900,
+          width: 300,
+          height: 2,
+          stroke: { color: '$accent', width: 2 },
+        },
+        {
+          id: 'cover-guest',
+          type: 'text',
+          x: 140,
+          y: 1400,
+          width: 800,
+          height: 140,
+          content: 'Kepada Yth.\n{{guest.name}}',
+          style: { fontSize: 40, textAlign: 'center', lineHeight: 1.5 },
+        },
+      ],
+    },
+    {
+      id: 'event',
+      kind: 'event',
+      height: 1400,
+      background: { color: '$surface' },
+      elements: [
+        {
+          id: 'event-title',
+          type: 'text',
+          x: 140,
+          y: 120,
+          width: 800,
+          height: 100,
+          content: 'Akad Nikah',
+          style: { fontFamily: '$heading', fontSize: 72, fontWeight: 600, textAlign: 'center' },
+          animation: { type: 'slide-up' },
+        },
+        {
+          id: 'event-date',
+          type: 'text',
+          x: 140,
+          y: 260,
+          width: 800,
+          height: 120,
+          content: '{{events.akad.date}}\n{{events.akad.time}}',
+          style: { fontSize: 40, textAlign: 'center', lineHeight: 1.5 },
+        },
+        {
+          id: 'event-card',
+          type: 'shape',
+          shape: 'rect',
+          x: 90,
+          y: 440,
+          width: 900,
+          height: 420,
+          fill: '$background',
+          stroke: { color: '$secondary', width: 2 },
+          borderRadius: 32,
+        },
+        {
+          id: 'event-place',
+          type: 'text',
+          x: 140,
+          y: 500,
+          width: 800,
+          height: 300,
+          content: '{{events.akad.venue}}\n{{events.akad.address}}',
+          style: { fontSize: 36, textAlign: 'center', lineHeight: 1.6 },
+        },
+      ],
+    },
+  ],
+};

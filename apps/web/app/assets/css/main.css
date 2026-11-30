@@ -1,0 +1,17 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Lato', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Playfair Display', ui-serif, Georgia, serif;
+
+  --color-brand-50: #fbf8f3;
+  --color-brand-100: #f3ece0;
+  --color-brand-300: #c9b79c;
+  --color-brand-500: #8b7355;
+  --color-brand-700: #5e4d38;
+  --color-brand-900: #3e3427;
+}
+
+html {
+  @apply bg-brand-50 text-brand-900 antialiased;
+}

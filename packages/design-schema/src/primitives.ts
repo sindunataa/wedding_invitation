@@ -1,0 +1,78 @@
+import { z } from 'zod';
+
+/** Stable id for sections and elements (unique within one document). */
+export const idSchema = z
+  .string()
+  .min(1)
+  .max(64)
+  .regex(/^[A-Za-z0-9_-]+$/, 'id may only contain letters, digits, "_" and "-"');
+
+export const hexColorSchema = z
+  .string()
+  .regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/, 'expected #rgb, #rgba, #rrggbb or #rrggbbaa');
+
+export const THEME_COLOR_TOKENS = [
+  'primary',
+  'secondary',
+  'accent',
+  'background',
+  'surface',
+  'text',
+  'muted',
+] as const;
+export type ThemeColorToken = (typeof THEME_COLOR_TOKENS)[number];
+
+/** Reference to a theme color, e.g. "$primary". Switching theme recolors every element that uses it. */
+export const themeColorRefSchema = z.templateLiteral(['$', z.enum(THEME_COLOR_TOKENS)]);
+
+/** A color is either a literal hex value or a theme token reference. */
+export const colorValueSchema = z.union([hexColorSchema, themeColorRefSchema]);
+export type ColorValue = z.infer<typeof colorValueSchema>;
+
+export const THEME_FONT_TOKENS = ['heading', 'body', 'script'] as const;
+export type ThemeFontToken = (typeof THEME_FONT_TOKENS)[number];
+
+export const themeFontRefSchema = z.templateLiteral(['$', z.enum(THEME_FONT_TOKENS)]);
+
+/** A font is either a family name ("Playfair Display") or a theme token reference ("$heading"). */
+export const fontValueSchema = z.union([
+  themeFontRefSchema,
+  z
+    .string()
+    .min(1)
+    .max(100)
+    .regex(/^[^$]/, 'font family must not start with "$" (reserved for theme tokens)'),
+]);
+export type FontValue = z.infer<typeof fontValueSchema>;
+
+/**
+ * Asset reference: "asset:<id>" for files uploaded to our storage (resolved to a CDN URL by the
+ * renderer), or an absolute https URL for external images.
+ */
+export const assetRefSchema = z.union([
+  z.templateLiteral(['asset:', z.string().regex(/^[A-Za-z0-9_-]{1,64}$/)]),
+  z.url({ protocol: /^https$/ }),
+]);
+export type AssetRef = z.infer<typeof assetRefSchema>;
+
+export const ANIMATION_TYPES = [
+  'none',
+  'fade',
+  'slide-up',
+  'slide-down',
+  'slide-left',
+  'slide-right',
+  'zoom-in',
+  'zoom-out',
+  'rotate',
+] as const;
+
+export const animationSchema = z.object({
+  type: z.enum(ANIMATION_TYPES),
+  /** Milliseconds. */
+  duration: z.number().int().min(0).max(10_000).default(800),
+  /** Milliseconds. */
+  delay: z.number().int().min(0).max(10_000).default(0),
+  easing: z.enum(['linear', 'ease', 'ease-in', 'ease-out', 'ease-in-out']).default('ease-out'),
+});
+export type Animation = z.infer<typeof animationSchema>;
