@@ -29,6 +29,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@wedding/design-schema": "workspace:*",
     "zod": "^4.1.12"
   },
   "devDependencies": {

@@ -147,6 +147,13 @@ export class WeddingsService {
     return toPublicDto(aggregate);
   }
 
+  /** Cheap ownership check for other modules (designs, later guests, ...). 404 when not owned. */
+  async assertOwned(id: string, ownerId: string): Promise<void> {
+    if ((await this.repo.findOwnerId(id)) !== ownerId) {
+      throw new NotFoundException(NOT_FOUND);
+    }
+  }
+
   /** Someone else's wedding is reported as missing, not forbidden, so ids cannot be probed. */
   private async loadOwned(id: string, ownerId: string): Promise<WeddingAggregate> {
     const aggregate = await this.repo.findById(id);

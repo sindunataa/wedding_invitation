@@ -2,6 +2,7 @@
 
 export * from './auth';
 export * from './wedding';
+export * from './design';
 
 export type ComponentStatus = 'up' | 'down';
 

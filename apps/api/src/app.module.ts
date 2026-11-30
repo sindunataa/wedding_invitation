@@ -5,6 +5,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
 import { validateEnv } from './config/env';
 import { DatabaseModule } from './database/database.module';
+import { DesignsModule } from './designs/designs.module';
 import { HealthModule } from './health/health.module';
 import { UsersModule } from './users/users.module';
 import { WeddingsModule } from './weddings/weddings.module';
@@ -26,6 +27,7 @@ import { WeddingsModule } from './weddings/weddings.module';
     UsersModule,
     AuthModule,
     WeddingsModule,
+    DesignsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

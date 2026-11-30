@@ -3,8 +3,8 @@
 Platform SaaS undangan pernikahan digital: editor desain bergaya Canva, template, halaman undangan
 publik, manajemen tamu & RSVP.
 
-Status: **Phase 2 — kelola undangan** (buat, ubah mempelai & acara, publish, halaman publik
-sederhana). Sebelumnya: Phase 1 autentikasi, Phase 0 fondasi.
+Status: **Phase 3 — design document engine** (Design JSON per undangan, autosave, riwayat versi).
+Sebelumnya: Phase 2 kelola undangan, Phase 1 autentikasi, Phase 0 fondasi.
 Arsitektur dan keputusan: [`docs/architecture/overview.md`](docs/architecture/overview.md).
 
 ## Isi repo
@@ -93,6 +93,26 @@ Cek API langsung: http://localhost:3001/api/v1/health (200 = sehat, 503 = ada ya
 | `PUT /api/v1/weddings/:id/events` | Simpan daftar acara (urutan = urutan array) |
 | `POST /api/v1/weddings/:id/publish` / `unpublish` | Publikasi |
 | `GET /api/v1/public/weddings/:slug` | Data publik (hanya yang dipublikasikan) |
+
+## Desain (Phase 3)
+
+- Satu Design JSON per undangan (`design_documents.document`, JSONB). Dibuat dari desain contoh
+  saat tab Desain pertama kali dibuka. Setiap simpan divalidasi penuh oleh
+  `@wedding/design-schema`; error menyebut path persis (`document.sections.0.elements.2...`).
+- Maksimal 1 MB per desain (body JSON API dinaikkan ke 2 MB).
+- **Autosave:** web menyimpan 800 ms setelah perubahan terakhir, tidak pernah dua request sekaligus.
+- **Konflik:** setiap simpan membawa `revision`. Jika desain sudah disimpan dari tab/perangkat
+  lain, API menjawab 409 dan editor berhenti menyimpan sampai dimuat ulang.
+- **Versi:** otomatis paling sering tiap 10 menit (50 terakhir disimpan) + manual "Simpan versi"
+  (maks. 100). Memulihkan versi menyimpan desain yang diganti sebagai versi otomatis dulu.
+
+| Endpoint | Fungsi |
+| --- | --- |
+| `GET /api/v1/weddings/:id/design` | Muat desain (dibuat bila belum ada) |
+| `PUT /api/v1/weddings/:id/design` | Simpan `{ revision, document }` |
+| `GET/POST /api/v1/weddings/:id/design/versions` | Daftar / buat versi |
+| `GET /api/v1/weddings/:id/design/versions/:versionId` | Isi satu versi |
+| `POST /api/v1/weddings/:id/design/versions/:versionId/restore` | Pulihkan versi |
 
 ## Perintah
 

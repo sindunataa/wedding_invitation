@@ -43,6 +43,15 @@ export class WeddingsRepository {
     return row?.n ?? 0;
   }
 
+  async findOwnerId(id: string): Promise<string | undefined> {
+    const [row] = await this.db
+      .select({ ownerId: weddings.ownerId })
+      .from(weddings)
+      .where(eq(weddings.id, id))
+      .limit(1);
+    return row?.ownerId;
+  }
+
   findById(id: string): Promise<WeddingAggregate | undefined> {
     return this.findOne(eq(weddings.id, id));
   }
