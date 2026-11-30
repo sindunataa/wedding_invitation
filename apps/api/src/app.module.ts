@@ -8,6 +8,7 @@ import { DatabaseModule } from './database/database.module';
 import { DesignsModule } from './designs/designs.module';
 import { HealthModule } from './health/health.module';
 import { UsersModule } from './users/users.module';
+import { PublicInvitationModule } from './weddings/public-invitation.module';
 import { WeddingsModule } from './weddings/weddings.module';
 
 @Module({
@@ -28,6 +29,7 @@ import { WeddingsModule } from './weddings/weddings.module';
     AuthModule,
     WeddingsModule,
     DesignsModule,
+    PublicInvitationModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

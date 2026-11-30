@@ -227,12 +227,20 @@ onMounted(loadVersions);
           Atur teks, bentuk, gambar, dan layer di setiap section. Tema dan riwayat versi ada di halaman ini.
         </p>
       </div>
-      <NuxtLink
-        :to="`/editor/${wedding.id}`"
-        class="rounded-lg bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-900"
-      >
-        Buka editor
-      </NuxtLink>
+      <div class="flex flex-wrap gap-2">
+        <NuxtLink
+          :to="`/preview/${wedding.id}`"
+          class="rounded-lg border border-brand-300 bg-white px-4 py-2.5 text-sm font-semibold text-brand-900 hover:bg-brand-50"
+        >
+          Pratinjau
+        </NuxtLink>
+        <NuxtLink
+          :to="`/editor/${wedding.id}`"
+          class="rounded-lg bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-900"
+        >
+          Buka editor
+        </NuxtLink>
+      </div>
     </section>
 
     <div v-if="doc" class="grid gap-6 lg:grid-cols-[1fr_22rem]">

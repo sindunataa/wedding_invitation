@@ -11,14 +11,14 @@ import {
   type CreateWeddingInput,
   type EventsInput,
   getPublishIssues,
-  type PublicWeddingDto,
+  type PublicWeddingInfo,
   type SlugAvailabilityResponse,
   slugSchema,
   type UpdateWeddingInput,
   type WeddingDetailDto,
   type WeddingSummaryDto,
 } from '@wedding/types';
-import { toDetailDto, toPublicDto, toSummaryDto } from './wedding.mapper';
+import { toDetailDto, toPublicInfo, toSummaryDto } from './wedding.mapper';
 import { type WeddingAggregate, WeddingsRepository } from './weddings.repository';
 
 /** Abuse guard until plans (Phase 10) decide the real limit. */
@@ -138,13 +138,13 @@ export class WeddingsService {
   }
 
   /** Public invitation data; drafts look exactly like addresses that do not exist. */
-  async getPublished(slug: string): Promise<PublicWeddingDto> {
+  async getPublished(slug: string): Promise<{ weddingId: string; wedding: PublicWeddingInfo }> {
     const parsed = slugSchema.safeParse(slug);
     const aggregate = parsed.success ? await this.repo.findBySlug(parsed.data) : undefined;
     if (!aggregate || aggregate.wedding.status !== 'published') {
       throw new NotFoundException(NOT_FOUND);
     }
-    return toPublicDto(aggregate);
+    return { weddingId: aggregate.wedding.id, wedding: toPublicInfo(aggregate) };
   }
 
   /** Cheap ownership check for other modules (designs, later guests, ...). 404 when not owned. */

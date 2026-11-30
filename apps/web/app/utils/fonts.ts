@@ -14,6 +14,35 @@ export const FONT_CHOICES = [
   'Dancing Script',
 ] as const;
 
+/**
+ * Styles each offered family really has on Google Fonts. Asking for a weight a family lacks makes
+ * Google reject the whole stylesheet, so unknown families are requested without axes.
+ */
+const FONT_AXES: Record<string, string> = {
+  'Playfair Display': 'ital,wght@0,400;0,600;0,700;1,400',
+  'Cormorant Garamond': 'ital,wght@0,400;0,600;0,700;1,400',
+  Cinzel: 'wght@400;600;700',
+  Lora: 'ital,wght@0,400;0,600;0,700;1,400',
+  Lato: 'ital,wght@0,300;0,400;0,700;1,400',
+  Montserrat: 'ital,wght@0,300;0,400;0,600;0,700;1,400',
+  Poppins: 'ital,wght@0,300;0,400;0,600;0,700;1,400',
+  'Josefin Sans': 'ital,wght@0,300;0,400;0,600;0,700;1,400',
+  'Dancing Script': 'wght@400;600;700',
+};
+
+/** One Google Fonts stylesheet URL for several families (used in <head> by the renderer). */
+export function googleFontsHref(families: Iterable<string>): string | null {
+  const params = [...new Set(families)]
+    .filter((f) => f && !f.startsWith('$'))
+    .sort()
+    .map((family) => {
+      const name = encodeURIComponent(family).replace(/%20/g, '+');
+      const axes = FONT_AXES[family];
+      return `family=${name}${axes ? `:${axes}` : ''}`;
+    });
+  return params.length ? `https://fonts.googleapis.com/css2?${params.join('&')}&display=swap` : null;
+}
+
 const requested = new Map<string, Promise<void>>();
 
 function addStylesheet(href: string): Promise<boolean> {

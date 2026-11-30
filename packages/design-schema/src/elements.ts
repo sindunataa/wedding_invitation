@@ -56,7 +56,7 @@ export const cropSchema = z
     height: z.number().gt(0).max(1),
   })
   .refine((c) => c.x + c.width <= 1 + 1e-9 && c.y + c.height <= 1 + 1e-9, {
-    message: 'crop rectangle must stay inside the image',
+    message: 'Area potong harus berada di dalam gambar',
   });
 
 export const imageElementSchema = z.object({

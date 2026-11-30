@@ -83,7 +83,7 @@ describe('designDocumentSchema', () => {
     expect(result.issues).toEqual([
       {
         path: 'sections.1.elements.0.id',
-        message: 'duplicate id "cover-names" (also used at sections[0].elements[1])',
+        message: 'id "cover-names" dipakai dua kali (juga di sections[0].elements[1])',
       },
     ]);
   });

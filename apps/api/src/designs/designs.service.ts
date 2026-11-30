@@ -157,6 +157,11 @@ export class DesignsService {
     return toDesignDto((await this.repo.findByWedding(weddingId))!);
   }
 
+  /** The saved design for the public invitation; null when the couple never opened the editor. */
+  async findDocument(weddingId: string): Promise<DesignDocument | null> {
+    return (await this.repo.findByWedding(weddingId))?.document ?? null;
+  }
+
   private async ensure(weddingId: string): Promise<DesignDocumentRecord> {
     return (
       (await this.repo.findByWedding(weddingId)) ??

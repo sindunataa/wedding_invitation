@@ -247,7 +247,8 @@ describe('WeddingsService', () => {
       expect(published.status).toBe('published');
       expect(published.publishedAt).not.toBeNull();
 
-      const pub = await service.getPublished('rizky-aisyah');
+      const { weddingId, wedding: pub } = await service.getPublished('rizky-aisyah');
+      expect(weddingId).toBe(w.id);
       expect(pub).toMatchObject({ slug: 'rizky-aisyah', title: 'Rizky & Aisyah' });
       expect(pub.events[0]).not.toHaveProperty('id');
       expect(pub).not.toHaveProperty('ownerId');

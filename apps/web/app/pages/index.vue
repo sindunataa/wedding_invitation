@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const config = useRuntimeConfig();
-const { loggedIn } = useAuth();
+const { loggedIn, ensureLoaded } = useAuth();
+await ensureLoaded();
 </script>
 
 <template>

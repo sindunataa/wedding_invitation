@@ -2,7 +2,7 @@ import type {
   EventKind,
   PartnerRole,
   PersonDto,
-  PublicWeddingDto,
+  PublicWeddingInfo,
   WeddingDetailDto,
   WeddingEventDto,
   WeddingStatus,
@@ -64,7 +64,7 @@ export function toDetailDto({ wedding, couple, events }: WeddingAggregate): Wedd
   };
 }
 
-export function toPublicDto(aggregate: WeddingAggregate): PublicWeddingDto {
+export function toPublicInfo(aggregate: WeddingAggregate): PublicWeddingInfo {
   const detail = toDetailDto(aggregate);
   return {
     slug: detail.slug,

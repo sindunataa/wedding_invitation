@@ -6,3 +6,4 @@ export * from './document';
 export * from './placeholders';
 export * from './factory';
 export * from './samples';
+export * from './render';

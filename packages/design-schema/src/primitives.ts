@@ -5,11 +5,11 @@ export const idSchema = z
   .string()
   .min(1)
   .max(64)
-  .regex(/^[A-Za-z0-9_-]+$/, 'id may only contain letters, digits, "_" and "-"');
+  .regex(/^[A-Za-z0-9_-]+$/, 'id hanya boleh berisi huruf, angka, "_" dan "-"');
 
 export const hexColorSchema = z
   .string()
-  .regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/, 'expected #rgb, #rgba, #rrggbb or #rrggbbaa');
+  .regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/, 'Warna harus berformat #rgb, #rgba, #rrggbb atau #rrggbbaa');
 
 export const THEME_COLOR_TOKENS = [
   'primary',
@@ -41,7 +41,7 @@ export const fontValueSchema = z.union([
     .string()
     .min(1)
     .max(100)
-    .regex(/^[^$]/, 'font family must not start with "$" (reserved for theme tokens)'),
+    .regex(/^[^$]/, 'Nama font tidak boleh diawali "$" (khusus token tema)'),
 ]);
 export type FontValue = z.infer<typeof fontValueSchema>;
 

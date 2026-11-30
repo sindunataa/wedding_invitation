@@ -7,9 +7,14 @@ import type {
   UserDto,
 } from '@wedding/types';
 
-/** Logged-in user state (shared across the app and transferred from SSR) plus auth actions. */
+/**
+ * Logged-in user state (shared across the app and transferred from SSR) plus auth actions.
+ * The session is loaded lazily with `ensureLoaded()` (by the auth/guest middleware and pages that
+ * show the user), so public invitation pages never ask the API who is logged in.
+ */
 export function useAuth() {
   const user = useState<UserDto | null>('auth:user', () => null);
+  const loaded = useState('auth:loaded', () => false);
   const api = useApi();
 
   /** Loads the current user; a 401 simply means "not logged in". */
@@ -25,12 +30,26 @@ export function useAuth() {
     }
   }
 
+  /** Loads the session once per visit (on the server during SSR, reused by the client). */
+  async function ensureLoaded(): Promise<void> {
+    if (loaded.value) return;
+    try {
+      await refresh();
+    } catch (err) {
+      // API down: carry on as a guest; pages that need login will redirect.
+      console.error('[auth] could not load the session', err);
+    }
+    loaded.value = true;
+  }
+
   async function login(body: LoginRequest): Promise<void> {
     user.value = (await api<AuthResponse>('/auth/login', { method: 'POST', body })).user;
+    loaded.value = true;
   }
 
   async function register(body: RegisterRequest): Promise<void> {
     user.value = (await api<AuthResponse>('/auth/register', { method: 'POST', body })).user;
+    loaded.value = true;
   }
 
   async function logout(): Promise<void> {
@@ -54,6 +73,7 @@ export function useAuth() {
     user: readonly(user),
     loggedIn: computed(() => user.value !== null),
     refresh,
+    ensureLoaded,
     login,
     register,
     logout,

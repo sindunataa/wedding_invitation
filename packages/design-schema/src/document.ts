@@ -26,7 +26,7 @@ export const designDocumentSchema = z
         ctx.addIssue({
           code: 'custom',
           path: ['sections', si, 'id'],
-          message: `duplicate id "${section.id}" (also used at ${seen.get(section.id)})`,
+          message: `id "${section.id}" dipakai dua kali (juga di ${seen.get(section.id)})`,
         });
       } else {
         seen.set(section.id, sectionPath);
@@ -37,7 +37,7 @@ export const designDocumentSchema = z
           ctx.addIssue({
             code: 'custom',
             path: ['sections', si, 'elements', ei, 'id'],
-            message: `duplicate id "${element.id}" (also used at ${seen.get(element.id)})`,
+            message: `id "${element.id}" dipakai dua kali (juga di ${seen.get(element.id)})`,
           });
         } else {
           seen.set(element.id, elementPath);

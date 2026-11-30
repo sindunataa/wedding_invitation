@@ -220,6 +220,18 @@ function onKeydown(e: KeyboardEvent) {
 onMounted(() => window.addEventListener('keydown', onKeydown));
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 
+// ------------------------------------------------------------ preview
+
+/** Opens the preview in a new tab after saving, so it shows what is on screen. */
+async function openPreview() {
+  // Open synchronously (inside the click) so popup blockers allow it, then navigate after saving.
+  const tab = window.open('about:blank', '_blank');
+  await editor.flush();
+  const url = `/preview/${weddingId}`;
+  if (tab) tab.location.href = url;
+  else window.location.href = url;
+}
+
 // ------------------------------------------------------------ status
 
 const statusText = computed(
@@ -287,6 +299,7 @@ const zoomOptions = [
       <UiButton variant="ghost" :disabled="!editor.canRedo.value" title="Ulangi (Ctrl+Shift+Z)" @click="editor.redo()">
         Ulangi
       </UiButton>
+      <UiButton variant="secondary" @click="openPreview">Pratinjau</UiButton>
       <label class="sr-only" for="zoom">Zoom</label>
       <select
         id="zoom"

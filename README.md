@@ -3,8 +3,9 @@
 Platform SaaS undangan pernikahan digital: editor desain bergaya Canva, template, halaman undangan
 publik, manajemen tamu & RSVP.
 
-Status: **Phase 4 — editor kanvas** (Fabric.js per section, teks/bentuk/gambar, layer, undo/redo).
-Sebelumnya: Phase 3 design engine, Phase 2 kelola undangan, Phase 1 autentikasi, Phase 0 fondasi.
+Status: **Phase 6 — renderer undangan** (desain dari editor tampil di `/{slug}`, pratinjau, animasi).
+Sebelumnya: Phase 4 editor, Phase 3 design engine, Phase 2 kelola undangan, Phase 1 auth, Phase 0.
+Phase 5 (template) dikerjakan setelah renderer karena galeri template memakai renderer ini.
 Arsitektur dan keputusan: [`docs/architecture/overview.md`](docs/architecture/overview.md).
 
 ## Isi repo
@@ -129,6 +130,22 @@ Buka dari tab **Desain** → **Buka editor** (`/editor/{id}`).
   Phase 11.
 - Pintasan: Ctrl+Z / Ctrl+Shift+Z (atau Ctrl+Y), Delete, Ctrl+D duplikat, panah geser 1 (Shift:
   10), Esc batal pilih, Ctrl+S simpan sekarang.
+
+## Renderer undangan (Phase 6)
+
+- `/{slug}` merender Design JSON sebagai HTML/CSS biasa (tanpa kanvas), di kolom selebar HP
+  (maks. 480 px, di tengah pada layar lebar). Semua ukuran memakai `cqw` dari lebar kolom, jadi
+  tata letaknya sama dengan editor di layar mana pun.
+- Placeholder diisi dengan data yang sama seperti di editor (`buildPlaceholderData`).
+  Nama tamu dari `?to=Nama` (sementara; token tamu di Phase 9). Tanpa `?to=`: "Bapak/Ibu/Saudara/i".
+- Animasi elemen diputar saat section masuk layar (dimatikan bila pengguna memilih
+  "kurangi gerakan" di perangkatnya). Font dari Google Fonts lewat `<head>` (ikut SSR).
+- Undangan yang belum pernah dibuka di editor memakai tampilan sederhana.
+- Pratinjau pemilik: `/preview/{id}` (juga untuk draf), tombol **Pratinjau** di editor dan tab
+  Desain.
+- `GET /api/v1/public/weddings/:slug` sekarang menyertakan `design` (atau `null`).
+- Sesi login hanya dimuat oleh halaman yang membutuhkannya; halaman undangan tidak memanggil
+  `/auth/me`.
 
 ## Perintah
 

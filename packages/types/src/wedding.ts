@@ -1,3 +1,4 @@
+import type { DesignDocument } from '@wedding/design-schema';
 import { z } from 'zod';
 
 // ---------------------------------------------------------------------------
@@ -25,7 +26,7 @@ export const SLUG_MAX = 60;
 export const RESERVED_SLUGS: readonly string[] = [
   'about', 'admin', 'api', 'app', 'assets', 'auth', 'billing', 'blog', 'contact', 'dashboard',
   'design', 'docs', 'editor', 'favicon', 'forgot-password', 'help', 'invitation', 'invitations',
-  'login', 'logout', 'mail', 'new', 'pricing', 'privacy', 'profile', 'public', 'register',
+  'login', 'logout', 'mail', 'new', 'preview', 'pricing', 'privacy', 'profile', 'public', 'register',
   'reset-password', 'robots', 'settings', 'sitemap', 'static', 'status', 'support', 'template',
   'templates', 'terms', 'undangan', 'user', 'users', 'wedding', 'weddings', 'www',
 ];
@@ -244,13 +245,18 @@ export interface SlugAvailabilityResponse {
   reason?: string;
 }
 
-/** What anyone can see of a published invitation (no owner, no ids). */
-export interface PublicWeddingDto {
+/** Wedding data anyone can see once published (no owner, no ids). */
+export interface PublicWeddingInfo {
   slug: string;
   title: string;
   timezone: WeddingTimezone;
   couple: { groom: PersonDto; bride: PersonDto };
   events: Omit<WeddingEventDto, 'id'>[];
+}
+
+/** GET /public/weddings/:slug: the data plus the design (null until one was made in the editor). */
+export interface PublicWeddingDto extends PublicWeddingInfo {
+  design: DesignDocument | null;
 }
 
 export interface PublicWeddingResponse {
@@ -312,7 +318,7 @@ export function eventStartInstant(date: string, startTime: string, timezone: Wed
 /** Placeholder keys cannot contain "-", so "ngunduh-mantu" becomes "ngunduh_mantu". */
 export const eventPlaceholderKey = (kind: EventKind) => kind.replace(/-/g, '_');
 
-type PlaceholderWedding = Pick<PublicWeddingDto, 'couple' | 'events' | 'timezone'>;
+type PlaceholderWedding = Pick<PublicWeddingInfo, 'couple' | 'events' | 'timezone'>;
 
 /**
  * The object text placeholders are resolved against. The editor and the public renderer use the
