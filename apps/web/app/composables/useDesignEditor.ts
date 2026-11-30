@@ -1,4 +1,5 @@
 import type { DesignDocument } from '@wedding/design-schema';
+import { cloneJson, History } from '@wedding/editor';
 import type { DesignResponse, SaveDesignResponse } from '@wedding/types';
 
 /** Wait this long after the last change before saving (typing, dragging, colour picking). */
@@ -14,7 +15,8 @@ export type DesignSaveStatus =
 
 /**
  * Working copy of a wedding's design with debounced autosave.
- * - Edits go through `update()`, which mutates the local copy and schedules a save.
+ * - Edits go through `update()`, which records an undo step, mutates the local copy and schedules
+ *   a save. `version` increases on every change so views (the canvas) know when to redraw.
  * - Saves never overlap: a change during a save is sent right after it finishes.
  * - Each save carries the revision it is based on; a 409 stops autosave until `reload()`.
  */
@@ -26,6 +28,13 @@ export function useDesignEditor(weddingId: MaybeRefOrGetter<string>) {
   const updatedAt = ref<string | null>(null);
   const status = ref<DesignSaveStatus>('loading');
   const errorMessage = ref('');
+  /** Bumped on every change of `document` (edit, undo, load) so views can redraw. */
+  const version = ref(0);
+
+  const history = new History<DesignDocument>({ clone: cloneJson, limit: 100, coalesceMs: 600 });
+  const historyTick = ref(0);
+  const canUndo = computed(() => historyTick.value >= 0 && history.canUndo);
+  const canRedo = computed(() => historyTick.value >= 0 && history.canRedo);
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   let dirty = false;
@@ -35,6 +44,9 @@ export function useDesignEditor(weddingId: MaybeRefOrGetter<string>) {
 
   function apply(design: DesignResponse['design']) {
     document.value = design.document;
+    history.clear();
+    historyTick.value++;
+    version.value++;
     revision.value = design.revision;
     updatedAt.value = design.updatedAt;
     dirty = false;
@@ -53,18 +65,57 @@ export function useDesignEditor(weddingId: MaybeRefOrGetter<string>) {
     }
   }
 
-  /** Mutate the design; autosave follows. */
-  function update(mutate: (doc: DesignDocument) => void): void {
-    if (!document.value || status.value === 'conflict' || status.value === 'loading') {
-      return;
-    }
-    mutate(document.value);
+  function changed(): void {
+    version.value++;
     dirty = true;
     if (status.value !== 'saving') {
       status.value = 'pending';
     }
     clearTimeout(timer);
     timer = setTimeout(() => void flush(), AUTOSAVE_DELAY_MS);
+  }
+
+  const editable = () =>
+    document.value !== null && status.value !== 'conflict' && status.value !== 'loading';
+
+  /**
+   * Mutate the design; autosave follows.
+   * - `coalesce`: edits with the same key in quick succession are one undo step (typing).
+   * - `record: false`: no undo step (automatic corrections such as measured text height).
+   */
+  function update(
+    mutate: (doc: DesignDocument) => void,
+    options: { coalesce?: string; record?: boolean } = {},
+  ): void {
+    if (!editable()) {
+      return;
+    }
+    if (options.record !== false) {
+      history.record(document.value!, options.coalesce);
+      historyTick.value++;
+    }
+    mutate(document.value!);
+    changed();
+  }
+
+  function undo(): void {
+    if (!editable()) return;
+    const previous = history.undo(document.value!);
+    if (previous) {
+      document.value = previous;
+      historyTick.value++;
+      changed();
+    }
+  }
+
+  function redo(): void {
+    if (!editable()) return;
+    const next = history.redo(document.value!);
+    if (next) {
+      document.value = next;
+      historyTick.value++;
+      changed();
+    }
   }
 
   /** Save now (also used before leaving the page and before restoring a version). */
@@ -127,12 +178,17 @@ export function useDesignEditor(weddingId: MaybeRefOrGetter<string>) {
 
   return {
     document,
+    version,
     revision,
     updatedAt,
     status,
     errorMessage,
     hasUnsavedChanges,
     update,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
     flush,
     retry: flush,
     reload: load,

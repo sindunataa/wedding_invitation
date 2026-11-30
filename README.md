@@ -3,8 +3,8 @@
 Platform SaaS undangan pernikahan digital: editor desain bergaya Canva, template, halaman undangan
 publik, manajemen tamu & RSVP.
 
-Status: **Phase 3 — design document engine** (Design JSON per undangan, autosave, riwayat versi).
-Sebelumnya: Phase 2 kelola undangan, Phase 1 autentikasi, Phase 0 fondasi.
+Status: **Phase 4 — editor kanvas** (Fabric.js per section, teks/bentuk/gambar, layer, undo/redo).
+Sebelumnya: Phase 3 design engine, Phase 2 kelola undangan, Phase 1 autentikasi, Phase 0 fondasi.
 Arsitektur dan keputusan: [`docs/architecture/overview.md`](docs/architecture/overview.md).
 
 ## Isi repo
@@ -15,6 +15,7 @@ apps/
   api/              NestJS 11 + Drizzle ORM     http://localhost:3001/api/v1
 packages/
   design-schema/    Design JSON: tipe + validasi Zod + helper (dipakai web & api)
+  editor/           Logika editor tanpa UI: operasi elemen/section, geometri, undo/redo
   types/            Tipe request/response API
 infrastructure/
   docker/           docker-compose opsional (Postgres + Redis)
@@ -113,6 +114,21 @@ Cek API langsung: http://localhost:3001/api/v1/health (200 = sehat, 503 = ada ya
 | `GET/POST /api/v1/weddings/:id/design/versions` | Daftar / buat versi |
 | `GET /api/v1/weddings/:id/design/versions/:versionId` | Isi satu versi |
 | `POST /api/v1/weddings/:id/design/versions/:versionId/restore` | Pulihkan versi |
+
+## Editor (Phase 4)
+
+Buka dari tab **Desain** → **Buka editor** (`/editor/{id}`).
+
+- Satu section diedit sekali waktu (kiri: daftar section/layer, tengah: kanvas, kanan: properti).
+- Design JSON tetap sumber kebenaran: kanvas Fabric.js hanya menampilkan, setiap geser/ubah
+  ukuran/putar/ketik dikirim balik sebagai perubahan dokumen lalu kanvas digambar ulang.
+- Rotasi di sekitar titik tengah elemen (sama dengan CSS `rotate`). Tinggi teks mengikuti isi.
+- Teks menampilkan data undangan (`{{couple.groom.nickname}}` → "Rizky"); klik dua kali untuk
+  mengedit teks mentah lengkap dengan placeholder.
+- Gambar sementara dari URL https; upload hadir di Phase 7. Multi-select, grup, snapping, crop:
+  Phase 11.
+- Pintasan: Ctrl+Z / Ctrl+Shift+Z (atau Ctrl+Y), Delete, Ctrl+D duplikat, panah geser 1 (Shift:
+  10), Esc batal pilih, Ctrl+S simpan sekarang.
 
 ## Perintah
 

@@ -13,7 +13,9 @@
   },
   "dependencies": {
     "@wedding/design-schema": "workspace:*",
+    "@wedding/editor": "workspace:*",
     "@wedding/types": "workspace:*",
+    "fabric": "^6.7.1",
     "nuxt": "^4.2.0",
     "vue": "^3.5.22",
     "zod": "^4.1.12"

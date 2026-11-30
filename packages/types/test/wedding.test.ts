@@ -207,3 +207,54 @@ describe('formatting', () => {
     expect(eventStartInstant('2026-12-12', '08:00', 'Asia/Jayapura').toISOString()).toBe('2026-12-11T23:00:00.000Z');
   });
 });
+
+describe('buildPlaceholderData', () => {
+  it('flattens the wedding for text placeholders', async () => {
+    const { buildPlaceholderData } = await import('../src');
+    const person = (nickname: string, fullName: string | null) => ({
+      fullName,
+      nickname,
+      fatherName: 'Bapak A',
+      motherName: null,
+      childOrder: 'Putra pertama',
+      instagram: 'insta',
+    });
+    const event = (kind: 'akad' | 'resepsi' | 'ngunduh-mantu', startTime: string) => ({
+      kind,
+      name: kind,
+      date: '2026-12-12',
+      startTime,
+      endTime: null,
+      venueName: `Tempat ${kind}`,
+      address: null,
+      mapsUrl: null,
+    });
+    const data = buildPlaceholderData(
+      {
+        timezone: 'Asia/Jakarta',
+        couple: { groom: person('Rizky', 'Rizky Pratama'), bride: person('Aisyah', null) },
+        events: [event('akad', '08:00'), event('akad', '09:00'), event('ngunduh-mantu', '10:00')],
+      },
+      'Sindu',
+    );
+    expect(data.couple.groom).toEqual({
+      name: 'Rizky Pratama',
+      fullName: 'Rizky Pratama',
+      nickname: 'Rizky',
+      father: 'Bapak A',
+      mother: '',
+      childOrder: 'Putra pertama',
+      instagram: '@insta',
+    });
+    expect(data.couple.bride.name).toBe('Aisyah');
+    expect(data.events.akad).toEqual({
+      name: 'akad',
+      date: 'Sabtu, 12 Desember 2026',
+      time: '08.00 WIB – selesai',
+      venue: 'Tempat akad',
+      address: '',
+    });
+    expect(Object.keys(data.events)).toEqual(['akad', 'ngunduh_mantu']);
+    expect(data.guest.name).toBe('Sindu');
+  });
+});

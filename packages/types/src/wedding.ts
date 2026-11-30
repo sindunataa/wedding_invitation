@@ -304,3 +304,70 @@ export function formatEventTime(
 export function eventStartInstant(date: string, startTime: string, timezone: WeddingTimezone): Date {
   return new Date(`${date}T${startTime.slice(0, 5)}:00${WEDDING_TIMEZONES[timezone].offset}`);
 }
+
+// ---------------------------------------------------------------------------
+// Placeholder data for Design JSON text ("{{couple.groom.nickname}}")
+// ---------------------------------------------------------------------------
+
+/** Placeholder keys cannot contain "-", so "ngunduh-mantu" becomes "ngunduh_mantu". */
+export const eventPlaceholderKey = (kind: EventKind) => kind.replace(/-/g, '_');
+
+type PlaceholderWedding = Pick<PublicWeddingDto, 'couple' | 'events' | 'timezone'>;
+
+/**
+ * The object text placeholders are resolved against. The editor and the public renderer use the
+ * same data, so what the couple sees while designing is what guests see.
+ */
+export function buildPlaceholderData(wedding: PlaceholderWedding, guestName = 'Nama Tamu') {
+  const person = (p: PersonDto) => ({
+    name: p.fullName ?? p.nickname,
+    fullName: p.fullName ?? '',
+    nickname: p.nickname,
+    father: p.fatherName ?? '',
+    mother: p.motherName ?? '',
+    childOrder: p.childOrder ?? '',
+    instagram: p.instagram ? `@${p.instagram}` : '',
+  });
+  const events: Record<string, Record<string, string>> = {};
+  for (const event of wedding.events) {
+    const key = eventPlaceholderKey(event.kind);
+    if (events[key]) continue; // the first event of each kind wins
+    events[key] = {
+      name: event.name,
+      date: formatEventDate(event.date),
+      time: formatEventTime(event.startTime, event.endTime, wedding.timezone),
+      venue: event.venueName,
+      address: event.address ?? '',
+    };
+  }
+  return {
+    couple: { groom: person(wedding.couple.groom), bride: person(wedding.couple.bride) },
+    events,
+    guest: { name: guestName },
+  };
+}
+
+/** Placeholders offered by the editor's "insert data" menu. */
+export const PLACEHOLDER_OPTIONS: ReadonlyArray<{ path: string; label: string }> = [
+  { path: 'couple.groom.nickname', label: 'Panggilan pria' },
+  { path: 'couple.bride.nickname', label: 'Panggilan wanita' },
+  { path: 'couple.groom.name', label: 'Nama lengkap pria' },
+  { path: 'couple.bride.name', label: 'Nama lengkap wanita' },
+  { path: 'couple.groom.father', label: 'Ayah pria' },
+  { path: 'couple.groom.mother', label: 'Ibu pria' },
+  { path: 'couple.bride.father', label: 'Ayah wanita' },
+  { path: 'couple.bride.mother', label: 'Ibu wanita' },
+  { path: 'couple.groom.childOrder', label: 'Pria anak ke-' },
+  { path: 'couple.bride.childOrder', label: 'Wanita anak ke-' },
+  ...EVENT_KINDS.flatMap((kind) => {
+    const key = eventPlaceholderKey(kind);
+    const label = EVENT_KIND_LABELS[kind];
+    return [
+      { path: `events.${key}.date`, label: `${label}: tanggal` },
+      { path: `events.${key}.time`, label: `${label}: jam` },
+      { path: `events.${key}.venue`, label: `${label}: tempat` },
+      { path: `events.${key}.address`, label: `${label}: alamat` },
+    ];
+  }),
+  { path: 'guest.name', label: 'Nama tamu' },
+];

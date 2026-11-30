@@ -15,8 +15,7 @@ import type {
 } from '@wedding/types';
 
 /**
- * Phase 3: the saved design with autosave and version history. The canvas editor (Phase 4)
- * replaces the middle column; the theme panel and versions stay.
+ * Design overview: theme, structure and version history. The canvas editor lives at /editor/[id].
  */
 const wedding = useWedding();
 const api = useApi();
@@ -221,10 +220,20 @@ onMounted(loadVersions);
       <button type="button" class="ml-1 font-semibold underline" @click="editor.reload()">Muat ulang</button>
     </UiAlert>
 
-    <UiAlert tone="info">
-      Editor kanvas hadir di tahap berikutnya. Untuk sekarang kamu bisa mengatur warna dan font tema;
-      semua perubahan tersimpan otomatis dan bisa dipulihkan dari riwayat versi.
-    </UiAlert>
+    <section class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand-100 bg-white p-6">
+      <div class="space-y-1">
+        <h2 class="text-lg font-semibold text-brand-900">Editor desain</h2>
+        <p class="text-sm text-brand-700">
+          Atur teks, bentuk, gambar, dan layer di setiap section. Tema dan riwayat versi ada di halaman ini.
+        </p>
+      </div>
+      <NuxtLink
+        :to="`/editor/${wedding.id}`"
+        class="rounded-lg bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-900"
+      >
+        Buka editor
+      </NuxtLink>
+    </section>
 
     <div v-if="doc" class="grid gap-6 lg:grid-cols-[1fr_22rem]">
       <div class="space-y-6">
