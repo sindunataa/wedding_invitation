@@ -3,7 +3,8 @@
 Platform SaaS undangan pernikahan digital: editor desain bergaya Canva, template, halaman undangan
 publik, manajemen tamu & RSVP.
 
-Status: **Phase 0 — fondasi** (monorepo, API health check, skema Design JSON v1).
+Status: **Phase 2 — kelola undangan** (buat, ubah mempelai & acara, publish, halaman publik
+sederhana). Sebelumnya: Phase 1 autentikasi, Phase 0 fondasi.
 Arsitektur dan keputusan: [`docs/architecture/overview.md`](docs/architecture/overview.md).
 
 ## Isi repo
@@ -42,12 +43,56 @@ copy .env.example .env
 :: 3. Database (PostgreSQL 18 di port 5433)
 "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -p 5433 -c "CREATE DATABASE wedding_dev"
 
-:: 4. Jalankan web + api
+:: 4. Buat tabel
+pnpm db:migrate
+
+:: 5. Jalankan web + api
 pnpm dev
 ```
 
 Buka http://localhost:3000. Status API dan PostgreSQL harus hijau.
 Cek API langsung: http://localhost:3001/api/v1/health (200 = sehat, 503 = ada yang mati).
+
+## Autentikasi (Phase 1)
+
+- Session cookie `wi_session` (httpOnly, SameSite=Lax). Di database hanya hash SHA-256 token
+  yang disimpan (`sessions`). Sesi berlaku 30 hari dan diperpanjang otomatis saat dipakai.
+- Password di-hash dengan argon2id.
+- Semua endpoint API butuh login kecuali yang diberi `@Public()`.
+- Lupa password: link berlaku 1 jam dan sekali pakai. **Di dev, email tidak dikirim. Link reset
+  muncul di log API** (`[Mail] [DEV] Reset password untuk ...`).
+- Rate limit per IP: login/register/reset 10×/menit, lupa password 5×/15 menit.
+
+| Endpoint | Fungsi |
+| --- | --- |
+| `POST /api/v1/auth/register` | Daftar + langsung login |
+| `POST /api/v1/auth/login` | Masuk |
+| `POST /api/v1/auth/logout` | Keluar |
+| `GET /api/v1/auth/me` | User yang sedang login |
+| `POST /api/v1/auth/forgot-password` | Kirim link reset |
+| `POST /api/v1/auth/reset-password` | Set password baru dari link |
+| `POST /api/v1/auth/password` | Ganti password (perangkat lain dikeluarkan) |
+| `PATCH /api/v1/users/me` | Ubah nama |
+
+## Undangan (Phase 2)
+
+- Satu akun bisa punya beberapa undangan (sementara maks. 20). Alamat publik `/{slug}` unik dan
+  tidak boleh memakai kata yang dipakai aplikasi (`login`, `dashboard`, `api`, ...).
+- Waktu acara disimpan sebagai tanggal + jam lokal + zona waktu undangan (WIB/WITA/WIT).
+- Publikasi butuh nama lengkap kedua mempelai dan minimal satu acara. Undangan yang sudah
+  dipublikasikan tidak bisa dikosongkan lagi sebelum publikasinya dibatalkan.
+- Undangan draf atau milik orang lain selalu dijawab 404.
+
+| Endpoint | Fungsi |
+| --- | --- |
+| `GET /api/v1/weddings` | Daftar undangan milik user |
+| `POST /api/v1/weddings` | Buat undangan (panggilan mempelai + slug) |
+| `GET /api/v1/weddings/slug-availability?slug=&exceptId=` | Cek alamat |
+| `GET/PATCH/DELETE /api/v1/weddings/:id` | Detail, ubah judul/slug/zona waktu, hapus |
+| `PUT /api/v1/weddings/:id/couple` | Simpan data mempelai |
+| `PUT /api/v1/weddings/:id/events` | Simpan daftar acara (urutan = urutan array) |
+| `POST /api/v1/weddings/:id/publish` / `unpublish` | Publikasi |
+| `GET /api/v1/public/weddings/:slug` | Data publik (hanya yang dipublikasikan) |
 
 ## Perintah
 

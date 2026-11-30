@@ -5,6 +5,12 @@ export const envSchema = z.object({
   API_PORT: z.coerce.number().int().min(1).max(65_535).default(3001),
   /** Origin allowed by CORS (the Nuxt app). */
   WEB_ORIGIN: z.url().default('http://localhost:3000'),
+  /** Cookie domain for production, e.g. ".example.com"; empty = current host only. */
+  COOKIE_DOMAIN: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => v || undefined),
   DATABASE_URL: z
     .string()
     .regex(/^postgres(ql)?:\/\//, 'must be a postgres:// connection string'),

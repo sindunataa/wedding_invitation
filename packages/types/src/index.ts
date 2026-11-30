@@ -1,5 +1,8 @@
 /** Shapes of API requests and responses shared by apps/web and apps/api. */
 
+export * from './auth';
+export * from './wedding';
+
 export type ComponentStatus = 'up' | 'down';
 
 export interface ComponentCheck {
@@ -25,9 +28,31 @@ export interface HealthResponse {
   };
 }
 
-/** Error body returned by the API (NestJS default exception shape). */
+export interface FieldError {
+  /** Dotted path of the invalid field, e.g. "email". */
+  path: string;
+  message: string;
+}
+
+/** Error body returned by the API. `errors` is filled for validation failures (400). */
 export interface ApiErrorResponse {
   statusCode: number;
   message: string | string[];
   error?: string;
+  errors?: FieldError[];
+}
+
+/** Converts Zod issues to the API's field error list (first message per field wins). */
+export function toFieldErrors(
+  issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey>; message: string }>,
+): FieldError[] {
+  const seen = new Set<string>();
+  const errors: FieldError[] = [];
+  for (const issue of issues) {
+    const path = issue.path.map(String).join('.');
+    if (seen.has(path)) continue;
+    seen.add(path);
+    errors.push({ path, message: issue.message });
+  }
+  return errors;
 }

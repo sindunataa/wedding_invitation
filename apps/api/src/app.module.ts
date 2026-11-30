@@ -1,8 +1,13 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AuthModule } from './auth/auth.module';
 import { validateEnv } from './config/env';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
+import { UsersModule } from './users/users.module';
+import { WeddingsModule } from './weddings/weddings.module';
 
 @Module({
   imports: [
@@ -13,8 +18,15 @@ import { HealthModule } from './health/health.module';
       envFilePath: ['.env', '../../.env'],
       validate: validateEnv,
     }),
+    // Default rate limit per client IP; auth routes set stricter limits with @Throttle.
+    // In-memory store: fine for one instance, move to Redis when the API is scaled out.
+    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
     DatabaseModule,
     HealthModule,
+    UsersModule,
+    AuthModule,
+    WeddingsModule,
   ],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

@@ -2,7 +2,7 @@
   "name": "@wedding/types",
   "version": "0.1.0",
   "private": true,
-  "description": "API request/response types shared by web and api",
+  "description": "API contracts shared by web and api: request schemas (Zod) and response types",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -25,10 +25,15 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.1.12"
   },
   "devDependencies": {
     "tsup": "^8.5.0",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.1"
   }
 }

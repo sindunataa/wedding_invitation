@@ -13,6 +13,8 @@ export default defineNuxtConfig({
     public: {
       // Overridden by NUXT_PUBLIC_API_BASE in the repo root .env
       apiBase: 'http://localhost:3001/api/v1',
+      // Where public invitations live (example.com/<slug>); NUXT_PUBLIC_SITE_URL in .env
+      siteUrl: 'http://localhost:3000',
       appName: 'Undangan Studio',
     },
   },
@@ -20,7 +22,6 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: 'id' },
-      title: 'Undangan Studio',
       meta: [{ name: 'description', content: 'Platform undangan pernikahan digital (placeholder).' }],
     },
   },

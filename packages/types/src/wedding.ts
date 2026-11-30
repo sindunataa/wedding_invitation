@@ -1,0 +1,306 @@
+import { z } from 'zod';
+
+// ---------------------------------------------------------------------------
+// Time zones: Indonesia has three, none with daylight saving, so a fixed offset is exact.
+// ---------------------------------------------------------------------------
+
+export const WEDDING_TIMEZONES = {
+  'Asia/Jakarta': { label: 'WIB', offset: '+07:00' },
+  'Asia/Makassar': { label: 'WITA', offset: '+08:00' },
+  'Asia/Jayapura': { label: 'WIT', offset: '+09:00' },
+} as const;
+export type WeddingTimezone = keyof typeof WEDDING_TIMEZONES;
+export const weddingTimezoneSchema = z.enum(['Asia/Jakarta', 'Asia/Makassar', 'Asia/Jayapura'], {
+  error: 'Zona waktu tidak valid',
+});
+
+// ---------------------------------------------------------------------------
+// Slug: the public address, example.com/<slug>
+// ---------------------------------------------------------------------------
+
+export const SLUG_MIN = 3;
+export const SLUG_MAX = 60;
+
+/** Words that are (or will be) app routes, so they can never be an invitation address. */
+export const RESERVED_SLUGS: readonly string[] = [
+  'about', 'admin', 'api', 'app', 'assets', 'auth', 'billing', 'blog', 'contact', 'dashboard',
+  'design', 'docs', 'editor', 'favicon', 'forgot-password', 'help', 'invitation', 'invitations',
+  'login', 'logout', 'mail', 'new', 'pricing', 'privacy', 'profile', 'public', 'register',
+  'reset-password', 'robots', 'settings', 'sitemap', 'static', 'status', 'support', 'template',
+  'templates', 'terms', 'undangan', 'user', 'users', 'wedding', 'weddings', 'www',
+];
+const RESERVED = new Set(RESERVED_SLUGS);
+
+export function isReservedSlug(slug: string): boolean {
+  return RESERVED.has(slug);
+}
+
+/** "Rizky & Aisyah" -> "rizky-aisyah"; strips accents and anything that is not a-z or 0-9. */
+export function slugify(text: string): string {
+  return text
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, SLUG_MAX)
+    .replace(/-+$/, '');
+}
+
+export const slugSchema = z
+  .string({ error: 'Alamat undangan wajib diisi' })
+  .trim()
+  .toLowerCase()
+  .min(SLUG_MIN, `Alamat minimal ${SLUG_MIN} karakter`)
+  .max(SLUG_MAX, `Alamat maksimal ${SLUG_MAX} karakter`)
+  .regex(
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    'Hanya huruf kecil, angka, dan tanda hubung (-) di tengah',
+  )
+  .refine((s) => !isReservedSlug(s), 'Alamat ini tidak bisa dipakai');
+
+// ---------------------------------------------------------------------------
+// Field helpers
+// ---------------------------------------------------------------------------
+
+/** Optional free text: "" and missing both become null. */
+function optionalText(max: number, label: string) {
+  return z
+    .string()
+    .trim()
+    .max(max, `${label} maksimal ${max} karakter`)
+    .nullish()
+    .transform((v) => v || null);
+}
+
+const nicknameSchema = z
+  .string({ error: 'Nama panggilan wajib diisi' })
+  .trim()
+  .min(1, 'Nama panggilan wajib diisi')
+  .max(40, 'Nama panggilan maksimal 40 karakter');
+
+const instagramSchema = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(/^@/, ''))
+  .pipe(z.string().regex(/^[A-Za-z0-9._]{0,30}$/, 'Username Instagram tidak valid'))
+  .nullish()
+  .transform((v) => v || null);
+
+// ---------------------------------------------------------------------------
+// Couple
+// ---------------------------------------------------------------------------
+
+export const PARTNER_ROLES = ['groom', 'bride'] as const;
+export type PartnerRole = (typeof PARTNER_ROLES)[number];
+
+export const personSchema = z.object({
+  fullName: optionalText(120, 'Nama lengkap'),
+  nickname: nicknameSchema,
+  fatherName: optionalText(120, 'Nama ayah'),
+  motherName: optionalText(120, 'Nama ibu'),
+  /** e.g. "Putra pertama", "Putri kedua". */
+  childOrder: optionalText(40, 'Keterangan anak ke-'),
+  instagram: instagramSchema,
+});
+
+export const coupleSchema = z.object({
+  groom: personSchema,
+  bride: personSchema,
+});
+
+// ---------------------------------------------------------------------------
+// Events
+// ---------------------------------------------------------------------------
+
+export const EVENT_KINDS = ['akad', 'pemberkatan', 'resepsi', 'ngunduh-mantu', 'lainnya'] as const;
+export type EventKind = (typeof EVENT_KINDS)[number];
+export const EVENT_KIND_LABELS: Record<EventKind, string> = {
+  akad: 'Akad Nikah',
+  pemberkatan: 'Pemberkatan',
+  resepsi: 'Resepsi',
+  'ngunduh-mantu': 'Ngunduh Mantu',
+  lainnya: 'Acara lainnya',
+};
+
+const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Jam tidak valid (JJ:MM)');
+
+export const MAX_EVENTS = 10;
+
+export const eventSchema = z
+  .object({
+    kind: z.enum(EVENT_KINDS, { error: 'Jenis acara tidak valid' }),
+    name: z
+      .string({ error: 'Nama acara wajib diisi' })
+      .trim()
+      .min(1, 'Nama acara wajib diisi')
+      .max(60, 'Nama acara maksimal 60 karakter'),
+    /** Local calendar date, YYYY-MM-DD. */
+    date: z.iso.date({ error: 'Tanggal tidak valid' }),
+    /** Local wall-clock time, HH:MM, in the wedding's time zone. */
+    startTime: timeSchema,
+    /** null = "selesai" (until done). */
+    endTime: z
+      .union([timeSchema, z.literal('')], { error: 'Jam tidak valid (JJ:MM)' })
+      .nullish()
+      .transform((v) => v || null),
+    venueName: z
+      .string({ error: 'Nama tempat wajib diisi' })
+      .trim()
+      .min(1, 'Nama tempat wajib diisi')
+      .max(120, 'Nama tempat maksimal 120 karakter'),
+    address: optionalText(500, 'Alamat'),
+    mapsUrl: z
+      .union([
+        z.url({ protocol: /^https$/, error: 'Link harus alamat lengkap yang diawali https://' }),
+        z.literal(''),
+      ])
+      .nullish()
+      .transform((v) => v || null),
+  })
+  .refine((e) => !e.endTime || e.endTime > e.startTime, {
+    path: ['endTime'],
+    message: 'Jam selesai harus setelah jam mulai',
+  });
+
+export const eventsSchema = z.object({
+  events: z.array(eventSchema).max(MAX_EVENTS, `Maksimal ${MAX_EVENTS} acara`),
+});
+
+// ---------------------------------------------------------------------------
+// Wedding requests
+// ---------------------------------------------------------------------------
+
+export const createWeddingSchema = z.object({
+  groomNickname: nicknameSchema,
+  brideNickname: nicknameSchema,
+  slug: slugSchema,
+});
+
+export const updateWeddingSchema = z.object({
+  title: z
+    .string({ error: 'Judul wajib diisi' })
+    .trim()
+    .min(1, 'Judul wajib diisi')
+    .max(120, 'Judul maksimal 120 karakter'),
+  slug: slugSchema,
+  timezone: weddingTimezoneSchema,
+});
+
+export type CreateWeddingRequest = z.input<typeof createWeddingSchema>;
+export type CreateWeddingInput = z.output<typeof createWeddingSchema>;
+export type UpdateWeddingRequest = z.input<typeof updateWeddingSchema>;
+export type UpdateWeddingInput = z.output<typeof updateWeddingSchema>;
+export type CoupleRequest = z.input<typeof coupleSchema>;
+export type CoupleInput = z.output<typeof coupleSchema>;
+export type PersonInput = z.output<typeof personSchema>;
+export type EventsRequest = z.input<typeof eventsSchema>;
+export type EventsInput = z.output<typeof eventsSchema>;
+export type EventInput = z.output<typeof eventSchema>;
+
+// ---------------------------------------------------------------------------
+// Responses
+// ---------------------------------------------------------------------------
+
+export type WeddingStatus = 'draft' | 'published';
+
+export type PersonDto = PersonInput;
+
+export interface WeddingEventDto extends EventInput {
+  id: string;
+}
+
+export interface WeddingSummaryDto {
+  id: string;
+  slug: string;
+  title: string;
+  status: WeddingStatus;
+  /** ISO 8601 or null when never published / unpublished. */
+  publishedAt: string | null;
+  /** Earliest event date (YYYY-MM-DD), for sorting and display. */
+  firstEventDate: string | null;
+  updatedAt: string;
+}
+
+export interface WeddingDetailDto extends WeddingSummaryDto {
+  timezone: WeddingTimezone;
+  couple: { groom: PersonDto; bride: PersonDto };
+  events: WeddingEventDto[];
+  createdAt: string;
+}
+
+export interface WeddingResponse {
+  wedding: WeddingDetailDto;
+}
+
+export interface WeddingListResponse {
+  weddings: WeddingSummaryDto[];
+}
+
+export interface SlugAvailabilityResponse {
+  slug: string;
+  available: boolean;
+  /** Why it cannot be used (invalid, reserved or taken). */
+  reason?: string;
+}
+
+/** What anyone can see of a published invitation (no owner, no ids). */
+export interface PublicWeddingDto {
+  slug: string;
+  title: string;
+  timezone: WeddingTimezone;
+  couple: { groom: PersonDto; bride: PersonDto };
+  events: Omit<WeddingEventDto, 'id'>[];
+}
+
+export interface PublicWeddingResponse {
+  wedding: PublicWeddingDto;
+}
+
+// ---------------------------------------------------------------------------
+// Rules shared by API (enforced) and dashboard (checklist)
+// ---------------------------------------------------------------------------
+
+/** What still blocks publishing, as sentences for the user. Empty = ready. */
+export function getPublishIssues(wedding: Pick<WeddingDetailDto, 'couple' | 'events'>): string[] {
+  const issues: string[] = [];
+  if (!wedding.couple.groom.fullName) issues.push('Nama lengkap mempelai pria belum diisi');
+  if (!wedding.couple.bride.fullName) issues.push('Nama lengkap mempelai wanita belum diisi');
+  if (wedding.events.length === 0) issues.push('Belum ada acara');
+  return issues;
+}
+
+// ---------------------------------------------------------------------------
+// Display formatting (Indonesian)
+// ---------------------------------------------------------------------------
+
+const dateFormatter = new Intl.DateTimeFormat('id-ID', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** "2026-12-12" -> "Sabtu, 12 Desember 2026". The date is a calendar date, so no zone shift. */
+export function formatEventDate(date: string): string {
+  return dateFormatter.format(new Date(`${date}T00:00:00Z`));
+}
+
+/** "08:00", "10:00" -> "08.00 – 10.00 WIB"; end null -> "08.00 WIB – selesai". */
+export function formatEventTime(
+  startTime: string,
+  endTime: string | null,
+  timezone: WeddingTimezone,
+): string {
+  const zone = WEDDING_TIMEZONES[timezone].label;
+  const dot = (t: string) => t.slice(0, 5).replace(':', '.');
+  return endTime
+    ? `${dot(startTime)} – ${dot(endTime)} ${zone}`
+    : `${dot(startTime)} ${zone} – selesai`;
+}
+
+/** Absolute start instant of an event (for countdowns): "2026-12-12", "08:00", Jakarta -> Date. */
+export function eventStartInstant(date: string, startTime: string, timezone: WeddingTimezone): Date {
+  return new Date(`${date}T${startTime.slice(0, 5)}:00${WEDDING_TIMEZONES[timezone].offset}`);
+}
