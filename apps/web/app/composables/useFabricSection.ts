@@ -8,6 +8,8 @@ import {
   resolvePlaceholders,
   type ShapeElement,
   type TextElement,
+  type Theme,
+  type WidgetElement,
 } from '@wedding/design-schema';
 import { fitImage, fromCenterBox, type Geometry, scaledFontSize } from '@wedding/editor';
 import { type AssetUrlMap, resolveAssetUrl } from '@wedding/types';
@@ -55,6 +57,64 @@ function displayText(el: TextElement, data: PlaceholderData): string {
 /** Fabric object kind needed for an element; a change (e.g. rect -> ellipse) recreates the object. */
 function kindOf(el: DesignElement): string {
   return el.type === 'shape' ? `shape:${el.shape === 'line' ? 'rect' : el.shape}` : el.type;
+}
+
+/** Short description under a widget's name on the canvas. */
+function widgetDetail(el: WidgetElement): string {
+  const w = el.widget;
+  switch (w.kind) {
+    case 'countdown':
+    case 'map':
+      return `Acara: ${w.event}`;
+    case 'gallery':
+      return `${w.images.length} foto · ${w.layout === 'grid' ? `grid ${w.columns} kolom` : 'geser'}`;
+    case 'music':
+      return w.src ? 'Audio terpasang' : 'Pilih audio di tab Media';
+    case 'gift':
+      return `${w.accounts.length} rekening${w.address ? ' + alamat' : ''}`;
+    case 'story':
+      return `${w.items.length} cerita`;
+    case 'wishes':
+      return [w.allowAudio && `VN ${w.maxAudioSeconds} dtk`, w.allowVideo && `video ${w.maxVideoSeconds} dtk`].filter(Boolean).join(' · ') || 'Teks saja';
+  }
+}
+
+/** Offscreen drawing used as the fill of a widget's placeholder box (cached per look). */
+const widgetCanvases = new Map<string, HTMLCanvasElement>();
+function widgetCanvas(el: WidgetElement, theme: Theme): HTMLCanvasElement {
+  const w = Math.max(1, Math.round(el.width));
+  const h = Math.max(1, Math.round(el.height));
+  const title = `${WIDGET_ICONS[el.widget.kind]}  ${WIDGET_LABELS[el.widget.kind]}`;
+  const detail = widgetDetail(el);
+  const surface = resolveColor(el.style.surface, theme);
+  const accent = resolveColor(el.style.accent, theme);
+  const key = [w, h, title, detail, surface, accent].join('|');
+  let canvas = widgetCanvases.get(key);
+  if (!canvas) {
+    canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = surface;
+    ctx.globalAlpha = 0.85;
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 4;
+    ctx.setLineDash([16, 10]);
+    ctx.strokeRect(2, 2, w - 4, h - 4);
+    ctx.fillStyle = accent;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const size = Math.max(18, Math.min(48, w / 12, h / 4));
+    ctx.font = `600 ${size}px system-ui, sans-serif`;
+    ctx.fillText(title, w / 2, h / 2 - size * 0.6, w - 24);
+    ctx.font = `${size * 0.6}px system-ui, sans-serif`;
+    ctx.fillText(detail, w / 2, h / 2 + size * 0.6, w - 24);
+    if (widgetCanvases.size > 200) widgetCanvases.clear();
+    widgetCanvases.set(key, canvas);
+  }
+  return canvas;
 }
 
 /**
@@ -253,6 +313,19 @@ export function useFabricSection(options: FabricSectionOptions) {
     applyCommon(obj, el, el.y + el.height / 2);
   }
 
+  function applyWidget(obj: Rect, el: WidgetElement, doc: DesignDocument) {
+    obj.set({
+      width: el.width,
+      height: el.height,
+      rx: 16,
+      ry: 16,
+      fill: new fabric!.Pattern({ source: widgetCanvas(el, doc.theme), repeat: 'no-repeat' }),
+      stroke: undefined,
+      strokeWidth: 0,
+    });
+    applyCommon(obj, el, el.y + el.height / 2);
+  }
+
   // ------------------------------------------------------------ sync
 
   function sync() {
@@ -300,6 +373,8 @@ export function useFabricSection(options: FabricSectionOptions) {
             if (height !== undefined) measured.push({ id: el.id, height, y: el.y });
           } else if (el.type === 'shape') {
             applyShape(obj, el, doc);
+          } else if (el.type === 'widget') {
+            applyWidget(obj as Rect, el, doc);
           } else {
             applyImage(obj as Rect, el);
           }

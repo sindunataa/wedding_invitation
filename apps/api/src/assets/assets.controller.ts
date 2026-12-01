@@ -31,7 +31,9 @@ export class AssetsController {
   /** multipart/form-data with one image in the field "file". */
   @Post()
   @UseInterceptors(
-    FileInterceptor('file', { limits: { fileSize: ASSET_LIMITS.maxUploadBytes, files: 1, fields: 5 } }),
+    FileInterceptor('file', {
+      limits: { fileSize: Math.max(ASSET_LIMITS.maxUploadBytes, ASSET_LIMITS.maxAudioBytes), files: 1, fields: 5 },
+    }),
   )
   async upload(
     @CurrentAuth() auth: AuthContext,

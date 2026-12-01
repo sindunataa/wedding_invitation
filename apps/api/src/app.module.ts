@@ -8,6 +8,7 @@ import { DatabaseModule } from './database/database.module';
 import { AssetsModule } from './assets/assets.module';
 import { DesignsModule } from './designs/designs.module';
 import { HealthModule } from './health/health.module';
+import { WishesModule } from './wishes/wishes.module';
 import { StorageModule } from './storage/storage.module';
 import { UsersModule } from './users/users.module';
 import { TemplatesModule } from './templates/templates.module';
@@ -36,6 +37,7 @@ import { WeddingsModule } from './weddings/weddings.module';
     PublicInvitationModule,
     TemplatesModule,
     AssetsModule,
+    WishesModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

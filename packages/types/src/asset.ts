@@ -8,18 +8,27 @@ export const ASSET_LIMITS = {
   /** Longest side of the stored image and of its thumbnail. */
   maxImageSide: 2400,
   thumbSide: 480,
-  /** Formats accepted for upload (always stored as WebP). */
+  /** Image formats accepted for upload (always stored as WebP). */
   acceptedMimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'] as const,
+  /** Audio (background music) is stored as uploaded. */
+  maxAudioBytes: 12 * 1024 * 1024,
+  acceptedAudioTypes: ['audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/ogg', 'audio/wav', 'audio/webm', 'audio/flac'] as const,
 } as const;
+
+export type AssetKind = 'image' | 'audio';
 
 export interface AssetDto {
   id: string;
+  kind: AssetKind;
   /** Use in Design JSON as `asset:<id>`. */
   ref: `asset:${string}`;
   url: string;
-  thumbUrl: string;
+  /** Images only. */
+  thumbUrl: string | null;
+  /** Images only (0 for audio). */
   width: number;
   height: number;
+  mimeType: string;
   sizeBytes: number;
   originalName: string;
   createdAt: string;
@@ -28,6 +37,8 @@ export interface AssetDto {
 /** What the renderer needs to draw an `asset:<id>` reference. */
 export interface AssetUrlDto {
   url: string;
+  kind: AssetKind;
+  /** 0 for audio. */
   width: number;
   height: number;
 }

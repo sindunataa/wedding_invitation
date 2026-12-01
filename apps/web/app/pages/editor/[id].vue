@@ -27,6 +27,19 @@ const selectedId = ref<string | null>(null);
 const zoom = ref<number | 'fit'>('fit');
 const leftTab = ref<'sections' | 'layers' | 'media'>('layers');
 
+// Widgets offered in the "Tambah" menu.
+const WIDGET_MENU = (['countdown', 'gallery', 'map', 'music', 'gift', 'story', 'wishes'] as const).map((kind) => ({
+  kind,
+  label: `${WIDGET_ICONS[kind]} ${WIDGET_LABELS[kind]}`,
+}));
+function addWidget(kind: (typeof WIDGET_MENU)[number]['kind'] | '') {
+  if (!sectionId.value || !kind) return;
+  let id = '';
+  editor.update((d) => (id = ops.addWidget(d, sectionId.value!, kind).id));
+  selectedId.value = id || null;
+  if (kind === 'gallery' || kind === 'music') leftTab.value = 'media';
+}
+
 const media = useWeddingAssets(weddingId);
 onMounted(() => void media.load());
 
@@ -87,11 +100,46 @@ async function uploadMedia(files: File[]) {
   if (uploaded[0]) pickMedia(uploaded[0]);
 }
 
-/** A click in the media panel: replace the selected image's photo, or add a new image. */
+const mediaHint = computed(() => {
+  const s = selected.value;
+  if (s?.type === 'widget' && s.widget.kind === 'gallery') return 'Klik foto untuk menambahkannya ke galeri yang dipilih.';
+  if (s?.type === 'widget' && s.widget.kind === 'music') return 'Klik audio untuk memasangnya sebagai musik latar.';
+  if (s?.type === 'image') return 'Klik foto untuk mengganti gambar yang dipilih.';
+  return 'Klik foto untuk menambahkannya ke section; klik audio untuk membuat musik latar.';
+});
+
+/**
+ * A click in the media panel. Audio goes to the selected music widget (or a new one); photos go
+ * to the selected gallery, replace the selected image, or become a new image.
+ */
 function pickMedia(asset: AssetDto) {
   if (!sectionId.value) return;
-  const ratio = asset.height / asset.width;
   const current = selected.value;
+  if (asset.kind === 'audio') {
+    if (current?.type === 'widget' && current.widget.kind === 'music') {
+      editor.update((d) => ops.updateElement(d, current.id, (el) => {
+        if (el.type === 'widget' && el.widget.kind === 'music') el.widget.src = asset.ref;
+      }));
+      return;
+    }
+    let musicId = '';
+    editor.update((d) => {
+      const el = ops.addWidget(d, sectionId.value!, 'music');
+      if (el.widget.kind === 'music') el.widget.src = asset.ref;
+      musicId = el.id;
+    });
+    selectedId.value = musicId || null;
+    return;
+  }
+  if (current?.type === 'widget' && current.widget.kind === 'gallery') {
+    editor.update((d) => ops.updateElement(d, current.id, (el) => {
+      if (el.type === 'widget' && el.widget.kind === 'gallery' && !el.widget.images.includes(asset.ref) && el.widget.images.length < 60) {
+        el.widget.images.push(asset.ref);
+      }
+    }));
+    return;
+  }
+  const ratio = asset.height / asset.width;
   if (current?.type === 'image') {
     editor.update((d) =>
       ops.updateElement(d, current.id, (el) => {
@@ -379,6 +427,15 @@ const zoomOptions = [
           <UiButton variant="secondary" @click="addShape('ellipse')">Bulat</UiButton>
           <UiButton variant="secondary" @click="addShape('line')">Garis</UiButton>
         </div>
+        <label class="sr-only" for="add-widget">Tambah widget</label>
+        <select
+          id="add-widget"
+          class="w-full rounded-md border border-brand-300 bg-white px-2 py-2 text-sm font-semibold text-brand-900"
+          @change="addWidget(($event.target as HTMLSelectElement).value as (typeof WIDGET_MENU)[number]['kind']); ($event.target as HTMLSelectElement).value = ''"
+        >
+          <option value="">+ Widget…</option>
+          <option v-for="o in WIDGET_MENU" :key="o.kind" :value="o.kind">{{ o.label }}</option>
+        </select>
         <UiButton variant="secondary" block @click="imageFormOpen = !imageFormOpen">Gambar dari URL</UiButton>
         <form v-if="imageFormOpen" class="space-y-1" @submit.prevent="addImage">
           <input
@@ -423,7 +480,7 @@ const zoomOptions = [
           :usage="media.usage.value"
           :uploads="media.uploads.value"
           :load-error="media.loadError.value"
-          :replacing="selected?.type === 'image'"
+          :hint="mediaHint"
           @upload="uploadMedia"
           @pick="pickMedia"
           @remove="removeMedia"
@@ -467,6 +524,7 @@ const zoomOptions = [
         :theme="doc.theme"
         :element="selected"
         :section="section"
+        :assets="media.assets.value"
         @update-element="updateSelected"
         @update-section="updateSection"
         @remove="removeSelected"

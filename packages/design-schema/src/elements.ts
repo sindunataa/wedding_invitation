@@ -90,15 +90,114 @@ export const shapeElementSchema = z.object({
   borderRadius: z.number().min(0).default(0),
 });
 
+// ---------------------------------------------------------------- widgets
+
+/**
+ * Interactive blocks of an invitation (countdown, gallery, ...). The canvas shows a placeholder;
+ * the public renderer draws the real thing with the wedding's data.
+ */
+export const WIDGET_KINDS = ['countdown', 'gallery', 'map', 'music', 'gift', 'story', 'wishes'] as const;
+export type WidgetKind = (typeof WIDGET_KINDS)[number];
+
+/** Which event a widget is about, as its placeholder key ("akad", "resepsi", "ngunduh_mantu"). */
+const eventKeySchema = z.string().regex(/^[a-z_]{1,30}$/).default('akad');
+const shortText = (max: number, fallback: string) => z.string().max(max).default(fallback);
+
+export const widgetStyleSchema = z.object({
+  fontFamily: fontValueSchema.default('$body'),
+  /** Main text colour. */
+  color: colorValueSchema.default('$text'),
+  /** Buttons, numbers, highlights. */
+  accent: colorValueSchema.default('$primary'),
+  /** Cards and panels. */
+  surface: colorValueSchema.default('$surface'),
+  /** Base text size in design units. */
+  fontSize: z.number().positive().max(200).default(32),
+});
+
+export const widgetSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('countdown'),
+    event: eventKeySchema,
+    finishedText: shortText(120, 'Hari bahagia telah tiba'),
+  }),
+  z.object({
+    kind: z.literal('gallery'),
+    images: z.array(assetRefSchema).max(60).default([]),
+    layout: z.enum(['grid', 'carousel']).default('grid'),
+    columns: z.number().int().min(1).max(4).default(2),
+    /** Design units. */
+    gap: z.number().min(0).max(100).default(12),
+    radius: z.number().min(0).max(200).default(16),
+  }),
+  z.object({
+    kind: z.literal('map'),
+    event: eventKeySchema,
+    buttonText: shortText(40, 'Buka Google Maps'),
+  }),
+  z.object({
+    kind: z.literal('music'),
+    /** Uploaded audio (`asset:<id>`). */
+    src: assetRefSchema.optional(),
+    autoplay: z.boolean().default(true),
+    loop: z.boolean().default(true),
+  }),
+  z.object({
+    kind: z.literal('gift'),
+    accounts: z
+      .array(
+        z.object({
+          provider: z.string().max(40),
+          number: z.string().max(60),
+          holder: z.string().max(80),
+        }),
+      )
+      .max(10)
+      .default([]),
+    address: z.string().max(500).default(''),
+  }),
+  z.object({
+    kind: z.literal('story'),
+    items: z
+      .array(z.object({ date: z.string().max(40), title: z.string().max(80), text: z.string().max(600) }))
+      .max(20)
+      .default([]),
+  }),
+  z.object({
+    kind: z.literal('wishes'),
+    allowAudio: z.boolean().default(true),
+    allowVideo: z.boolean().default(true),
+    maxAudioSeconds: z.number().int().min(5).max(120).default(60),
+    maxVideoSeconds: z.number().int().min(5).max(60).default(30),
+  }),
+]);
+
+export const widgetElementSchema = z.object({
+  ...elementBase,
+  type: z.literal('widget'),
+  widget: widgetSchema,
+  style: widgetStyleSchema.default({
+    fontFamily: '$body',
+    color: '$text',
+    accent: '$primary',
+    surface: '$surface',
+    fontSize: 32,
+  }),
+});
+
 export const elementSchema = z.discriminatedUnion('type', [
   textElementSchema,
   imageElementSchema,
   shapeElementSchema,
+  widgetElementSchema,
 ]);
 
 export type TextElement = z.infer<typeof textElementSchema>;
 export type ImageElement = z.infer<typeof imageElementSchema>;
 export type ShapeElement = z.infer<typeof shapeElementSchema>;
+export type WidgetElement = z.infer<typeof widgetElementSchema>;
+export type Widget = z.infer<typeof widgetSchema>;
+export type WidgetStyle = z.infer<typeof widgetStyleSchema>;
 export type DesignElement = z.infer<typeof elementSchema>;
 export type DesignElementType = DesignElement['type'];
 export type DesignElementInput = z.input<typeof elementSchema>;

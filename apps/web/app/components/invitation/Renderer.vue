@@ -15,7 +15,7 @@ import {
   type TextElement,
   visibleSections,
 } from '@wedding/design-schema';
-import { type AssetUrlMap, resolveAssetUrl } from '@wedding/types';
+import { type AssetUrlMap, type PublicWeddingInfo, resolveAssetUrl } from '@wedding/types';
 
 /**
  * Draws a Design JSON document as plain HTML/CSS (no canvas): the public invitation, previews and
@@ -32,15 +32,22 @@ const props = withDefaults(
     data: PlaceholderData;
     /** URLs of uploaded images (`asset:<id>`). */
     assets?: AssetUrlMap;
+    /** Event dates and places for widgets (countdown, map). Missing in template thumbnails. */
+    wedding?: PublicWeddingInfo;
+    /** false for thumbnails: no animations and widgets stay static (no sound, map or clock). */
     animate?: boolean;
   }>(),
-  { assets: () => ({}), animate: true },
+  { assets: () => ({}), wedding: undefined, animate: true },
 );
 
 /** Fabric's line height is fontSize × lineHeight × 1.13; CSS needs the same factor to match. */
 const FABRIC_LINE_HEIGHT_FACTOR = 1.13;
 
 const width = computed(() => props.document.canvas.width);
+const guestName = computed(() => {
+  const guest = props.data.guest as { name?: unknown } | undefined;
+  return typeof guest?.name === 'string' ? guest.name : undefined;
+});
 const theme = computed(() => props.document.theme);
 const sections = computed(() => visibleSections(props.document));
 const u = (units: number) => cqw(units, width.value);
@@ -274,6 +281,16 @@ onBeforeUnmount(() => cleanup?.());
                 :style="{ objectFit: el.fit, borderRadius: u(Math.min(el.borderRadius, el.width / 2, el.height / 2)) }"
               />
               <div v-else-if="el.type === 'shape'" class="inv-shape" :style="shapeStyle(el)" aria-hidden="true" />
+              <InvitationWidget
+                v-else-if="el.type === 'widget'"
+                :el="el"
+                :theme="theme"
+                :canvas-width="width"
+                :wedding="wedding"
+                :assets="assets"
+                :interactive="animate"
+                :guest-name="guestName"
+              />
             </div>
           </div>
         </div>

@@ -18,7 +18,7 @@ const { data, error } = await useAsyncData(`preview:${id}`, async () => {
     api<AssetListResponse>(`/weddings/${id}/assets`),
   ]);
   const assets: AssetUrlMap = Object.fromEntries(
-    a.assets.map((x) => [x.id, { url: x.url, width: x.width, height: x.height }]),
+    a.assets.map((x) => [x.id, { url: x.url, kind: x.kind, width: x.width, height: x.height }]),
   );
   return { wedding: w.wedding, design: d.design.document, assets };
 });

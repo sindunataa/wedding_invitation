@@ -9,12 +9,14 @@ import {
   type SectionKind,
   type Theme,
 } from '@wedding/design-schema';
-import { PLACEHOLDER_OPTIONS } from '@wedding/types';
+import { type AssetDto, PLACEHOLDER_OPTIONS } from '@wedding/types';
 
 const props = defineProps<{
   theme: Theme;
   element: DesignElement | null;
   section: DesignSection;
+  /** Uploaded files (names and thumbnails for widgets). */
+  assets: AssetDto[];
 }>();
 const emit = defineEmits<{
   /** `key` groups quick successive edits into one undo step. */
@@ -105,7 +107,15 @@ function applyImageUrl() {
   <div v-if="el" class="space-y-5">
     <div class="flex items-center justify-between gap-2">
       <h2 class="text-sm font-semibold text-brand-900">
-        {{ el.type === 'text' ? 'Teks' : el.type === 'image' ? 'Gambar' : { rect: 'Kotak', ellipse: 'Lingkaran', line: 'Garis' }[el.shape] }}
+        {{
+          el.type === 'text'
+            ? 'Teks'
+            : el.type === 'image'
+              ? 'Gambar'
+              : el.type === 'widget'
+                ? WIDGET_LABELS[el.widget.kind]
+                : { rect: 'Kotak', ellipse: 'Lingkaran', line: 'Garis' }[el.shape]
+        }}
       </h2>
       <div class="flex gap-1">
         <UiButton variant="ghost" @click="emit('duplicate')">Duplikat</UiButton>
@@ -288,6 +298,15 @@ function applyImageUrl() {
         />
       </template>
     </section>
+
+    <!-- Widget -->
+    <EditorWidgetProperties
+      v-else-if="el.type === 'widget'"
+      :el="el"
+      :theme="theme"
+      :assets="assets"
+      @update="(mutate, key) => set(key, (e) => { if (e.type === 'widget') mutate(e) })"
+    />
 
     <!-- Image -->
     <section v-else class="space-y-3">

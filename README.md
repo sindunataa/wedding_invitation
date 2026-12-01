@@ -194,6 +194,43 @@ Buka dari tab **Desain** → **Buka editor** (`/editor/{id}`).
 | `POST /api/v1/weddings/:id/assets` | Upload (multipart, field `file`) |
 | `DELETE /api/v1/weddings/:id/assets/:assetId?force=1` | Hapus (409 bila masih dipakai) |
 
+## Widget (Phase 8A)
+
+Ditambahkan dari editor (**Tambah → + Widget…**) dan diatur di panel kanan. Di kanvas tampil
+sebagai kotak penanda; di undangan dirender lengkap dengan data acara.
+
+| Widget | Isi |
+| --- | --- |
+| Hitung mundur | Hari/jam/menit/detik ke acara pilihan (zona waktu undangan) |
+| Galeri foto | Grid 1–4 kolom atau geser, lightbox (Esc/panah), foto dari Media |
+| Peta lokasi | Peta Google dari tempat acara + tombol buka Maps (link Maps acara bila ada) |
+| Musik latar | Audio dari Media, tombol bulat melayang; mulai saat tamu menyentuh layar |
+| Amplop digital | Rekening/e-wallet + alamat, tombol salin |
+| Cerita kami | Timeline tanggal, judul, isi |
+
+Media kini juga menerima audio (MP3/M4A/OGG/WAV, maks. 12 MB), dikenali dari isi file.
+
+## Ucapan tamu (Phase 8B)
+
+- Widget **Ucapan & doa**: tamu menulis ucapan, merekam **pesan suara** atau **video bulat**
+  (kamera depan, seperti video note WhatsApp) langsung di browser, tanpa login. Durasi maks.
+  diatur pemilik (suara 5–120 dtk, default 60; video 5–60 dtk, default 30); perekam berhenti
+  sendiri di batas itu.
+- Server memeriksa: undangan dipublikasikan + desain punya widget Ucapan yang terlihat, jenis
+  media diizinkan, format dikenali dari isi file (WebM/MP4/OGG/MP3), durasi dan ukuran
+  (batas = durasi maks. × bitrate wajar), honeypot anti-bot, rate limit 5 kiriman/10 menit per IP,
+  maks. 2000 ucapan per undangan.
+- Pemilik memoderasi di tab **Ucapan** (sembunyikan/tampilkan, hapus beserta rekamannya).
+- Mikrofon/kamera hanya bisa dibuka di HTTPS atau `localhost`. Uji dari HP lewat alamat IP
+  jaringan lokal (http) tidak bisa merekam; gunakan tunnel HTTPS atau uji di laptop.
+
+| Endpoint | Fungsi |
+| --- | --- |
+| `GET /api/v1/public/weddings/:slug/wishes?before=` | Ucapan yang tampil (20 per halaman) |
+| `POST /api/v1/public/weddings/:slug/wishes` | Kirim (multipart: `guestName`, `message`, `mediaKind`, `durationMs`, `file`) |
+| `GET /api/v1/weddings/:id/wishes` | Semua ucapan + jumlah (pemilik) |
+| `PATCH/DELETE /api/v1/weddings/:id/wishes/:wishId` | Sembunyikan/tampilkan, hapus |
+
 ## Perintah
 
 | Perintah | Fungsi |

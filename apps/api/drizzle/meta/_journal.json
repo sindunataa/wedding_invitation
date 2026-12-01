@@ -36,6 +36,20 @@
       "when": 1796090434861,
       "tag": "0004_assets",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796091707793,
+      "tag": "0005_asset_kinds",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796093543438,
+      "tag": "0006_wedding_wishes",
+      "breakpoints": true
     }
   ]
 }

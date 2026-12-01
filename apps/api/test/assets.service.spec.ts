@@ -89,7 +89,7 @@ describe('AssetsService', () => {
 
     const row = repo.rows[0]!;
     const main = await readFile(join(dir, row.storageKey));
-    const thumb = await readFile(join(dir, row.thumbKey));
+    const thumb = await readFile(join(dir, row.thumbKey!));
     const mainMeta = await sharp(main).metadata();
     const thumbMeta = await sharp(thumb).metadata();
     expect(mainMeta.format).toBe('webp');
@@ -120,7 +120,7 @@ describe('AssetsService', () => {
     await expect(service.upload(WEDDING, OWNER, big)).rejects.toBeInstanceOf(PayloadTooLargeException);
 
     repo.rows = Array.from({ length: ASSET_LIMITS.maxWeddingAssets }, () => ({
-      id: randomUUID(), weddingId: WEDDING, ownerId: OWNER, originalName: 'x', mimeType: 'image/webp',
+      id: randomUUID(), weddingId: WEDDING, ownerId: OWNER, kind: 'image', originalName: 'x', mimeType: 'image/webp',
       width: 1, height: 1, sizeBytes: 1, storageKey: 'k', thumbKey: 't', createdAt: new Date(),
     }));
     await expect(service.upload(WEDDING, OWNER, file(await photo(100, 100)))).rejects.toBeInstanceOf(
@@ -143,7 +143,7 @@ describe('AssetsService', () => {
     expect(list.assets.map((x) => x.id)).toEqual([a.id]);
     expect(list.usage).toMatchObject({ count: 1, maxCount: ASSET_LIMITS.maxWeddingAssets });
     expect(await service.urlMap(WEDDING, [a.id, 'bukan-uuid', randomUUID()])).toEqual({
-      [a.id]: { url: a.url, width: a.width, height: a.height },
+      [a.id]: { url: a.url, kind: 'image', width: a.width, height: a.height },
     });
   });
 
@@ -160,6 +160,29 @@ describe('AssetsService', () => {
     await expect(stat(join(dir, row.storageKey))).rejects.toThrow();
     await expect(service.remove(WEDDING, OWNER, a.id)).rejects.toBeInstanceOf(NotFoundException);
     await expect(service.remove(WEDDING, OWNER, 'bukan-uuid')).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+describe('AssetsService audio', () => {
+  /** Minimal MP3: an ID3 header followed by padding (enough for the sniffer). */
+  const mp3 = Buffer.concat([Buffer.from('ID3\x04\x00\x00\x00\x00\x00\x00', 'latin1'), Buffer.alloc(2048)]);
+
+  it('stores music as uploaded, without thumbnail', async () => {
+    const { service, repo } = setup();
+    const asset = await service.upload(WEDDING, OWNER, file(mp3, 'lagu.mp3'));
+    expect(asset).toMatchObject({ kind: 'audio', mimeType: 'audio/mpeg', thumbUrl: null, width: 0, height: 0 });
+    expect(asset.url).toMatch(/\.mp3$/);
+    const stored = await readFile(join(dir, repo.rows[0]!.storageKey));
+    expect(stored.equals(mp3)).toBe(true);
+    expect(await service.urlMap(WEDDING, [asset.id])).toEqual({ [asset.id]: { url: asset.url, kind: 'audio', width: 0, height: 0 } });
+    await service.remove(WEDDING, OWNER, asset.id);
+    expect(repo.rows).toHaveLength(0);
+  });
+
+  it('limits audio size separately', async () => {
+    const { service } = setup();
+    const big = { buffer: mp3, originalName: 'lagu.mp3', size: ASSET_LIMITS.maxAudioBytes + 1 };
+    await expect(service.upload(WEDDING, OWNER, big)).rejects.toBeInstanceOf(PayloadTooLargeException);
   });
 });
 

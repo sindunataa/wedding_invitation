@@ -7,8 +7,8 @@ defineProps<{
   usage: AssetListResponse['usage'] | null;
   uploads: UploadState[];
   loadError: string;
-  /** Is an image element selected (then a click replaces its photo)? */
-  replacing: boolean;
+  /** What a click does with the selected element (shown as a hint). */
+  hint: string;
 }>();
 const emit = defineEmits<{
   upload: [files: File[]];
@@ -32,7 +32,7 @@ function onDrop(event: DragEvent) {
 }
 
 const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
-const accept = ASSET_LIMITS.acceptedMimeTypes.join(',');
+const accept = [...ASSET_LIMITS.acceptedMimeTypes, ...ASSET_LIMITS.acceptedAudioTypes, '.mp3', '.m4a'].join(',');
 </script>
 
 <template>
@@ -47,7 +47,10 @@ const accept = ASSET_LIMITS.acceptedMimeTypes.join(',');
       <p class="text-brand-700">Tarik foto ke sini atau</p>
       <UiButton variant="secondary" class="mt-2" @click="input?.click()">Pilih foto</UiButton>
       <input ref="input" type="file" class="hidden" multiple :accept="accept" @change="onFiles(($event.target as HTMLInputElement).files)" />
-      <p class="mt-2 text-xs text-brand-500">JPG, PNG, WebP, AVIF, GIF · maks. {{ ASSET_LIMITS.maxUploadBytes / 1024 / 1024 }} MB</p>
+      <p class="mt-2 text-xs text-brand-500">
+        Foto JPG/PNG/WebP/AVIF/GIF (maks. {{ ASSET_LIMITS.maxUploadBytes / 1024 / 1024 }} MB) · musik MP3/M4A/OGG
+        (maks. {{ ASSET_LIMITS.maxAudioBytes / 1024 / 1024 }} MB)
+      </p>
     </div>
 
     <ul v-if="uploads.length" class="space-y-1 text-xs" aria-live="polite">
@@ -66,9 +69,7 @@ const accept = ASSET_LIMITS.acceptedMimeTypes.join(',');
 
     <p v-if="loadError" class="text-sm text-rose-600">{{ loadError }}</p>
     <p v-else-if="!assets.length" class="text-sm text-brand-500">Belum ada foto.</p>
-    <p v-else class="text-xs text-brand-500">
-      {{ replacing ? 'Klik foto untuk mengganti gambar yang dipilih.' : 'Klik foto untuk menambahkannya ke section.' }}
-    </p>
+    <p v-else class="text-xs text-brand-500">{{ hint }}</p>
 
     <ul class="grid grid-cols-2 gap-2">
       <li v-for="asset in assets" :key="asset.id" class="group relative">
@@ -78,7 +79,11 @@ const accept = ASSET_LIMITS.acceptedMimeTypes.join(',');
           :title="asset.originalName"
           @click="emit('pick', asset)"
         >
-          <img :src="asset.thumbUrl" :alt="asset.originalName" class="h-full w-full object-cover" loading="lazy" />
+          <img v-if="asset.thumbUrl" :src="asset.thumbUrl" :alt="asset.originalName" class="h-full w-full object-cover" loading="lazy" />
+          <span v-else class="flex h-full flex-col items-center justify-center gap-1 p-2 text-center">
+            <span class="text-2xl text-brand-700" aria-hidden="true">♪</span>
+            <span class="line-clamp-2 text-xs break-all text-brand-700">{{ asset.originalName }}</span>
+          </span>
         </button>
         <div v-if="confirmId === asset.id" class="absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-lg bg-white/95 p-1 text-center text-xs">
           <span>Hapus foto?</span>

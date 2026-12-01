@@ -9,3 +9,4 @@ export * from './weddings';
 export * from './designs';
 export * from './templates';
 export * from './assets';
+export * from './wishes';

@@ -2,6 +2,8 @@ import { type DesignDocument, designDocumentSchema, parseDesign, SAMPLE_DESIGN }
 import { describe, expect, it } from 'vitest';
 import {
   addImage,
+  addWidget,
+  WIDGET_SIZES,
   addSection,
   addShape,
   addText,
@@ -74,6 +76,18 @@ describe('adding elements', () => {
     const doc = sample();
     const image = addImage(doc, 'cover', 'https://example.com/foto.jpg', 'Foto');
     expect(image).toMatchObject({ type: 'image', fit: 'cover', alt: 'Foto' });
+    expectValid(doc);
+  });
+
+  it('adds every kind of widget with valid starting content', () => {
+    const doc = sample();
+    for (const kind of Object.keys(WIDGET_SIZES) as Array<keyof typeof WIDGET_SIZES>) {
+      const el = addWidget(doc, 'event', kind);
+      expect(el).toMatchObject({ type: 'widget', widget: { kind }, ...WIDGET_SIZES[kind] });
+      expect(el.id).toMatch(/^widget-/);
+    }
+    const gift = findElement(doc, order(doc, 1).at(-3)!)!.element;
+    expect(gift.type === 'widget' && gift.widget.kind === 'gift' && gift.widget.accounts).toHaveLength(1);
     expectValid(doc);
   });
 

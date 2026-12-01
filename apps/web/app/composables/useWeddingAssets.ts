@@ -26,7 +26,7 @@ export function useWeddingAssets(weddingId: MaybeRefOrGetter<string>) {
 
   /** For resolving `asset:<id>` in the renderer and on the canvas. */
   const urlMap = computed<AssetUrlMap>(() =>
-    Object.fromEntries(assets.value.map((a) => [a.id, { url: a.url, width: a.width, height: a.height }])),
+    Object.fromEntries(assets.value.map((a) => [a.id, { url: a.url, kind: a.kind, width: a.width, height: a.height }])),
   );
 
   async function load(): Promise<void> {
@@ -41,11 +41,15 @@ export function useWeddingAssets(weddingId: MaybeRefOrGetter<string>) {
   }
 
   function precheck(file: File): string | null {
-    if (!(ASSET_LIMITS.acceptedMimeTypes as readonly string[]).includes(file.type)) {
-      return 'Format belum didukung (pakai JPG, PNG, WebP, AVIF, atau GIF).';
+    const audio = (ASSET_LIMITS.acceptedAudioTypes as readonly string[]).includes(file.type);
+    const image = (ASSET_LIMITS.acceptedMimeTypes as readonly string[]).includes(file.type);
+    // Some systems report no type at all; then the server decides from the content.
+    if (file.type && !audio && !image) {
+      return 'Format belum didukung (foto: JPG, PNG, WebP, AVIF, GIF; musik: MP3, M4A, OGG, WAV).';
     }
-    if (file.size > ASSET_LIMITS.maxUploadBytes) {
-      return `Lebih dari ${ASSET_LIMITS.maxUploadBytes / 1024 / 1024} MB.`;
+    const max = audio ? ASSET_LIMITS.maxAudioBytes : ASSET_LIMITS.maxUploadBytes;
+    if (file.size > max) {
+      return `Lebih dari ${max / 1024 / 1024} MB.`;
     }
     return null;
   }

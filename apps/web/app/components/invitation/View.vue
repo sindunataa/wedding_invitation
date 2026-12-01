@@ -47,7 +47,7 @@ const backdrop = computed(() => props.design?.theme.colors.secondary ?? '#f3ece0
 <template>
   <main class="min-h-screen" :style="{ backgroundColor: backdrop }">
     <div class="mx-auto w-full max-w-[480px] shadow-xl">
-      <InvitationRenderer v-if="design" :document="design" :data="data" :assets="assets ?? {}" />
+      <InvitationRenderer v-if="design" :document="design" :data="data" :assets="assets ?? {}" :wedding="wedding" />
       <InvitationSimplePage v-else :wedding="wedding" />
     </div>
   </main>

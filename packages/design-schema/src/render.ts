@@ -55,7 +55,7 @@ export function usedFontFamilies(doc: DesignDocument): string[] {
   for (const section of doc.sections) {
     if (section.hidden) continue;
     for (const element of section.elements) {
-      if (element.type !== 'text' || element.hidden) continue;
+      if ((element.type !== 'text' && element.type !== 'widget') || element.hidden) continue;
       const font = element.style.fontFamily;
       families.add(font.startsWith('$') ? doc.theme.fonts[font.slice(1) as keyof DesignDocument['theme']['fonts']] : font);
     }
@@ -73,6 +73,10 @@ export function collectAssetIds(doc: DesignDocument): string[] {
     add(section.background.image);
     for (const element of section.elements) {
       if (element.type === 'image') add(element.src);
+      if (element.type === 'widget') {
+        if (element.widget.kind === 'gallery') element.widget.images.forEach(add);
+        if (element.widget.kind === 'music') add(element.widget.src);
+      }
     }
   }
   return [...ids];

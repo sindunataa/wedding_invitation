@@ -8,7 +8,7 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { collectAssetIds } from '@wedding/design-schema';
-import { ASSET_LIMITS, type AssetDto, type AssetListResponse, type AssetUrlMap } from '@wedding/types';
+import { ASSET_LIMITS, type AssetDto, type AssetKind, type AssetListResponse, type AssetUrlMap } from '@wedding/types';
 import { randomUUID } from 'node:crypto';
 import type { AssetRecord } from '../database/schema';
 import { DesignsService } from '../designs/designs.service';
@@ -16,6 +16,7 @@ import { STORAGE, type Storage } from '../storage/storage';
 import { WeddingsService } from '../weddings/weddings.service';
 import { AssetsRepository } from './assets.repository';
 import { InvalidImageError, processImage } from './image-processor';
+import { audioExtension, sniffMedia } from './media-sniffer';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -48,12 +49,18 @@ export class AssetsService {
     if (!file || file.size === 0) {
       throw new BadRequestException('Pilih file gambar untuk diunggah.');
     }
-    if (file.size > ASSET_LIMITS.maxUploadBytes) {
-      throw new PayloadTooLargeException(`Ukuran file maksimal ${ASSET_LIMITS.maxUploadBytes / 1024 / 1024} MB.`);
-    }
     const usage = await this.repo.usage(weddingId);
     if (usage.count >= ASSET_LIMITS.maxWeddingAssets) {
-      throw new UnprocessableEntityException(`Maksimal ${ASSET_LIMITS.maxWeddingAssets} foto per undangan. Hapus foto yang tidak dipakai.`);
+      throw new UnprocessableEntityException(`Maksimal ${ASSET_LIMITS.maxWeddingAssets} file per undangan. Hapus yang tidak dipakai.`);
+    }
+
+    // Audio (background music) is stored as uploaded; its container decides the type.
+    const media = sniffMedia(file.buffer);
+    if (media) {
+      return this.storeAudio(weddingId, ownerId, file, usage.bytes, media.mime, audioExtension(media));
+    }
+    if (file.size > ASSET_LIMITS.maxUploadBytes) {
+      throw new PayloadTooLargeException(`Ukuran foto maksimal ${ASSET_LIMITS.maxUploadBytes / 1024 / 1024} MB.`);
     }
 
     let image;
@@ -78,6 +85,7 @@ export class AssetsService {
         id,
         weddingId,
         ownerId,
+        kind: 'image',
         originalName: file.originalName.slice(0, 200) || 'foto',
         mimeType: 'image/webp',
         width: image.width,
@@ -110,25 +118,71 @@ export class AssetsService {
       }
     }
     await this.repo.delete(asset.id);
-    await this.storage.delete([asset.storageKey, asset.thumbKey]);
+    await this.storage.delete(asset.thumbKey ? [asset.storageKey, asset.thumbKey] : [asset.storageKey]);
+  }
+
+  private async storeAudio(
+    weddingId: string,
+    ownerId: string,
+    file: UploadedImage,
+    usedBytes: number,
+    mime: string,
+    ext: string,
+  ): Promise<AssetDto> {
+    if (file.size > ASSET_LIMITS.maxAudioBytes) {
+      throw new PayloadTooLargeException(`Ukuran audio maksimal ${ASSET_LIMITS.maxAudioBytes / 1024 / 1024} MB.`);
+    }
+    if (usedBytes + file.size > ASSET_LIMITS.maxWeddingBytes) {
+      throw new UnprocessableEntityException('Kuota penyimpanan undangan ini penuh. Hapus file yang tidak dipakai.');
+    }
+    // MP4/WebM may contain video; it is still played through an <audio> element.
+    const storedMime = mime.startsWith('video/') ? mime.replace('video/', 'audio/') : mime;
+    const id = randomUUID();
+    const storageKey = `weddings/${weddingId}/assets/${id}.${ext}`;
+    await this.storage.put(storageKey, file.buffer, storedMime);
+    try {
+      return this.toDto(
+        await this.repo.create({
+          id,
+          weddingId,
+          ownerId,
+          kind: 'audio',
+          originalName: file.originalName.slice(0, 200) || 'audio',
+          mimeType: storedMime,
+          width: 0,
+          height: 0,
+          sizeBytes: file.size,
+          storageKey,
+          thumbKey: null,
+        }),
+      );
+    } catch (err) {
+      await this.storage.delete([storageKey]).catch(() => undefined);
+      throw err;
+    }
   }
 
   /** URLs for `asset:<id>` references (only assets of this wedding; unknown ids are skipped). */
   async urlMap(weddingId: string, ids: string[]): Promise<AssetUrlMap> {
     const rows = await this.repo.findMany(weddingId, ids.filter((id) => UUID.test(id)));
     return Object.fromEntries(
-      rows.map((row) => [row.id, { url: this.storage.publicUrl(row.storageKey), width: row.width, height: row.height }]),
+      rows.map((row) => [
+        row.id,
+        { url: this.storage.publicUrl(row.storageKey), kind: row.kind as AssetKind, width: row.width, height: row.height },
+      ]),
     );
   }
 
   private toDto(row: AssetRecord): AssetDto {
     return {
       id: row.id,
+      kind: row.kind as AssetKind,
       ref: `asset:${row.id}`,
       url: this.storage.publicUrl(row.storageKey),
-      thumbUrl: this.storage.publicUrl(row.thumbKey),
+      thumbUrl: row.thumbKey ? this.storage.publicUrl(row.thumbKey) : null,
       width: row.width,
       height: row.height,
+      mimeType: row.mimeType,
       sizeBytes: row.sizeBytes,
       originalName: row.originalName,
       createdAt: row.createdAt.toISOString(),

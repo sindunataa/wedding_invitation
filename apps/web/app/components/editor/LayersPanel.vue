@@ -17,10 +17,22 @@ function label(el: DesignElement): string {
   if (el.name) return el.name;
   if (el.type === 'text') return el.content.replace(/\s+/g, ' ').slice(0, 40) || 'Teks kosong';
   if (el.type === 'image') return el.alt || 'Gambar';
+  if (el.type === 'widget') return WIDGET_LABELS[el.widget.kind];
   return { rect: 'Kotak', ellipse: 'Lingkaran', line: 'Garis' }[el.shape];
 }
 
-const icon = (el: DesignElement) => (el.type === 'text' ? 'T' : el.type === 'image' ? '▣' : el.shape === 'ellipse' ? '●' : el.shape === 'line' ? '—' : '■');
+const icon = (el: DesignElement) =>
+  el.type === 'text'
+    ? 'T'
+    : el.type === 'image'
+      ? '▣'
+      : el.type === 'widget'
+        ? WIDGET_ICONS[el.widget.kind]
+        : el.shape === 'ellipse'
+          ? '●'
+          : el.shape === 'line'
+            ? '—'
+            : '■';
 </script>
 
 <template>

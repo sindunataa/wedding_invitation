@@ -8,6 +8,8 @@ import {
   sectionSchema,
   type ShapeElement,
   type TextElement,
+  type WidgetElement,
+  type WidgetKind,
 } from '@wedding/design-schema';
 import type { Geometry } from './geometry';
 import { collectIds, createId } from './ids';
@@ -127,6 +129,45 @@ export function addImage(doc: DesignDocument, sectionId: string, src: string, al
     src,
     alt,
   }) as ImageElement;
+  section.elements.push(element);
+  return element;
+}
+
+/** Starting size of each widget (design units, canvas 1080 wide). */
+export const WIDGET_SIZES: Record<WidgetKind, { width: number; height: number }> = {
+  countdown: { width: 900, height: 240 },
+  gallery: { width: 960, height: 960 },
+  map: { width: 900, height: 640 },
+  music: { width: 140, height: 140 },
+  gift: { width: 900, height: 720 },
+  story: { width: 900, height: 1100 },
+  wishes: { width: 960, height: 1400 },
+};
+
+/** Adds a widget with sensible starting content (the couple edits it in the properties panel). */
+export function addWidget(doc: DesignDocument, sectionId: string, kind: WidgetKind): WidgetElement {
+  const section = requireSection(doc, sectionId);
+  const { width, height } = WIDGET_SIZES[kind];
+  const starter: Record<WidgetKind, Record<string, unknown>> = {
+    countdown: { event: 'akad' },
+    gallery: {},
+    map: { event: 'akad' },
+    music: {},
+    gift: { accounts: [{ provider: 'BCA', number: '1234567890', holder: 'Nama Pemilik Rekening' }] },
+    story: {
+      items: [
+        { date: '2019', title: 'Pertama bertemu', text: 'Ceritakan bagaimana kalian pertama kali bertemu.' },
+        { date: '2025', title: 'Lamaran', text: 'Momen ketika semuanya menjadi serius.' },
+      ],
+    },
+    wishes: {},
+  };
+  const element = elementSchema.parse({
+    id: createId('widget', collectIds(doc)),
+    type: 'widget',
+    ...centered(doc, section, width, height),
+    widget: { kind, ...starter[kind] },
+  }) as WidgetElement;
   section.elements.push(element);
   return element;
 }
