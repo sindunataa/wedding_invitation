@@ -15,7 +15,7 @@ import {
   type TextElement,
   visibleSections,
 } from '@wedding/design-schema';
-import { type AssetUrlMap, type PublicGuestDto, type PublicWeddingInfo, resolveAssetUrl } from '@wedding/types';
+import { type AssetUrlMap, type PublicGuestDto, type PublicWeddingInfo, resolveAssetUrl, resolveImageSrc } from '@wedding/types';
 
 /**
  * Draws a Design JSON document as plain HTML/CSS (no canvas): the public invitation, previews and
@@ -135,7 +135,7 @@ function shapeStyle(el: ShapeElement) {
 }
 
 function imageSrc(el: ImageElement): string | null {
-  return resolveAssetUrl(el.src, props.assets);
+  return resolveImageSrc(el.src, props.assets, theme.value);
 }
 
 // ------------------------------------------------------------ GSAP: entrances + parallax

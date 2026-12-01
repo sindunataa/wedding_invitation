@@ -152,6 +152,7 @@ Buka dari tab **Desain** → **Buka editor** (`/editor/{id}`).
 
 | Template | Kategori | Variasi | Ciri |
 | --- | --- | --- | --- |
+| Taman Sari | Taman & floral | Lilac, Hijau Daun, Gading, Wengi | Taman Jawa: bunga menjuntai, pisang, janur, joglo, gunungan, kupu-kupu, melati; 12 section lengkap dengan widget |
 | Sekar Jagad | Jawa | Sogan, Wulung, Ijo Pupus | Bingkai ganda, motif wajik, aksara Jawa, krama |
 | Beton | Brutalism | Monokrom, Kuning Peringatan, Merah Bata | Blok mentah, bayangan keras, huruf raksasa |
 | Sunyi | Minimalis | Putih Gading, Sage, Abu Hangat | Ruang lapang, garis rambut, serif tipis |
@@ -169,6 +170,16 @@ Buka dari tab **Desain** → **Buka editor** (`/editor/{id}`).
   bingkai khusus template tidak ikut (tetap di Media). Opsi "hanya isi template" mengganti total.
   Desain lama selalu disimpan sebagai versi otomatis. Desain mencatat `source` (template + variasi);
   desain lama dikenali dari id elemennya.
+- **Ornamen bawaan** (`packages/design-schema/src/ornaments.ts`): ilustrasi vektor orisinal
+  (ranting bunga, sudut bunga, sulur, kupu-kupu, ronce melati, janur, gunungan, joglo, semak,
+  pohon, pisang, bingkai foto, karangan, cincin, kamboja, pendar, tempat foto) yang digambar dari
+  kode dengan warna tema, sehingga ikut berubah saat variasi warna diganti. Elemen gambar memakai
+  `src: "ornament:<id>"`; web menyajikannya di `/ornaments/<id>.svg?v=&c=` (cache permanen,
+  naikkan `ORNAMENT_VERSION` bila gambar diubah). Ornamen samping punya versi `-kiri`/`-kanan`.
+  Di editor ada tab **Ornamen** untuk menambah atau mengganti ornamen; tempat foto ("foto") diganti
+  dengan memilih foto di tab Media.
+- Template yang sudah punya widget sendiri (galeri, musik, …) menerima isi widget lama saat ganti
+  template, jadi tidak ada widget ganda.
 - Animasi di undangan memakai GSAP + ScrollTrigger: jenis baru `blur-in`, `wipe-up`, `letters`
   (huruf satu per satu) dan properti `parallax` (-1…1) per elemen, bisa diatur di editor.
 

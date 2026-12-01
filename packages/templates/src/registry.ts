@@ -2,11 +2,12 @@ import { type DesignDocument, designDocumentSchema } from '@wedding/design-schem
 import { brutalism } from './brutalism';
 import { jawa } from './jawa';
 import { minimalis } from './minimalis';
+import { tamanSari } from './taman-sari';
 import { tipografi } from './tipografi';
 import type { TemplateCategory, TemplateDefinition, TemplateVariant } from './types';
 
 /** Every built-in template, in gallery order. */
-export const TEMPLATES: readonly TemplateDefinition[] = [jawa, brutalism, minimalis, tipografi];
+export const TEMPLATES: readonly TemplateDefinition[] = [tamanSari, jawa, brutalism, minimalis, tipografi];
 
 export function findTemplate(id: string): TemplateDefinition | undefined {
   return TEMPLATES.find((t) => t.id === id);

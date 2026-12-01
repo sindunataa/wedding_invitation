@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { animationSchema, assetRefSchema, colorValueSchema, fontValueSchema, idSchema } from './primitives';
+import { animationSchema, assetRefSchema, colorValueSchema, fontValueSchema, idSchema, imageSrcSchema } from './primitives';
 
 /**
  * Geometry is in design units relative to the section's top-left corner.
@@ -67,7 +67,7 @@ export const cropSchema = z
 export const imageElementSchema = z.object({
   ...elementBase,
   type: z.literal('image'),
-  src: assetRefSchema,
+  src: imageSrcSchema,
   alt: z.string().max(300).default(''),
   fit: z.enum(['cover', 'contain', 'fill']).default('cover'),
   crop: cropSchema.optional(),

@@ -12,7 +12,7 @@ import {
   type WidgetElement,
 } from '@wedding/design-schema';
 import { fitImage, fromCenterBox, type Geometry, scaledFontSize } from '@wedding/editor';
-import { type AssetUrlMap, resolveAssetUrl } from '@wedding/types';
+import { type AssetUrlMap, resolveImageSrc } from '@wedding/types';
 import type { Canvas, FabricObject, Rect, Textbox } from 'fabric';
 import type { Ref } from 'vue';
 
@@ -27,7 +27,7 @@ export interface FabricSectionOptions {
   zoom: Ref<number>;
   selectedId: Ref<string | null>;
   placeholderData: Ref<PlaceholderData>;
-  /** URLs of uploaded images, for `asset:<id>` sources. */
+  /** URLs of uploaded images, for `asset:<id>` sources (ornaments need no lookup). */
   assets: Ref<AssetUrlMap>;
   /** The user moved, resized or rotated an element on the canvas. */
   onTransform: (elementId: string, geometry: Geometry, fontSize?: number) => void;
@@ -255,7 +255,8 @@ export function useFabricSection(options: FabricSectionOptions) {
   }
 
   function imageUrl(el: ImageElement): string | null {
-    return resolveAssetUrl(el.src, options.assets.value);
+    const doc = options.document.value;
+    return doc ? resolveImageSrc(el.src, options.assets.value, doc.theme) : null;
   }
 
   function requestImage(url: string) {

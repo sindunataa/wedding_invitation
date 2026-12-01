@@ -5,6 +5,7 @@ export const TEMPLATE_CATEGORIES = [
   { id: 'brutalism', label: 'Brutalism' },
   { id: 'minimalis', label: 'Minimalis' },
   { id: 'tipografi', label: 'Tipografi modern' },
+  { id: 'taman', label: 'Taman & floral' },
 ] as const;
 export type TemplateCategory = (typeof TEMPLATE_CATEGORIES)[number]['id'];
 

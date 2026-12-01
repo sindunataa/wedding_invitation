@@ -88,7 +88,8 @@ function insertPlaceholder(path: string) {
 const imageUrl = ref('');
 watch(
   () => (el.value?.type === 'image' ? el.value.src : ''),
-  (src) => (imageUrl.value = src),
+  // Only https addresses are typed here; photos and ornaments are picked in their tabs.
+  (src) => (imageUrl.value = src.startsWith('https://') ? src : ''),
   { immediate: true },
 );
 const imageUrlError = computed(() =>
@@ -324,8 +325,14 @@ function applyImageUrl() {
         </div>
         <p v-if="imageUrlError" class="text-xs text-rose-600">{{ imageUrlError }}</p>
         <p v-else class="text-xs text-brand-500">
-          {{ el.src.startsWith('asset:') ? 'Foto dari Media.' : '' }} Untuk mengganti, pilih foto di tab Media
-          (gambar ini tetap terpilih) atau tempel alamat https.
+          <template v-if="el.src.startsWith('ornament:')">
+            Ornamen bawaan; warnanya mengikuti tema. Ganti lewat tab Ornamen, atau pilih foto di tab Media
+            (gambar ini tetap terpilih).
+          </template>
+          <template v-else>
+            {{ el.src.startsWith('asset:') ? 'Foto dari Media.' : '' }} Untuk mengganti, pilih foto di tab Media
+            (gambar ini tetap terpilih) atau tempel alamat https.
+          </template>
         </p>
       </div>
       <UiTextField

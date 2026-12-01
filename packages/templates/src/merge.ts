@@ -8,7 +8,9 @@ export interface ApplyTemplateOptions {
    * - same template, other colour variant: only the theme changes, nothing else;
    * - other template: sections the template does not have (gallery, RSVP, gift, …, custom ones)
    *   are kept before the closing section, and widgets inside replaced sections move to the
-   *   new section of the same kind.
+   *   new section of the same kind. When that section already has a widget of the same kind
+   *   (a template that ships its own gallery, music, …), the template's widget takes over the
+   *   couple's content (photos, song, accounts, story) and keeps its own place and style.
    * false = replace the whole design with the template.
    */
   keepContent?: boolean;
@@ -81,6 +83,8 @@ export function applyTemplateTo(
   const taken = new Set(next.sections.flatMap((s) => [s.id, ...s.elements.map((e) => e.id)]));
   const keptSections: DesignSection[] = [];
   let movedWidgets = 0;
+  /** Template widgets that already received the couple's content. */
+  const filled = new Set<string>();
 
   for (const old of current.sections) {
     // A section kind the template does not have (or a free-form one): keep it whole.
@@ -96,6 +100,16 @@ export function applyTemplateTo(
     if (!widgets.length) continue;
     const target = next.sections.find((s) => s.kind === old.kind)!;
     for (const w of widgets) {
+      const twin = target.elements.find(
+        (e): e is Extract<DesignElement, { type: 'widget' }> =>
+          e.type === 'widget' && e.widget.kind === w.widget.kind && !filled.has(e.id),
+      );
+      if (twin) {
+        twin.widget = clone(w.widget);
+        filled.add(twin.id);
+        movedWidgets++;
+        continue;
+      }
       const moved = clone(w);
       moved.id = uniqueId(moved.id, taken);
       if (moved.y + moved.height > target.height) {

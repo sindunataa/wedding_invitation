@@ -94,6 +94,26 @@ describe('applyTemplateTo', () => {
     valid(document);
   });
 
+  it("fills the template's own widgets instead of stacking a second copy", () => {
+    const doc = decorated();
+    const gallery = doc.sections.find((s) => s.id === 'galeri')!.elements[0]!;
+    if (gallery.type === 'widget' && gallery.widget.kind === 'gallery') gallery.widget.images = ['asset:p1', 'asset:p2'];
+    const music = doc.sections.find((s) => s.id === 'cover')!.elements.find((e) => e.id === 'music')!;
+    if (music.type === 'widget' && music.widget.kind === 'music') music.widget.src = 'asset:song';
+
+    const result = applyTemplateTo(doc, findTemplate('taman-sari')!, 'lilac');
+    const widgets = (kind: string) =>
+      result.document.sections.flatMap((s) => s.elements.filter((e) => e.type === 'widget' && e.widget.kind === kind));
+    expect(widgets('gallery')).toHaveLength(1);
+    expect(widgets('gallery')[0]).toMatchObject({ id: 'ts-gallery-widget', widget: { images: ['asset:p1', 'asset:p2'] } });
+    expect(widgets('music')).toHaveLength(1);
+    expect(widgets('music')[0]).toMatchObject({ id: 'ts-music', x: 910, widget: { src: 'asset:song' } });
+    // The free "lokasi" section stays, its map too, next to the template's own map.
+    expect(ids(result.document)).toContain('lokasi');
+    expect(result.kept).toEqual({ sections: 1, widgets: 2 });
+    valid(result.document);
+  });
+
   it('replaces everything when asked, or when there is no design yet', () => {
     expect(ids(applyTemplateTo(decorated(), huruf, 'malam', { keepContent: false }).document)).toEqual([
       'cover', 'opening', 'couple', 'event', 'closing',

@@ -19,6 +19,7 @@ export const FONT_LIBRARY = {
   'Space Mono': 'ital,wght@0,400;0,700;1,400',
   Syne: 'wght@400;600;700;800',
   'Archivo Black': null,
+  Marcellus: null,
   'Great Vibes': null,
   Parisienne: null,
   Allura: null,

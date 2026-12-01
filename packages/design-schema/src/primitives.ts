@@ -55,6 +55,14 @@ export const assetRefSchema = z.union([
 ]);
 export type AssetRef = z.infer<typeof assetRefSchema>;
 
+/** A built-in ornament drawn in the theme's colours ("ornament:janur-kiri"; see ornaments.ts). */
+export const ornamentRefSchema = z.templateLiteral(['ornament:', z.string().regex(/^[a-z0-9-]{1,64}$/)]);
+export type OrnamentRef = z.infer<typeof ornamentRefSchema>;
+
+/** What an image element shows: an uploaded photo, an https URL or a built-in ornament. */
+export const imageSrcSchema = z.union([assetRefSchema, ornamentRefSchema]);
+export type ImageSrc = z.infer<typeof imageSrcSchema>;
+
 export const ANIMATION_TYPES = [
   'none',
   'fade',

@@ -1,4 +1,4 @@
-import { extractPlaceholders, isLibraryFont, parseDesign, resolveFont } from '@wedding/design-schema';
+import { extractPlaceholders, findOrnament, isLibraryFont, ornamentIdOf, parseDesign, resolveFont } from '@wedding/design-schema';
 import { describe, expect, it } from 'vitest';
 import { buildTemplateDocument, findTemplate, searchTemplates, TEMPLATE_CATEGORIES, TEMPLATES } from '../src';
 
@@ -70,6 +70,21 @@ describe.each(combos)('%s', (_label, template, variantId) => {
       s.elements.filter((e) => e.y < 0 || e.y + e.height > s.height).map((e) => `${s.id}/${e.id}`),
     );
     expect(outside).toEqual([]);
+  });
+
+  it('only uses ornaments that exist', () => {
+    const missing = doc.sections.flatMap((s) =>
+      s.elements.flatMap((e) => {
+        const id = e.type === 'image' ? ornamentIdOf(e.src) : null;
+        return id !== null && !findOrnament(id) ? [`${s.id}/${e.id}: ${id}`] : [];
+      }),
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it('has unique element ids', () => {
+    const ids = doc.sections.flatMap((s) => [s.id, ...s.elements.map((e) => e.id)]);
+    expect(ids.length - new Set(ids).size).toBe(0);
   });
 
   it('uses theme tokens for every colour so variants recolour everything', () => {

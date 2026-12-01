@@ -8,3 +8,4 @@ export * from './factory';
 export * from './samples';
 export * from './render';
 export * from './fonts';
+export * from './ornaments';

@@ -1,3 +1,5 @@
+import { findOrnament, ornamentIdOf, ornamentUrl, type Theme } from '@wedding/design-schema';
+
 /** Upload limits shared by the API (enforced) and the web (checked before uploading). */
 export const ASSET_LIMITS = {
   /** Per file, before processing. */
@@ -60,4 +62,14 @@ export function resolveAssetUrl(src: string | undefined, assets: AssetUrlMap): s
   if (!src) return null;
   if (src.startsWith('asset:')) return assets[src.slice('asset:'.length)]?.url ?? null;
   return src.startsWith('https://') ? src : null;
+}
+
+/**
+ * Like resolveAssetUrl, plus built-in ornaments (`ornament:<id>`), which are served in the
+ * theme's colours. Unknown ornaments resolve to null.
+ */
+export function resolveImageSrc(src: string | undefined, assets: AssetUrlMap, theme: Theme): string | null {
+  const ornament = ornamentIdOf(src);
+  if (ornament !== null) return findOrnament(ornament) ? ornamentUrl(ornament, theme) : null;
+  return resolveAssetUrl(src, assets);
 }

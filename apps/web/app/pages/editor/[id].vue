@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DesignElement, DesignSection, SectionKind } from '@wedding/design-schema';
+import type { DesignElement, DesignSection, OrnamentInfo, SectionKind } from '@wedding/design-schema';
 import { resolveFont } from '@wedding/design-schema';
 import * as ops from '@wedding/editor';
 import { type AssetDto, buildPlaceholderData, type WeddingResponse } from '@wedding/types';
@@ -25,7 +25,7 @@ const canvasRef = ref<{ isEditingText: () => boolean; refreshFonts: (f: Iterable
 const sectionId = ref<string | null>(null);
 const selectedId = ref<string | null>(null);
 const zoom = ref<number | 'fit'>('fit');
-const leftTab = ref<'sections' | 'layers' | 'media'>('layers');
+const leftTab = ref<'sections' | 'layers' | 'media' | 'ornaments'>('layers');
 
 // Widgets offered in the "Tambah" menu.
 const WIDGET_MENU = (['countdown', 'gallery', 'map', 'music', 'gift', 'story', 'wishes', 'rsvp'] as const).map((kind) => ({
@@ -156,6 +156,41 @@ function pickMedia(asset: AssetDto) {
     // Keep the photo's proportions, 600 units wide (or less for tall photos).
     el.width = Math.round(Math.min(600, 900 / ratio));
     el.height = Math.round(el.width * ratio);
+    el.x = Math.round((d.canvas.width - el.width) / 2);
+    id = el.id;
+  });
+  selectedId.value = id || null;
+}
+
+const ornamentHint = computed(() =>
+  selected.value?.type === 'image' ? 'Klik ornamen untuk mengganti gambar yang dipilih.' : 'Klik ornamen untuk menambahkannya ke section.',
+);
+
+/** A click in the ornament panel: replaces the selected image, or adds the ornament to the section. */
+function pickOrnament(ornament: OrnamentInfo) {
+  if (!sectionId.value) return;
+  const src = `ornament:${ornament.id}` as const;
+  const ratio = ornament.height / ornament.width;
+  const current = selected.value;
+  if (current?.type === 'image') {
+    editor.update((d) =>
+      ops.updateElement(d, current.id, (el) => {
+        if (el.type !== 'image') return;
+        // An ornament keeps its own proportions (same width, new height).
+        if (el.src.startsWith('ornament:')) el.height = Math.max(1, Math.round(el.width * ratio));
+        el.src = src;
+        el.fit = 'contain';
+      }),
+    );
+    return;
+  }
+  let id = '';
+  editor.update((d) => {
+    const el = ops.addImage(d, sectionId.value!, src, '');
+    el.name = ornament.name;
+    el.fit = 'contain';
+    el.width = Math.round(Math.min(500, ornament.width, 700 / ratio));
+    el.height = Math.max(1, Math.round(el.width * ratio));
     el.x = Math.round((d.canvas.width - el.width) / 2);
     id = el.id;
   });
@@ -452,7 +487,7 @@ const zoomOptions = [
 
       <div class="flex border-b border-brand-100" role="tablist">
         <button
-          v-for="tab in [{ key: 'layers', label: 'Layer' }, { key: 'sections', label: 'Section' }, { key: 'media', label: 'Media' }] as const"
+          v-for="tab in [{ key: 'layers', label: 'Layer' }, { key: 'sections', label: 'Section' }, { key: 'media', label: 'Media' }, { key: 'ornaments', label: 'Ornamen' }] as const"
           :key="tab.key"
           type="button"
           role="tab"
@@ -484,6 +519,12 @@ const zoomOptions = [
           @upload="uploadMedia"
           @pick="pickMedia"
           @remove="removeMedia"
+        />
+        <EditorOrnamentPanel
+          v-else-if="leftTab === 'ornaments'"
+          :theme="doc?.theme ?? null"
+          :hint="ornamentHint"
+          @pick="pickOrnament"
         />
         <EditorSectionsPanel
           v-else

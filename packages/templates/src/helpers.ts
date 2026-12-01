@@ -1,10 +1,11 @@
-import type {
-  Animation,
-  ColorValue,
-  DesignElementInput,
-  DesignSectionInput,
-  SectionKind,
-  TextStyle,
+import {
+  type Animation,
+  type ColorValue,
+  type DesignElementInput,
+  type DesignSectionInput,
+  findOrnament,
+  type SectionKind,
+  type TextStyle,
 } from '@wedding/design-schema';
 
 /** Templates are drawn on the standard 1080-unit wide canvas. */
@@ -108,6 +109,46 @@ export function line(
     width: box.w,
     height: thickness,
     stroke: { color, width: thickness },
+    ...extra,
+  };
+}
+
+/**
+ * A built-in ornament (see ORNAMENTS in @wedding/design-schema) as an image element. The height
+ * follows the ornament's proportions unless given.
+ */
+export function orn(id: string, ornament: string, box: Box, extra: Extra = {}): DesignElementInput {
+  const info = findOrnament(ornament);
+  if (!info) throw new Error(`Unknown ornament ${ornament}`);
+  return {
+    id,
+    type: 'image',
+    name: extra.name ?? info.name,
+    x: box.x,
+    y: box.y,
+    width: box.w,
+    height: box.h ?? Math.round((box.w * info.height) / info.width),
+    src: `ornament:${ornament}`,
+    alt: '',
+    fit: 'contain',
+    ...extra,
+  };
+}
+
+/** A photo slot showing the "foto" ornament until the couple picks a photo in the Media tab. */
+export function photo(id: string, box: Required<Box>, radius: number, extra: Extra = {}): DesignElementInput {
+  return {
+    id,
+    type: 'image',
+    name: extra.name ?? 'Foto (ganti dari tab Media)',
+    x: box.x,
+    y: box.y,
+    width: box.w,
+    height: box.h,
+    src: 'ornament:foto',
+    alt: '',
+    fit: 'cover',
+    borderRadius: radius,
     ...extra,
   };
 }
