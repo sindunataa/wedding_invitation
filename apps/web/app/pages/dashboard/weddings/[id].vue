@@ -24,6 +24,7 @@ const tabs = computed(() => {
     { to: base, label: 'Ringkasan' },
     { to: `${base}/couple`, label: 'Mempelai' },
     { to: `${base}/events`, label: 'Acara' },
+    { to: `${base}/templates`, label: 'Template' },
     { to: `${base}/design`, label: 'Desain' },
     { to: `${base}/settings`, label: 'Pengaturan' },
   ];

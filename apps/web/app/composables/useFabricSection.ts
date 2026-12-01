@@ -10,6 +10,7 @@ import {
   type TextElement,
 } from '@wedding/design-schema';
 import { fitImage, fromCenterBox, type Geometry, scaledFontSize } from '@wedding/editor';
+import { type AssetUrlMap, resolveAssetUrl } from '@wedding/types';
 import type { Canvas, FabricObject, Rect, Textbox } from 'fabric';
 import type { Ref } from 'vue';
 
@@ -24,6 +25,8 @@ export interface FabricSectionOptions {
   zoom: Ref<number>;
   selectedId: Ref<string | null>;
   placeholderData: Ref<PlaceholderData>;
+  /** URLs of uploaded images, for `asset:<id>` sources. */
+  assets: Ref<AssetUrlMap>;
   /** The user moved, resized or rotated an element on the canvas. */
   onTransform: (elementId: string, geometry: Geometry, fontSize?: number) => void;
   /** The user finished editing a text in place. */
@@ -32,7 +35,7 @@ export interface FabricSectionOptions {
   onMeasuredHeights: (heights: Array<{ id: string; height: number; y: number }>) => void;
 }
 
-/** Placeholder shown for images that cannot be drawn (uploaded assets arrive in Phase 7). */
+/** Placeholder shown for images that cannot be drawn (missing asset or failed URL). */
 const IMAGE_PLACEHOLDER_FILL = '#e9e2d6';
 
 function displayText(el: TextElement, data: PlaceholderData): string {
@@ -190,7 +193,7 @@ export function useFabricSection(options: FabricSectionOptions) {
   }
 
   function imageUrl(el: ImageElement): string | null {
-    return el.src.startsWith('https://') ? el.src : null;
+    return resolveAssetUrl(el.src, options.assets.value);
   }
 
   function requestImage(url: string) {
@@ -412,7 +415,7 @@ export function useFabricSection(options: FabricSectionOptions) {
     }
   });
 
-  watch([options.version, options.sectionId, options.zoom, options.placeholderData], () => sync());
+  watch([options.version, options.sectionId, options.zoom, options.placeholderData, options.assets], () => sync());
   watch(options.selectedId, (id) => {
     if (syncing || !canvas) return;
     syncing = true;

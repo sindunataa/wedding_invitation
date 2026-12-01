@@ -43,6 +43,9 @@ const ANIMATION_LABELS: Record<(typeof ANIMATION_TYPES)[number], string> = {
   'zoom-in': 'Membesar',
   'zoom-out': 'Mengecil',
   rotate: 'Berputar',
+  'blur-in': 'Fokus dari blur',
+  'wipe-up': 'Tirai dari bawah',
+  letters: 'Huruf satu per satu (teks)',
 };
 const SECTION_LABELS: Record<SectionKind, string> = {
   cover: 'Sampul',
@@ -301,7 +304,10 @@ function applyImageUrl() {
           <UiButton variant="secondary" :disabled="!!imageUrlError" @click="applyImageUrl">Pakai</UiButton>
         </div>
         <p v-if="imageUrlError" class="text-xs text-rose-600">{{ imageUrlError }}</p>
-        <p v-else class="text-xs text-brand-500">Upload foto langsung hadir di tahap pengelolaan aset.</p>
+        <p v-else class="text-xs text-brand-500">
+          {{ el.src.startsWith('asset:') ? 'Foto dari Media.' : '' }} Untuk mengganti, pilih foto di tab Media
+          (gambar ini tetap terpilih) atau tempel alamat https.
+        </p>
       </div>
       <UiTextField
         :model-value="el.alt"
@@ -405,7 +411,18 @@ function applyImageUrl() {
           @update:model-value="(v) => set('animDelay', (e) => { if (e.animation) e.animation.delay = Math.round(v) })"
         />
       </div>
-      <p class="text-xs text-brand-500">Animasi diputar di halaman undangan, tidak di kanvas.</p>
+      <EditorNumberField
+        label="Parallax (-1 sampai 1)"
+        :model-value="el.parallax ?? 0"
+        :min="-1"
+        :max="1"
+        :step="0.05"
+        @update:model-value="(v) => set('parallax', (e) => (e.parallax = v === 0 ? undefined : Math.round(v * 100) / 100))"
+      />
+      <p class="text-xs text-brand-500">
+        Animasi dan parallax diputar di halaman undangan, tidak di kanvas. Parallax positif bergerak lebih
+        lambat dari halaman, negatif lebih cepat.
+      </p>
     </section>
   </div>
 

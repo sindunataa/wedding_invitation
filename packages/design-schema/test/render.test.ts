@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cqw, designDocumentSchema, elementBoxStyle, SAMPLE_DESIGN, usedFontFamilies, visibleSections } from '../src';
+import { collectAssetIds, cqw, designDocumentSchema, elementBoxStyle, SAMPLE_DESIGN, usedFontFamilies, visibleSections } from '../src';
 
 const sample = () => designDocumentSchema.parse(JSON.parse(JSON.stringify(SAMPLE_DESIGN)));
 
@@ -34,5 +34,16 @@ describe('render helpers', () => {
 
   it('lists the fonts in use through the theme', () => {
     expect(usedFontFamilies(sample())).toEqual(['Great Vibes', 'Lato', 'Playfair Display']);
+  });
+
+  it('collects asset ids from images and backgrounds', () => {
+    const doc = sample();
+    doc.sections[0]!.background.image = 'asset:bg-1';
+    doc.sections[0]!.elements.push(
+      { id: 'p1', type: 'image', x: 0, y: 0, width: 10, height: 10, rotation: 0, opacity: 1, locked: false, hidden: false, src: 'asset:photo-1', alt: '', fit: 'cover', borderRadius: 0 },
+      { id: 'p2', type: 'image', x: 0, y: 0, width: 10, height: 10, rotation: 0, opacity: 1, locked: false, hidden: false, src: 'https://example.com/a.jpg', alt: '', fit: 'cover', borderRadius: 0 },
+      { id: 'p3', type: 'image', x: 0, y: 0, width: 10, height: 10, rotation: 0, opacity: 1, locked: false, hidden: false, src: 'asset:photo-1', alt: '', fit: 'cover', borderRadius: 0 },
+    );
+    expect(collectAssetIds(doc)).toEqual(['bg-1', 'photo-1']);
   });
 });

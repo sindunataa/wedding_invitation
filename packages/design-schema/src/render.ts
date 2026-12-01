@@ -62,3 +62,18 @@ export function usedFontFamilies(doc: DesignDocument): string[] {
   }
   return [...families].sort();
 }
+
+/** Ids of uploaded assets (`asset:<id>`) used by images and section backgrounds, without duplicates. */
+export function collectAssetIds(doc: DesignDocument): string[] {
+  const ids = new Set<string>();
+  const add = (src: string | undefined) => {
+    if (src?.startsWith('asset:')) ids.add(src.slice('asset:'.length));
+  };
+  for (const section of doc.sections) {
+    add(section.background.image);
+    for (const element of section.elements) {
+      if (element.type === 'image') add(element.src);
+    }
+  }
+  return [...ids];
+}

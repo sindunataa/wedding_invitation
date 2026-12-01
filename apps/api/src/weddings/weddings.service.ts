@@ -1,6 +1,7 @@
 import {
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
@@ -18,6 +19,7 @@ import {
   type WeddingDetailDto,
   type WeddingSummaryDto,
 } from '@wedding/types';
+import { STORAGE, type Storage } from '../storage/storage';
 import { toDetailDto, toPublicInfo, toSummaryDto } from './wedding.mapper';
 import { type WeddingAggregate, WeddingsRepository } from './weddings.repository';
 
@@ -49,7 +51,10 @@ function notReady(message: string, issues: string[]): UnprocessableEntityExcepti
 
 @Injectable()
 export class WeddingsService {
-  constructor(private readonly repo: WeddingsRepository) {}
+  constructor(
+    private readonly repo: WeddingsRepository,
+    @Inject(STORAGE) private readonly storage: Storage,
+  ) {}
 
   async list(ownerId: string): Promise<WeddingSummaryDto[]> {
     const rows = await this.repo.listByOwner(ownerId);
@@ -123,6 +128,8 @@ export class WeddingsService {
   async remove(id: string, ownerId: string): Promise<void> {
     await this.loadOwned(id, ownerId);
     await this.repo.delete(id);
+    // Rows cascade in the database; the uploaded files live in Storage and go here.
+    await this.storage.deletePrefix(`weddings/${id}/`);
   }
 
   /** For the live "is this address free?" check in the forms. */

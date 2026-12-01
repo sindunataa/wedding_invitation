@@ -3,7 +3,7 @@
   "compilerOptions": {
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "types": ["node"],
+    "types": ["node", "multer"],
     "outDir": "./dist",
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true

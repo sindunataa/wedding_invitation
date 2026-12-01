@@ -38,7 +38,8 @@ async function submit() {
   pending.value = true;
   try {
     const { wedding } = await api<WeddingResponse>('/weddings', { method: 'POST', body: check.data });
-    await navigateTo(`/dashboard/weddings/${wedding.id}`);
+    // Next step: pick a look.
+    await navigateTo(`/dashboard/weddings/${wedding.id}/templates`);
   } catch (err) {
     errors.value = apiFieldErrors(err);
     formError.value = apiErrorMessage(err);

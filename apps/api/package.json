@@ -14,6 +14,7 @@
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.920.0",
     "@nestjs/common": "^11.1.8",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.1.8",
@@ -21,12 +22,14 @@
     "@nestjs/throttler": "^6.4.0",
     "@node-rs/argon2": "^2.0.2",
     "@wedding/design-schema": "workspace:*",
+    "@wedding/templates": "workspace:*",
     "@wedding/types": "workspace:*",
     "cookie-parser": "^1.4.7",
     "drizzle-orm": "^0.44.7",
     "pg": "^8.16.3",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
+    "sharp": "^0.34.4",
     "zod": "^4.1.12"
   },
   "devDependencies": {
@@ -34,6 +37,7 @@
     "@nestjs/schematics": "^11.0.9",
     "@types/cookie-parser": "^1.4.9",
     "@types/express": "^5.0.5",
+    "@types/multer": ">=1.4.12",
     "@types/node": "^24.9.2",
     "@types/pg": "^8.15.6",
     "dotenv": "^17.2.3",

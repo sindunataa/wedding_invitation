@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { DesignDocument, PlaceholderData } from '@wedding/design-schema';
 import type { Geometry } from '@wedding/editor';
+import type { AssetUrlMap } from '@wedding/types';
 
 const props = defineProps<{
   document: DesignDocument | null;
@@ -9,6 +10,7 @@ const props = defineProps<{
   /** 'fit' = as wide as the available space allows (max 100 %). */
   zoom: number | 'fit';
   placeholderData: PlaceholderData;
+  assets: AssetUrlMap;
 }>();
 const selectedId = defineModel<string | null>('selectedId', { default: null });
 const emit = defineEmits<{
@@ -44,6 +46,7 @@ const fabricSection = useFabricSection({
   zoom: effectiveZoom,
   selectedId,
   placeholderData: toRef(props, 'placeholderData'),
+  assets: toRef(props, 'assets'),
   onTransform: (id, geometry, fontSize) => emit('transform', id, geometry, fontSize),
   onTextEdit: (id, content) => emit('textEdit', id, content),
   onMeasuredHeights: (heights) => emit('measuredHeights', heights),

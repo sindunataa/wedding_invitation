@@ -1,5 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
 import {
+  type ApplyTemplateInput,
+  applyTemplateSchema,
   type CreateDesignVersionInput,
   createDesignVersionSchema,
   type DesignResponse,
@@ -33,6 +35,16 @@ export class DesignsController {
     @Body(new ZodValidationPipe(saveDesignSchema)) body: z.output<typeof saveDesignSchema>,
   ): Promise<SaveDesignResponse> {
     return this.designs.save(id, auth.user.id, body);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('apply-template')
+  async applyTemplate(
+    @CurrentAuth() auth: AuthContext,
+    @Param('id', uuid) id: string,
+    @Body(new ZodValidationPipe(applyTemplateSchema)) body: ApplyTemplateInput,
+  ): Promise<DesignResponse> {
+    return { design: await this.designs.applyTemplate(id, auth.user.id, body) };
   }
 
   @Get('versions')

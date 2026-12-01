@@ -13,7 +13,9 @@ import {
   parseDesign,
   SAMPLE_DESIGN,
 } from '@wedding/design-schema';
+import { buildTemplateDocument, findTemplate, findVariant } from '@wedding/templates';
 import {
+  type ApplyTemplateInput,
   type ApiErrorResponse,
   type CreateDesignVersionInput,
   type DesignConflictResponse,
@@ -150,6 +152,35 @@ export class DesignsService {
       sizeBytes: sizeOf(design.document),
     });
     const saved = await this.repo.saveIfRevision(design.id, design.revision, parsed.data, DESIGN_SCHEMA_VERSION);
+    if (!saved) {
+      throw await this.conflict(weddingId);
+    }
+    await this.repo.pruneAutoVersions(design.id, MAX_AUTO_VERSIONS);
+    return toDesignDto((await this.repo.findByWedding(weddingId))!);
+  }
+
+  /**
+   * Replaces the design with a template. The design as it was is snapshotted first, so the switch
+   * can be undone from the version list.
+   */
+  async applyTemplate(weddingId: string, ownerId: string, input: ApplyTemplateInput): Promise<DesignDto> {
+    await this.weddings.assertOwned(weddingId, ownerId);
+    const template = findTemplate(input.templateId);
+    const variant = template && findVariant(template, input.variantId);
+    if (!template || !variant) {
+      throw new NotFoundException('Template tidak ditemukan');
+    }
+    const design = await this.ensure(weddingId);
+    await this.repo.createVersion({
+      documentId: design.id,
+      revision: design.revision,
+      kind: 'auto',
+      label: `Sebelum memakai template ${template.name} (${variant.name})`,
+      document: design.document,
+      sizeBytes: sizeOf(design.document),
+    });
+    const document = buildTemplateDocument(template, variant.id);
+    const saved = await this.repo.saveIfRevision(design.id, design.revision, document, DESIGN_SCHEMA_VERSION);
     if (!saved) {
       throw await this.conflict(weddingId);
     }

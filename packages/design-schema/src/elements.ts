@@ -19,6 +19,11 @@ const elementBase = {
   locked: z.boolean().default(false),
   hidden: z.boolean().default(false),
   animation: animationSchema.optional(),
+  /**
+   * Scroll parallax on the public invitation: -1..1. Positive moves slower than the page (stays
+   * behind), negative faster. 0 or missing = none. The editor canvas ignores it.
+   */
+  parallax: z.number().min(-1).max(1).optional(),
 };
 
 export const textStyleSchema = z.object({

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { type DesignDocument, usedFontFamilies } from '@wedding/design-schema';
-import { buildPlaceholderData, type PublicWeddingInfo } from '@wedding/types';
+import { type DesignDocument, googleFontHref, usedFontFamilies } from '@wedding/design-schema';
+import { type AssetUrlMap, buildPlaceholderData, type PublicWeddingInfo } from '@wedding/types';
 
 /**
  * The invitation as guests see it: a phone-width column (centred on wide screens) with the
@@ -12,19 +12,32 @@ const props = defineProps<{
   design: DesignDocument | null;
   /** From the invitation link (?to=...); a polite default otherwise. */
   guestName?: string;
+  /** URLs of the uploaded images the design uses. */
+  assets?: AssetUrlMap;
 }>();
 
 const data = computed(() => buildPlaceholderData(props.wedding, props.guestName || 'Bapak/Ibu/Saudara/i'));
 
-const fontsHref = computed(() => (props.design ? googleFontsHref(usedFontFamilies(props.design)) : null));
+// One stylesheet per family: a family Google rejects then cannot take the others down with it.
+const fontLinks = computed(() => (props.design ? usedFontFamilies(props.design).map(googleFontHref) : []));
 useHead(() => ({
-  link: fontsHref.value
+  link: fontLinks.value.length
     ? [
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        { rel: 'stylesheet', href: fontsHref.value },
+        ...fontLinks.value.map((href) => ({ rel: 'stylesheet' as const, href })),
       ]
     : [],
+}));
+
+/**
+ * Pre-paint guard for entrance animations: mark <html> before the first paint so animated elements
+ * stay hidden until GSAP has set their starting state (Renderer adds .inv-ready). A timeout lifts
+ * the guard even if GSAP never loads; reduced-motion visitors are never guarded.
+ */
+const GUARD = `(function(){try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;var d=document.documentElement;d.classList.add('inv-js');setTimeout(function(){d.classList.add('inv-ready')},4000)}catch(e){}})();`;
+useHead(() => ({
+  script: props.design ? [{ key: 'inv-guard', innerHTML: GUARD, tagPosition: 'head' as const }] : [],
 }));
 
 /** Behind the column on wide screens: the theme's secondary colour, or the app's brand tone. */
@@ -34,7 +47,7 @@ const backdrop = computed(() => props.design?.theme.colors.secondary ?? '#f3ece0
 <template>
   <main class="min-h-screen" :style="{ backgroundColor: backdrop }">
     <div class="mx-auto w-full max-w-[480px] shadow-xl">
-      <InvitationRenderer v-if="design" :document="design" :data="data" />
+      <InvitationRenderer v-if="design" :document="design" :data="data" :assets="assets ?? {}" />
       <InvitationSimplePage v-else :wedding="wedding" />
     </div>
   </main>

@@ -22,7 +22,8 @@ function setup(design: unknown) {
     }),
   };
   const designs = { findDocument: vi.fn(async () => design) };
-  return { controller: new PublicWeddingsController(weddings as any, designs as any), designs };
+  const assets = { urlMap: vi.fn(async (_wid: string, ids: string[]) => Object.fromEntries(ids.map((id) => [id, { url: `https://cdn.test/${id}.webp`, width: 10, height: 10 }]))) };
+  return { controller: new PublicWeddingsController(weddings as any, designs as any, assets as any), designs, assets };
 }
 
 describe('PublicWeddingsController', () => {
@@ -30,7 +31,7 @@ describe('PublicWeddingsController', () => {
     const doc = designDocumentSchema.parse(SAMPLE_DESIGN);
     const { controller, designs } = setup(doc);
     const res = await controller.get('rizky-aisyah');
-    expect(res.wedding).toEqual({ ...info, design: doc });
+    expect(res.wedding).toEqual({ ...info, design: doc, assets: {} });
     expect(designs.findDocument).toHaveBeenCalledWith('w-1');
   });
 
@@ -45,8 +46,22 @@ describe('PublicWeddingsController', () => {
   });
 
   it('returns design null when the couple never opened the editor', async () => {
-    const { controller } = setup(null);
-    expect((await controller.get('rizky-aisyah')).wedding.design).toBeNull();
+    const { controller, assets } = setup(null);
+    const res = await controller.get('rizky-aisyah');
+    expect(res.wedding.design).toBeNull();
+    expect(res.wedding.assets).toEqual({});
+    expect(assets.urlMap).not.toHaveBeenCalled();
+  });
+
+  it('resolves the uploaded images the visible design uses', async () => {
+    const doc = designDocumentSchema.parse(SAMPLE_DESIGN);
+    doc.sections[0]!.background.image = 'asset:bg';
+    doc.sections[1]!.hidden = true;
+    doc.sections[1]!.background.image = 'asset:hidden-bg';
+    const { controller, assets } = setup(doc);
+    const res = await controller.get('rizky-aisyah');
+    expect(assets.urlMap).toHaveBeenCalledWith('w-1', ['bg']);
+    expect(Object.keys(res.wedding.assets)).toEqual(['bg']);
   });
 
   it('404s for unknown or unpublished slugs without looking up a design', async () => {

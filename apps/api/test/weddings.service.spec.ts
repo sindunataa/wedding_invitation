@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import type { CoupleInput, EventInput, WeddingStatus } from '@wedding/types';
 import { randomUUID } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type {
   WeddingCoupleRecord,
   WeddingEventRecord,
@@ -115,7 +115,8 @@ const STRANGER = randomUUID();
 
 function setup() {
   const repo = new FakeWeddingsRepository();
-  return { repo, service: new WeddingsService(repo as any) };
+  const storage = { deletePrefix: vi.fn(async () => undefined) };
+  return { repo, storage, service: new WeddingsService(repo as any, storage as any) };
 }
 
 const create = (service: WeddingsService, slug = 'rizky-aisyah', owner = OWNER) =>
@@ -297,10 +298,11 @@ describe('WeddingsService', () => {
     });
   });
 
-  it('deletes', async () => {
-    const { service } = setup();
+  it('deletes, including its uploaded files', async () => {
+    const { service, storage } = setup();
     const w = await create(service);
     await service.remove(w.id, OWNER);
+    expect(storage.deletePrefix).toHaveBeenCalledWith(`weddings/${w.id}/`);
     await expect(service.get(w.id, OWNER)).rejects.toBeInstanceOf(NotFoundException);
   });
 });

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DesignResponse, WeddingResponse } from '@wedding/types';
+import type { AssetListResponse, AssetUrlMap, DesignResponse, WeddingResponse } from '@wedding/types';
 
 /**
  * Owner-only preview of the current (saved) design, published or not. Same rendering as the
@@ -12,11 +12,15 @@ const api = useApi();
 const id = String(route.params.id);
 
 const { data, error } = await useAsyncData(`preview:${id}`, async () => {
-  const [w, d] = await Promise.all([
+  const [w, d, a] = await Promise.all([
     api<WeddingResponse>(`/weddings/${id}`),
     api<DesignResponse>(`/weddings/${id}/design`),
+    api<AssetListResponse>(`/weddings/${id}/assets`),
   ]);
-  return { wedding: w.wedding, design: d.design.document };
+  const assets: AssetUrlMap = Object.fromEntries(
+    a.assets.map((x) => [x.id, { url: x.url, width: x.width, height: x.height }]),
+  );
+  return { wedding: w.wedding, design: d.design.document, assets };
 });
 if (error.value || !data.value) {
   throw createError({ statusCode: 404, statusMessage: 'Undangan tidak ditemukan', fatal: true });
@@ -47,6 +51,6 @@ useHead({ title: () => `Pratinjau · ${data.value?.wedding.title ?? ''}`, meta: 
         <NuxtLink :to="`/dashboard/weddings/${id}`" class="underline">Kelola undangan</NuxtLink>
       </span>
     </div>
-    <InvitationView :wedding="data.wedding" :design="data.design" :guest-name="guestName" />
+    <InvitationView :wedding="data.wedding" :design="data.design" :assets="data.assets" :guest-name="guestName" />
   </div>
 </template>

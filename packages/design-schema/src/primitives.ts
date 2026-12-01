@@ -65,6 +65,12 @@ export const ANIMATION_TYPES = [
   'zoom-in',
   'zoom-out',
   'rotate',
+  /** Comes into focus from a blur. */
+  'blur-in',
+  /** Revealed bottom-to-top like a curtain. */
+  'wipe-up',
+  /** Text only: characters appear one after another. */
+  'letters',
 ] as const;
 
 export const animationSchema = z.object({

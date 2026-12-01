@@ -10,7 +10,27 @@ describe('validateEnv', () => {
       API_PORT: 4000,
       WEB_ORIGIN: 'http://localhost:3000',
       DATABASE_URL,
+      STORAGE_DRIVER: 'local',
+      STORAGE_LOCAL_DIR: 'storage',
+      ASSET_PUBLIC_URL: 'http://localhost:3001/files',
+      S3_REGION: 'auto',
     });
+  });
+
+  it('requires the S3 settings only for the s3 driver', () => {
+    expect(() => validateEnv({ DATABASE_URL, STORAGE_DRIVER: 's3', S3_BUCKET: '' })).toThrowError(
+      /S3_ENDPOINT[\s\S]*S3_BUCKET[\s\S]*S3_ACCESS_KEY_ID/,
+    );
+    expect(
+      validateEnv({
+        DATABASE_URL,
+        STORAGE_DRIVER: 's3',
+        S3_ENDPOINT: 'https://acc.r2.cloudflarestorage.com',
+        S3_BUCKET: 'undangan',
+        S3_ACCESS_KEY_ID: 'key',
+        S3_SECRET_ACCESS_KEY: 'secret',
+      }).S3_BUCKET,
+    ).toBe('undangan');
   });
 
   it('lists every problem in one error', () => {

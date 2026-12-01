@@ -3,9 +3,9 @@
 Platform SaaS undangan pernikahan digital: editor desain bergaya Canva, template, halaman undangan
 publik, manajemen tamu & RSVP.
 
-Status: **Phase 6 — renderer undangan** (desain dari editor tampil di `/{slug}`, pratinjau, animasi).
-Sebelumnya: Phase 4 editor, Phase 3 design engine, Phase 2 kelola undangan, Phase 1 auth, Phase 0.
-Phase 5 (template) dikerjakan setelah renderer karena galeri template memakai renderer ini.
+Status: **Phase 7 — aset/foto** (upload, optimasi WebP, Media di editor, foto di undangan).
+Sebelumnya: Phase 5 template, Phase 6 renderer, Phase 4 editor, Phase 3 design engine, Phase 2
+kelola undangan, Phase 1 auth, Phase 0. (Phase 6 dikerjakan sebelum 5 karena galeri memakai renderer.)
 Arsitektur dan keputusan: [`docs/architecture/overview.md`](docs/architecture/overview.md).
 
 ## Isi repo
@@ -17,6 +17,7 @@ apps/
 packages/
   design-schema/    Design JSON: tipe + validasi Zod + helper (dipakai web & api)
   editor/           Logika editor tanpa UI: operasi elemen/section, geometri, undo/redo
+  templates/        Template bawaan (Design JSON + variasi warna), diuji otomatis
   types/            Tipe request/response API
 infrastructure/
   docker/           docker-compose opsional (Postgres + Redis)
@@ -126,7 +127,7 @@ Buka dari tab **Desain** → **Buka editor** (`/editor/{id}`).
 - Rotasi di sekitar titik tengah elemen (sama dengan CSS `rotate`). Tinggi teks mengikuti isi.
 - Teks menampilkan data undangan (`{{couple.groom.nickname}}` → "Rizky"); klik dua kali untuk
   mengedit teks mentah lengkap dengan placeholder.
-- Gambar sementara dari URL https; upload hadir di Phase 7. Multi-select, grup, snapping, crop:
+- Gambar dari tab Media (upload) atau alamat https. Multi-select, grup, snapping, crop:
   Phase 11.
 - Pintasan: Ctrl+Z / Ctrl+Shift+Z (atau Ctrl+Y), Delete, Ctrl+D duplikat, panah geser 1 (Shift:
   10), Esc batal pilih, Ctrl+S simpan sekarang.
@@ -146,6 +147,52 @@ Buka dari tab **Desain** → **Buka editor** (`/editor/{id}`).
 - `GET /api/v1/public/weddings/:slug` sekarang menyertakan `design` (atau `null`).
 - Sesi login hanya dimuat oleh halaman yang membutuhkannya; halaman undangan tidak memanggil
   `/auth/me`.
+
+## Template (Phase 5)
+
+| Template | Kategori | Variasi | Ciri |
+| --- | --- | --- | --- |
+| Sekar Jagad | Jawa | Sogan, Wulung, Ijo Pupus | Bingkai ganda, motif wajik, aksara Jawa, krama |
+| Beton | Brutalism | Monokrom, Kuning Peringatan, Merah Bata | Blok mentah, bayangan keras, huruf raksasa |
+| Sunyi | Minimalis | Putih Gading, Sage, Abu Hangat | Ruang lapang, garis rambut, serif tipis |
+| Huruf | Tipografi modern | Malam Neon, Terakota, Lavender | Nama raksasa, ampersand parallax, huruf bertahap |
+
+- Template ditulis sebagai kode di `packages/templates` dan hanya memakai token tema, jadi variasi
+  cukup mengganti tema. Test memastikan setiap kombinasi valid, hanya memakai placeholder dan font
+  yang dikenal, elemen tidak keluar section, dan tanpa warna hex langsung.
+- Galeri di tab **Template** (pratinjau memakai data undangan sendiri), pratinjau penuh di
+  `/templates/{id}?wedding=…&variant=…`, favorit per user (`template_favorites`).
+- **Pakai template** mengganti desain; desain lama disimpan sebagai versi otomatis
+  ("Sebelum memakai template …") sehingga bisa dipulihkan.
+- Animasi di undangan memakai GSAP + ScrollTrigger: jenis baru `blur-in`, `wipe-up`, `letters`
+  (huruf satu per satu) dan properti `parallax` (-1…1) per elemen, bisa diatur di editor.
+
+| Endpoint | Fungsi |
+| --- | --- |
+| `GET /api/v1/templates?q=&category=&favorites=1` | Daftar + pratinjau section pertama |
+| `GET /api/v1/templates/:id?variant=` | Dokumen lengkap satu variasi |
+| `PUT/DELETE /api/v1/templates/:id/favorite` | Favorit |
+| `POST /api/v1/weddings/:id/design/apply-template` | Pakai template `{ templateId, variantId }` |
+
+## Foto & aset (Phase 7)
+
+- Upload di editor, tab **Media** (pilih atau tarik file). Setiap foto diproses dengan `sharp`:
+  orientasi kamera diterapkan, metadata (EXIF/GPS) dibuang, disimpan sebagai WebP maks. 2400 px
+  + thumbnail 480 px. Isi file yang menentukan, bukan nama/ekstensinya. HEIC belum didukung.
+- Batas: 15 MB per file, 200 foto dan 300 MB per undangan.
+- Desain merujuk foto sebagai `asset:<id>`; API mengubahnya jadi URL (`assets` di data publik).
+- Storage: `STORAGE_DRIVER=local` (dev, folder `apps/api/storage/`, disajikan di
+  `http://localhost:3001/files/…`) atau `s3` (Cloudflare R2/S3, isi `S3_*` di `.env`).
+- Foto yang masih dipakai desain tidak bisa dihapus kecuali dipaksa. Menghapus undangan ikut
+  menghapus semua filenya.
+- Pemrosesan masih langsung saat upload (±0,5 dtk/foto). Pindah ke queue BullMQ setelah ada
+  Redis ≥ 6.2.
+
+| Endpoint | Fungsi |
+| --- | --- |
+| `GET /api/v1/weddings/:id/assets` | Daftar foto + pemakaian kuota |
+| `POST /api/v1/weddings/:id/assets` | Upload (multipart, field `file`) |
+| `DELETE /api/v1/weddings/:id/assets/:assetId?force=1` | Hapus (409 bila masih dipakai) |
 
 ## Perintah
 

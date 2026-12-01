@@ -5,9 +5,12 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
 import { validateEnv } from './config/env';
 import { DatabaseModule } from './database/database.module';
+import { AssetsModule } from './assets/assets.module';
 import { DesignsModule } from './designs/designs.module';
 import { HealthModule } from './health/health.module';
+import { StorageModule } from './storage/storage.module';
 import { UsersModule } from './users/users.module';
+import { TemplatesModule } from './templates/templates.module';
 import { PublicInvitationModule } from './weddings/public-invitation.module';
 import { WeddingsModule } from './weddings/weddings.module';
 
@@ -24,12 +27,15 @@ import { WeddingsModule } from './weddings/weddings.module';
     // In-memory store: fine for one instance, move to Redis when the API is scaled out.
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
     DatabaseModule,
+    StorageModule,
     HealthModule,
     UsersModule,
     AuthModule,
     WeddingsModule,
     DesignsModule,
     PublicInvitationModule,
+    TemplatesModule,
+    AssetsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

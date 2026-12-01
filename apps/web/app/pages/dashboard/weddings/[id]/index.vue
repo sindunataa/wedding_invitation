@@ -46,7 +46,7 @@ async function copyLink() {
   }
 }
 
-const comingSoon = ['Desain', 'Galeri foto', 'Cerita', 'Musik', 'Amplop digital', 'Tamu & RSVP', 'Domain sendiri'];
+const comingSoon = ['Galeri foto', 'Cerita', 'Musik', 'Amplop digital', 'Tamu & RSVP', 'Domain sendiri'];
 </script>
 
 <template>

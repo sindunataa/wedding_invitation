@@ -1,5 +1,6 @@
 import type { DesignDocument } from '@wedding/design-schema';
 import { z } from 'zod';
+import type { AssetUrlMap } from './asset';
 
 // ---------------------------------------------------------------------------
 // Time zones: Indonesia has three, none with daylight saving, so a fixed offset is exact.
@@ -257,6 +258,8 @@ export interface PublicWeddingInfo {
 /** GET /public/weddings/:slug: the data plus the design (null until one was made in the editor). */
 export interface PublicWeddingDto extends PublicWeddingInfo {
   design: DesignDocument | null;
+  /** URLs of the uploaded images the design uses (`asset:<id>` references). */
+  assets: AssetUrlMap;
 }
 
 export interface PublicWeddingResponse {

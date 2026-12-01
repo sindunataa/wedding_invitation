@@ -7,3 +7,5 @@ export * from './sessions';
 export * from './password-reset-tokens';
 export * from './weddings';
 export * from './designs';
+export * from './templates';
+export * from './assets';

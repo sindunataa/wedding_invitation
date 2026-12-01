@@ -8,6 +8,9 @@ coverage/
 *.tsbuildinfo
 
 .env
+
+# Uploaded files of the local storage driver (development)
+apps/api/storage/
 .env.*
 !.env.example
 

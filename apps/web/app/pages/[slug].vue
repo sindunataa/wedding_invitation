@@ -25,9 +25,17 @@ useSeoMeta({
   description: `Undangan pernikahan ${groom.fullName ?? groom.nickname} & ${bride.fullName ?? bride.nickname}`,
   ogTitle: `Undangan Pernikahan ${groom.nickname} & ${bride.nickname}`,
   ogType: 'website',
+  // The first uploaded photo the design shows makes a nicer link preview in chat apps.
+  ogImage: Object.values(wedding.value.assets)[0]?.url,
 });
 </script>
 
 <template>
-  <InvitationView v-if="wedding" :wedding="wedding" :design="wedding.design" :guest-name="guestName" />
+  <InvitationView
+    v-if="wedding"
+    :wedding="wedding"
+    :design="wedding.design"
+    :assets="wedding.assets"
+    :guest-name="guestName"
+  />
 </template>

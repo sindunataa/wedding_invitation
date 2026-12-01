@@ -265,6 +265,27 @@ describe('DesignsService', () => {
     expect(undoDoc.document.theme.colors.primary).toBe('#ABCDEF');
   });
 
+  it('applies a template and keeps the replaced design as a version', async () => {
+    const { service } = setup();
+    const before = await service.get(WEDDING, OWNER);
+    const applied = await service.applyTemplate(WEDDING, OWNER, { templateId: 'huruf', variantId: 'lavender' });
+    expect(applied.revision).toBe(before.revision + 1);
+    expect(applied.document.theme.colors.primary).toBe('#5B3FD9');
+    expect(applied.document.sections.map((s) => s.id)).toEqual(['cover', 'opening', 'couple', 'event', 'closing']);
+
+    const versions = await service.listVersions(WEDDING, OWNER);
+    expect(versions[0]).toMatchObject({ kind: 'auto', label: 'Sebelum memakai template Huruf (Lavender)', revision: 1 });
+    const undo = await service.getVersion(WEDDING, OWNER, versions[0]!.id);
+    expect(undo.document).toEqual(before.document);
+  });
+
+  it('refuses unknown templates or variants', async () => {
+    const { service } = setup();
+    await expect(service.applyTemplate(WEDDING, OWNER, { templateId: 'nope', variantId: null })).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.applyTemplate(WEDDING, OWNER, { templateId: 'huruf', variantId: 'nope' })).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.applyTemplate(WEDDING, STRANGER, { templateId: 'huruf', variantId: null })).rejects.toBeInstanceOf(NotFoundException);
+  });
+
   it('404s for an unknown version', async () => {
     const { service } = setup();
     await service.get(WEDDING, OWNER);

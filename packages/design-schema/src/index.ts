@@ -7,3 +7,4 @@ export * from './placeholders';
 export * from './factory';
 export * from './samples';
 export * from './render';
+export * from './fonts';

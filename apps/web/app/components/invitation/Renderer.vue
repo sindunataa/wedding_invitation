@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import {
+  type Animation,
   type ColorValue,
   cqw,
   type DesignDocument,
   type DesignElement,
   type DesignSection,
-  elementBoxStyle,
   type ImageElement,
   type PlaceholderData,
   resolveColor,
@@ -15,13 +15,27 @@ import {
   type TextElement,
   visibleSections,
 } from '@wedding/design-schema';
+import { type AssetUrlMap, resolveAssetUrl } from '@wedding/types';
 
 /**
- * Draws a Design JSON document as plain HTML/CSS (no canvas): the public invitation and the
- * preview. Every length is in `cqw` of the invitation column, so the layout matches the editor at
- * any screen width.
+ * Draws a Design JSON document as plain HTML/CSS (no canvas): the public invitation, previews and
+ * gallery thumbnails. Every length is in `cqw` of the invitation column, so the layout matches the
+ * editor at any width.
+ *
+ * Each element is four nested boxes so their transforms never fight:
+ *   .inv-el (position/size/opacity) > .inv-par (parallax) > .inv-rot (rotation) > .inv-anim (entrance)
+ * Entrance animations and parallax run with GSAP + ScrollTrigger in the browser only.
  */
-const props = defineProps<{ document: DesignDocument; data: PlaceholderData }>();
+const props = withDefaults(
+  defineProps<{
+    document: DesignDocument;
+    data: PlaceholderData;
+    /** URLs of uploaded images (`asset:<id>`). */
+    assets?: AssetUrlMap;
+    animate?: boolean;
+  }>(),
+  { assets: () => ({}), animate: true },
+);
 
 /** Fabric's line height is fontSize × lineHeight × 1.13; CSS needs the same factor to match. */
 const FABRIC_LINE_HEIGHT_FACTOR = 1.13;
@@ -34,32 +48,42 @@ const color = (value: ColorValue | undefined) => (value ? resolveColor(value, th
 
 function sectionStyle(section: DesignSection) {
   const bg = section.background;
+  const image = resolveAssetUrl(bg.image, props.assets);
   return {
     height: u(section.height),
     backgroundColor: color(bg.color) ?? theme.value.colors.background,
-    backgroundImage: bg.image?.startsWith('https://') ? `url("${bg.image}")` : undefined,
+    backgroundImage: image ? `url("${image}")` : undefined,
     backgroundSize: bg.imageFit === 'repeat' ? 'auto' : bg.imageFit,
     backgroundRepeat: bg.imageFit === 'repeat' ? 'repeat' : 'no-repeat',
     backgroundPosition: 'center',
   };
 }
 
-function boxStyle(el: DesignElement) {
-  return { ...elementBoxStyle(el, width.value), opacity: el.opacity };
-}
-
-function animationVars(el: DesignElement) {
-  const a = el.animation;
-  if (!a || a.type === 'none') return undefined;
-  return {
-    '--inv-duration': `${a.duration}ms`,
-    '--inv-delay': `${a.delay}ms`,
-    '--inv-easing': a.easing,
-  };
-}
+const boxStyle = (el: DesignElement) => ({
+  left: u(el.x),
+  top: u(el.y),
+  width: u(el.width),
+  height: u(el.height),
+  opacity: el.opacity,
+});
+const rotStyle = (el: DesignElement) => (el.rotation ? { transform: `rotate(${el.rotation}deg)` } : undefined);
+const animated = (a: Animation | undefined): a is Animation => !!a && a.type !== 'none';
 
 function text(el: TextElement): string {
   return resolvePlaceholders(el.content, props.data, { missing: 'empty' });
+}
+
+/** For the "letters" animation: words (kept together when wrapping) made of grapheme spans. */
+const segmenter = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter('id', { granularity: 'grapheme' }) : null;
+function words(value: string): Array<{ space: true; text: string } | { space: false; chars: string[] }> {
+  return value
+    .split(/(\s+)/)
+    .filter((part) => part !== '')
+    .map((part) =>
+      /^\s+$/.test(part)
+        ? { space: true as const, text: part }
+        : { space: false as const, chars: segmenter ? [...segmenter.segment(part)].map((s) => s.segment) : Array.from(part) },
+    );
 }
 
 function textStyle(el: TextElement) {
@@ -102,37 +126,112 @@ function shapeStyle(el: ShapeElement) {
 }
 
 function imageSrc(el: ImageElement): string | null {
-  // Uploaded assets ("asset:<id>") are served once asset storage exists (Phase 7).
-  return el.src.startsWith('https://') ? el.src : null;
+  return resolveAssetUrl(el.src, props.assets);
 }
 
-// ------------------------------------------------------------ entrance animations
+// ------------------------------------------------------------ GSAP: entrances + parallax
 
 const root = ref<HTMLElement | null>(null);
-const animate = ref(false);
-let observer: IntersectionObserver | undefined;
+let cleanup: (() => void) | undefined;
 
-onMounted(() => {
-  if (!root.value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          observer?.unobserve(entry.target);
-        }
-      }
-    },
-    { threshold: 0.15 },
-  );
-  root.value.querySelectorAll('.inv-section').forEach((el) => observer!.observe(el));
-  animate.value = true;
+const EASES: Record<Animation['easing'], string> = {
+  linear: 'none',
+  ease: 'power1.inOut',
+  'ease-in': 'power2.in',
+  'ease-out': 'power3.out',
+  'ease-in-out': 'power2.inOut',
+};
+
+/** Starting state of each entrance (GSAP animates from it to the element's natural state). */
+function fromState(type: Animation['type'], unit: number): Record<string, unknown> {
+  switch (type) {
+    case 'fade':
+      return { opacity: 0 };
+    case 'slide-up':
+      return { opacity: 0, y: 6 * unit };
+    case 'slide-down':
+      return { opacity: 0, y: -6 * unit };
+    case 'slide-left':
+      return { opacity: 0, x: 6 * unit };
+    case 'slide-right':
+      return { opacity: 0, x: -6 * unit };
+    case 'zoom-in':
+      return { opacity: 0, scale: 0.85 };
+    case 'zoom-out':
+      return { opacity: 0, scale: 1.15 };
+    case 'rotate':
+      return { opacity: 0, rotation: -12, scale: 0.9 };
+    case 'blur-in':
+      return { opacity: 0, filter: 'blur(14px)' };
+    case 'wipe-up':
+      return { clipPath: 'inset(100% 0% 0% 0%)' };
+    default:
+      return { opacity: 0 };
+  }
+}
+
+/** Lets the pre-paint guard (see InvitationView) show content once GSAP has taken over. */
+function reveal() {
+  document.documentElement.classList.add('inv-ready');
+}
+
+onMounted(async () => {
+  const el = root.value;
+  if (!props.animate || !el) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    reveal();
+    return;
+  }
+  try {
+    const [{ gsap }, { ScrollTrigger }] = await Promise.all([import('gsap'), import('gsap/ScrollTrigger')]);
+    gsap.registerPlugin(ScrollTrigger);
+    const unit = el.clientWidth / 100; // 1cqw in pixels
+    const ctx = gsap.context(() => {
+      el.querySelectorAll<HTMLElement>('.inv-section').forEach((section) => {
+        const trigger = { trigger: section, start: 'top 80%', once: true };
+
+        section.querySelectorAll<HTMLElement>('.inv-anim[data-anim]').forEach((node) => {
+          const type = node.dataset.anim as Animation['type'];
+          const duration = Number(node.dataset.duration) / 1000;
+          const delay = Number(node.dataset.delay) / 1000;
+          const ease = EASES[(node.dataset.easing as Animation['easing']) ?? 'ease-out'];
+          if (type === 'letters') {
+            const chars = node.querySelectorAll('.inv-char');
+            gsap.from(chars.length ? chars : node, {
+              opacity: 0,
+              yPercent: 70,
+              duration: Math.max(0.35, duration * 0.5),
+              ease,
+              delay,
+              stagger: chars.length ? Math.min(0.08, (duration * 0.5) / chars.length) : 0,
+              scrollTrigger: trigger,
+            });
+          } else {
+            gsap.from(node, { ...fromState(type, unit), duration, delay, ease, scrollTrigger: trigger });
+          }
+        });
+
+        section.querySelectorAll<HTMLElement>('.inv-par[data-parallax]').forEach((node) => {
+          // Positive values lag behind the page, negative ones run ahead.
+          const travel = Number(node.dataset.parallax) * section.offsetHeight * 0.25;
+          gsap.fromTo(
+            node,
+            { y: -travel },
+            { y: travel, ease: 'none', scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: true } },
+          );
+        });
+      });
+    }, el);
+    cleanup = () => ctx.revert();
+  } finally {
+    reveal();
+  }
 });
-onBeforeUnmount(() => observer?.disconnect());
+onBeforeUnmount(() => cleanup?.());
 </script>
 
 <template>
-  <div ref="root" class="inv-root" :class="{ 'inv-animate': animate }">
+  <div ref="root" class="inv-root" :data-animate="animate ? '' : undefined">
     <section
       v-for="section in sections"
       :key="section.id"
@@ -147,18 +246,36 @@ onBeforeUnmount(() => observer?.disconnect());
         aria-hidden="true"
       />
       <div v-for="el in section.elements" :key="el.id" class="inv-el" :style="boxStyle(el)">
-        <div class="inv-anim" :data-anim="el.animation?.type" :style="animationVars(el)">
-          <p v-if="el.type === 'text'" class="inv-text" :style="textStyle(el)">{{ text(el) }}</p>
-          <img
-            v-else-if="el.type === 'image' && imageSrc(el)"
-            class="inv-img"
-            :src="imageSrc(el)!"
-            :alt="el.alt"
-            loading="lazy"
-            decoding="async"
-            :style="{ objectFit: el.fit, borderRadius: u(Math.min(el.borderRadius, el.width / 2, el.height / 2)) }"
-          />
-          <div v-else-if="el.type === 'shape'" class="inv-shape" :style="shapeStyle(el)" aria-hidden="true" />
+        <div class="inv-par" :data-parallax="animate && el.parallax ? el.parallax : undefined">
+          <div class="inv-rot" :style="rotStyle(el)">
+            <div
+              class="inv-anim"
+              :data-anim="animate && animated(el.animation) ? el.animation.type : undefined"
+              :data-duration="el.animation?.duration"
+              :data-delay="el.animation?.delay"
+              :data-easing="el.animation?.easing"
+            >
+              <p v-if="el.type === 'text'" class="inv-text" :style="textStyle(el)">
+                <template v-if="animate && el.animation?.type === 'letters'">
+                  <template v-for="(part, i) in words(text(el))" :key="i">
+                    <template v-if="part.space">{{ part.text }}</template>
+                    <span v-else class="inv-word"><span v-for="(ch, j) in part.chars" :key="j" class="inv-char">{{ ch }}</span></span>
+                  </template>
+                </template>
+                <template v-else>{{ text(el) }}</template>
+              </p>
+              <img
+                v-else-if="el.type === 'image' && imageSrc(el)"
+                class="inv-img"
+                :src="imageSrc(el)!"
+                :alt="el.alt"
+                loading="lazy"
+                decoding="async"
+                :style="{ objectFit: el.fit, borderRadius: u(Math.min(el.borderRadius, el.width / 2, el.height / 2)) }"
+              />
+              <div v-else-if="el.type === 'shape'" class="inv-shape" :style="shapeStyle(el)" aria-hidden="true" />
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -180,16 +297,27 @@ onBeforeUnmount(() => observer?.disconnect());
 }
 .inv-el {
   position: absolute;
-  transform-origin: center;
 }
+.inv-par,
+.inv-rot,
 .inv-anim {
   position: absolute;
   inset: 0;
+}
+.inv-rot {
+  transform-origin: center;
 }
 .inv-text {
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: normal;
+}
+.inv-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.inv-char {
+  display: inline-block;
 }
 .inv-img {
   display: block;
@@ -200,37 +328,12 @@ onBeforeUnmount(() => observer?.disconnect());
   position: absolute;
   box-sizing: border-box;
 }
-
-/* Entrance animations: hidden until the section scrolls into view (only once JS is running). */
-.inv-animate .inv-anim[data-anim]:not([data-anim='none']) {
-  opacity: 0;
-  transition:
-    opacity var(--inv-duration, 800ms) var(--inv-easing, ease-out) var(--inv-delay, 0ms),
-    transform var(--inv-duration, 800ms) var(--inv-easing, ease-out) var(--inv-delay, 0ms);
-}
-.inv-animate .inv-anim[data-anim='slide-up'] {
-  transform: translateY(6cqw);
-}
-.inv-animate .inv-anim[data-anim='slide-down'] {
-  transform: translateY(-6cqw);
-}
-.inv-animate .inv-anim[data-anim='slide-left'] {
-  transform: translateX(6cqw);
-}
-.inv-animate .inv-anim[data-anim='slide-right'] {
-  transform: translateX(-6cqw);
-}
-.inv-animate .inv-anim[data-anim='zoom-in'] {
-  transform: scale(0.85);
-}
-.inv-animate .inv-anim[data-anim='zoom-out'] {
-  transform: scale(1.15);
-}
-.inv-animate .inv-anim[data-anim='rotate'] {
-  transform: rotate(-12deg) scale(0.9);
-}
-.inv-animate .is-visible .inv-anim[data-anim] {
-  opacity: 1;
-  transform: none;
+/*
+ * Pre-paint guard: InvitationView marks <html> with .inv-js before the first paint (when motion is
+ * allowed), so animated elements do not flash before GSAP sets their starting state. .inv-ready
+ * (added by GSAP setup, or by a timeout if it never loads) lifts the guard.
+ */
+.inv-js:not(.inv-ready) .inv-root[data-animate] .inv-anim[data-anim] {
+  visibility: hidden;
 }
 </style>

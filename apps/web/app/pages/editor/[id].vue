@@ -2,7 +2,7 @@
 import type { DesignElement, DesignSection, SectionKind } from '@wedding/design-schema';
 import { resolveFont } from '@wedding/design-schema';
 import * as ops from '@wedding/editor';
-import { buildPlaceholderData, type WeddingResponse } from '@wedding/types';
+import { type AssetDto, buildPlaceholderData, type WeddingResponse } from '@wedding/types';
 
 definePageMeta({ layout: 'editor', middleware: 'auth' });
 
@@ -25,7 +25,10 @@ const canvasRef = ref<{ isEditingText: () => boolean; refreshFonts: (f: Iterable
 const sectionId = ref<string | null>(null);
 const selectedId = ref<string | null>(null);
 const zoom = ref<number | 'fit'>('fit');
-const leftTab = ref<'sections' | 'layers'>('layers');
+const leftTab = ref<'sections' | 'layers' | 'media'>('layers');
+
+const media = useWeddingAssets(weddingId);
+onMounted(() => void media.load());
 
 // Keep the active section and selection pointing at things that still exist (after undo, delete...).
 watch(
@@ -74,6 +77,53 @@ function addImage() {
   selectedId.value = id || null;
   newImageUrl.value = '';
   imageFormOpen.value = false;
+}
+
+// ------------------------------------------------------------ media
+
+/** Uploads, then places the first new photo (or replaces the selected image). */
+async function uploadMedia(files: File[]) {
+  const uploaded = await media.upload(files);
+  if (uploaded[0]) pickMedia(uploaded[0]);
+}
+
+/** A click in the media panel: replace the selected image's photo, or add a new image. */
+function pickMedia(asset: AssetDto) {
+  if (!sectionId.value) return;
+  const ratio = asset.height / asset.width;
+  const current = selected.value;
+  if (current?.type === 'image') {
+    editor.update((d) =>
+      ops.updateElement(d, current.id, (el) => {
+        if (el.type !== 'image') return;
+        el.src = asset.ref;
+        el.alt = el.alt || asset.originalName.replace(/\.[^.]+$/, '');
+      }),
+    );
+    return;
+  }
+  let id = '';
+  editor.update((d) => {
+    const el = ops.addImage(d, sectionId.value!, asset.ref, asset.originalName.replace(/\.[^.]+$/, ''));
+    // Keep the photo's proportions, 600 units wide (or less for tall photos).
+    el.width = Math.round(Math.min(600, 900 / ratio));
+    el.height = Math.round(el.width * ratio);
+    el.x = Math.round((d.canvas.width - el.width) / 2);
+    id = el.id;
+  });
+  selectedId.value = id || null;
+}
+
+async function removeMedia(asset: AssetDto, force: boolean) {
+  try {
+    await media.remove(asset.id, force);
+  } catch (err) {
+    if (apiStatus(err) === 409 && window.confirm(`${apiErrorMessage(err)}\n\nHapus paksa? Gambar di desain akan kosong.`)) {
+      await removeMedia(asset, true);
+    } else if (apiStatus(err) !== 409) {
+      window.alert(apiErrorMessage(err));
+    }
+  }
 }
 
 function removeSelected() {
@@ -345,7 +395,7 @@ const zoomOptions = [
 
       <div class="flex border-b border-brand-100" role="tablist">
         <button
-          v-for="tab in [{ key: 'layers', label: 'Layer' }, { key: 'sections', label: 'Section' }] as const"
+          v-for="tab in [{ key: 'layers', label: 'Layer' }, { key: 'sections', label: 'Section' }, { key: 'media', label: 'Media' }] as const"
           :key="tab.key"
           type="button"
           role="tab"
@@ -366,6 +416,17 @@ const zoomOptions = [
           @toggle-hidden="toggleHidden"
           @toggle-locked="toggleLocked"
           @move="moveLayer"
+        />
+        <EditorMediaPanel
+          v-else-if="leftTab === 'media'"
+          :assets="media.assets.value"
+          :usage="media.usage.value"
+          :uploads="media.uploads.value"
+          :load-error="media.loadError.value"
+          :replacing="selected?.type === 'image'"
+          @upload="uploadMedia"
+          @pick="pickMedia"
+          @remove="removeMedia"
         />
         <EditorSectionsPanel
           v-else
@@ -392,6 +453,7 @@ const zoomOptions = [
         :section-id="sectionId"
         :zoom="zoom"
         :placeholder-data="placeholderData"
+        :assets="media.urlMap.value"
         @transform="onTransform"
         @text-edit="onTextEdit"
         @measured-heights="onMeasuredHeights"
