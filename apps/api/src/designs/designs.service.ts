@@ -12,6 +12,8 @@ import {
   DESIGN_SCHEMA_VERSION,
   parseDesign,
   SAMPLE_DESIGN,
+  visibleSections,
+  type Widget,
 } from '@wedding/design-schema';
 import { buildTemplateDocument, findTemplate, findVariant } from '@wedding/templates';
 import {
@@ -186,6 +188,21 @@ export class DesignsService {
     }
     await this.repo.pruneAutoVersions(design.id, MAX_AUTO_VERSIONS);
     return toDesignDto((await this.repo.findByWedding(weddingId))!);
+  }
+
+  /** The first widget of a kind that guests can see (not in a hidden section, not hidden). */
+  async findVisibleWidget<K extends Widget['kind']>(
+    weddingId: string,
+    kind: K,
+  ): Promise<Extract<Widget, { kind: K }> | undefined> {
+    const doc = await this.findDocument(weddingId);
+    if (!doc) return undefined;
+    for (const section of visibleSections(doc)) {
+      for (const el of section.elements) {
+        if (el.type === 'widget' && el.widget.kind === kind) return el.widget as Extract<Widget, { kind: K }>;
+      }
+    }
+    return undefined;
   }
 
   /** The saved design for the public invitation; null when the couple never opened the editor. */

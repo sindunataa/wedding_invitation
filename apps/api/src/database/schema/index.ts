@@ -10,3 +10,4 @@ export * from './designs';
 export * from './templates';
 export * from './assets';
 export * from './wishes';
+export * from './guests';

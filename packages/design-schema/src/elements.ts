@@ -96,7 +96,7 @@ export const shapeElementSchema = z.object({
  * Interactive blocks of an invitation (countdown, gallery, ...). The canvas shows a placeholder;
  * the public renderer draws the real thing with the wedding's data.
  */
-export const WIDGET_KINDS = ['countdown', 'gallery', 'map', 'music', 'gift', 'story', 'wishes'] as const;
+export const WIDGET_KINDS = ['countdown', 'gallery', 'map', 'music', 'gift', 'story', 'wishes', 'rsvp'] as const;
 export type WidgetKind = (typeof WIDGET_KINDS)[number];
 
 /** Which event a widget is about, as its placeholder key ("akad", "resepsi", "ngunduh_mantu"). */
@@ -169,6 +169,13 @@ export const widgetSchema = z.discriminatedUnion('kind', [
     allowVideo: z.boolean().default(true),
     maxAudioSeconds: z.number().int().min(5).max(120).default(60),
     maxVideoSeconds: z.number().int().min(5).max(60).default(30),
+  }),
+  z.object({
+    kind: z.literal('rsvp'),
+    /** Offer "Masih ragu" next to attending / not attending. */
+    allowMaybe: z.boolean().default(true),
+    /** Ask how many people come (up to the guest's quota). */
+    askPax: z.boolean().default(true),
   }),
 ]);
 

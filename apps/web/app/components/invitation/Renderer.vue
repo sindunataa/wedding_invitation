@@ -15,7 +15,7 @@ import {
   type TextElement,
   visibleSections,
 } from '@wedding/design-schema';
-import { type AssetUrlMap, type PublicWeddingInfo, resolveAssetUrl } from '@wedding/types';
+import { type AssetUrlMap, type PublicGuestDto, type PublicWeddingInfo, resolveAssetUrl } from '@wedding/types';
 
 /**
  * Draws a Design JSON document as plain HTML/CSS (no canvas): the public invitation, previews and
@@ -34,10 +34,12 @@ const props = withDefaults(
     assets?: AssetUrlMap;
     /** Event dates and places for widgets (countdown, map). Missing in template thumbnails. */
     wedding?: PublicWeddingInfo;
+    /** The guest behind a personal link (?g=), for RSVP. */
+    guestLink?: { token: string; guest: PublicGuestDto };
     /** false for thumbnails: no animations and widgets stay static (no sound, map or clock). */
     animate?: boolean;
   }>(),
-  { assets: () => ({}), wedding: undefined, animate: true },
+  { assets: () => ({}), wedding: undefined, guestLink: undefined, animate: true },
 );
 
 /** Fabric's line height is fontSize × lineHeight × 1.13; CSS needs the same factor to match. */
@@ -290,6 +292,7 @@ onBeforeUnmount(() => cleanup?.());
                 :assets="assets"
                 :interactive="animate"
                 :guest-name="guestName"
+                :guest-link="guestLink"
               />
             </div>
           </div>

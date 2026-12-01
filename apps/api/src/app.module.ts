@@ -7,6 +7,7 @@ import { validateEnv } from './config/env';
 import { DatabaseModule } from './database/database.module';
 import { AssetsModule } from './assets/assets.module';
 import { DesignsModule } from './designs/designs.module';
+import { GuestsModule } from './guests/guests.module';
 import { HealthModule } from './health/health.module';
 import { WishesModule } from './wishes/wishes.module';
 import { StorageModule } from './storage/storage.module';
@@ -38,6 +39,7 @@ import { WeddingsModule } from './weddings/weddings.module';
     TemplatesModule,
     AssetsModule,
     WishesModule,
+    GuestsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

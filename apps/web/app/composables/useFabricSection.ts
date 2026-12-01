@@ -74,6 +74,8 @@ function widgetDetail(el: WidgetElement): string {
       return `${w.accounts.length} rekening${w.address ? ' + alamat' : ''}`;
     case 'story':
       return `${w.items.length} cerita`;
+    case 'rsvp':
+      return [w.allowMaybe && 'Hadir / Tidak / Ragu', w.askPax && 'jumlah orang'].filter(Boolean).join(' · ') || 'Hadir / Tidak';
     case 'wishes':
       return [w.allowAudio && `VN ${w.maxAudioSeconds} dtk`, w.allowVideo && `video ${w.maxVideoSeconds} dtk`].filter(Boolean).join(' · ') || 'Teks saja';
   }

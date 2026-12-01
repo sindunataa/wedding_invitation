@@ -86,7 +86,7 @@ describe('adding elements', () => {
       expect(el).toMatchObject({ type: 'widget', widget: { kind }, ...WIDGET_SIZES[kind] });
       expect(el.id).toMatch(/^widget-/);
     }
-    const gift = findElement(doc, order(doc, 1).at(-3)!)!.element;
+    const gift = doc.sections[1]!.elements.find((e) => e.type === 'widget' && e.widget.kind === 'gift')!;
     expect(gift.type === 'widget' && gift.widget.kind === 'gift' && gift.widget.accounts).toHaveLength(1);
     expectValid(doc);
   });

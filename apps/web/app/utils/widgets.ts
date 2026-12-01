@@ -9,6 +9,7 @@ export const WIDGET_LABELS: Record<WidgetKind, string> = {
   gift: 'Amplop digital',
   story: 'Cerita kami',
   wishes: 'Ucapan & doa',
+  rsvp: 'Konfirmasi kehadiran',
 };
 
 export const WIDGET_ICONS: Record<WidgetKind, string> = {
@@ -19,6 +20,7 @@ export const WIDGET_ICONS: Record<WidgetKind, string> = {
   gift: '✉',
   story: '❦',
   wishes: '✎',
+  rsvp: '✓',
 };
 
 /** Event choices for widgets, keyed like placeholders ("akad", "ngunduh_mantu"). */

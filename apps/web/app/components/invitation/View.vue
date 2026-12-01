@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type DesignDocument, googleFontHref, usedFontFamilies } from '@wedding/design-schema';
-import { type AssetUrlMap, buildPlaceholderData, type PublicWeddingInfo } from '@wedding/types';
+import { type AssetUrlMap, buildPlaceholderData, type PublicGuestDto, type PublicWeddingInfo } from '@wedding/types';
 
 /**
  * The invitation as guests see it: a phone-width column (centred on wide screens) with the
@@ -14,6 +14,8 @@ const props = defineProps<{
   guestName?: string;
   /** URLs of the uploaded images the design uses. */
   assets?: AssetUrlMap;
+  /** The guest behind a personal link (?g=), for RSVP. */
+  guestLink?: { token: string; guest: PublicGuestDto } | null;
 }>();
 
 const data = computed(() => buildPlaceholderData(props.wedding, props.guestName || 'Bapak/Ibu/Saudara/i'));
@@ -47,7 +49,14 @@ const backdrop = computed(() => props.design?.theme.colors.secondary ?? '#f3ece0
 <template>
   <main class="min-h-screen" :style="{ backgroundColor: backdrop }">
     <div class="mx-auto w-full max-w-[480px] shadow-xl">
-      <InvitationRenderer v-if="design" :document="design" :data="data" :assets="assets ?? {}" :wedding="wedding" />
+      <InvitationRenderer
+        v-if="design"
+        :document="design"
+        :data="data"
+        :assets="assets ?? {}"
+        :wedding="wedding"
+        :guest-link="guestLink ?? undefined"
+      />
       <InvitationSimplePage v-else :wedding="wedding" />
     </div>
   </main>

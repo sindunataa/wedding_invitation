@@ -50,6 +50,13 @@
       "when": 1796093543438,
       "tag": "0006_wedding_wishes",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796095099842,
+      "tag": "0007_guests_rsvps",
+      "breakpoints": true
     }
   ]
 }

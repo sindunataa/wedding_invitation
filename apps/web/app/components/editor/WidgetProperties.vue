@@ -148,6 +148,16 @@ const label = 'block text-xs font-medium text-brand-700';
       <p class="text-xs text-brand-500">Ucapan yang masuk bisa disembunyikan atau dihapus di tab Ucapan pada halaman kelola undangan.</p>
     </template>
 
+    <!-- rsvp -->
+    <template v-if="w.kind === 'rsvp'">
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" :checked="w.allowMaybe" @change="set('allowMaybe', (e) => { if (e.widget.kind === 'rsvp') e.widget.allowMaybe = ($event.target as HTMLInputElement).checked })" /> Tampilkan pilihan "Masih ragu"</label>
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" :checked="w.askPax" @change="set('askPax', (e) => { if (e.widget.kind === 'rsvp') e.widget.askPax = ($event.target as HTMLInputElement).checked })" /> Tanyakan jumlah orang yang hadir</label>
+      <p class="text-xs text-brand-500">
+        RSVP hanya bisa diisi lewat link pribadi tamu (tab Tamu → salin link / kirim WhatsApp). Jumlah orang dibatasi
+        sesuai jatah tiap tamu.
+      </p>
+    </template>
+
     <!-- look (all widgets) -->
     <div class="space-y-3 border-t border-brand-100 pt-4">
       <h3 class="text-xs font-semibold tracking-wide text-brand-500 uppercase">Tampilan</h3>

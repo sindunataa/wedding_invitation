@@ -28,7 +28,7 @@ const zoom = ref<number | 'fit'>('fit');
 const leftTab = ref<'sections' | 'layers' | 'media'>('layers');
 
 // Widgets offered in the "Tambah" menu.
-const WIDGET_MENU = (['countdown', 'gallery', 'map', 'music', 'gift', 'story', 'wishes'] as const).map((kind) => ({
+const WIDGET_MENU = (['countdown', 'gallery', 'map', 'music', 'gift', 'story', 'wishes', 'rsvp'] as const).map((kind) => ({
   kind,
   label: `${WIDGET_ICONS[kind]} ${WIDGET_LABELS[kind]}`,
 }));

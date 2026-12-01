@@ -231,6 +231,28 @@ Media kini juga menerima audio (MP3/M4A/OGG/WAV, maks. 12 MB), dikenali dari isi
 | `GET /api/v1/weddings/:id/wishes` | Semua ucapan + jumlah (pemilik) |
 | `PATCH/DELETE /api/v1/weddings/:id/wishes/:wishId` | Sembunyikan/tampilkan, hapus |
 
+## Tamu & RSVP (Phase 9)
+
+- Tab **Tamu**: tambah satu per satu atau impor (tempel dari Excel/Sheets: Nama, HP, Grup, Jatah),
+  statistik (diundang/kursi, dibuka, hadir + jumlah orang, tidak hadir, ragu, belum jawab),
+  cari/saring, ubah/hapus, ekspor CSV. Maks. 2000 tamu per undangan.
+- Setiap tamu punya **link pribadi** `/{slug}?g=<token>` (10 karakter acak). Nama tamu tampil di
+  undangan dan mengisi form ucapan. Tombol **Kirim WhatsApp** membuka wa.me dengan template pesan
+  yang bisa diedit (`{nama}`, `{link}`).
+- "Dibuka" dihitung oleh browser setelah halaman tampil (pratinjau link WhatsApp tidak terhitung).
+- Widget **Konfirmasi kehadiran**: Hadir / Tidak hadir / (opsional) Masih ragu, jumlah orang
+  sampai jatah tamu, catatan; bisa diubah. Tanpa link pribadi, tamu diminta memakai link-nya.
+- `?to=Nama` tetap bisa dipakai, tetapi tidak membuka RSVP.
+
+| Endpoint | Fungsi |
+| --- | --- |
+| `GET/POST /api/v1/weddings/:id/guests` | Daftar + statistik / tambah satu |
+| `POST /api/v1/weddings/:id/guests/bulk` | Impor (maks. 500 per kali) |
+| `PATCH/DELETE /api/v1/weddings/:id/guests/:guestId` | Ubah / hapus |
+| `GET /api/v1/public/weddings/:slug/guests/:token` | Data tamu dari link pribadi |
+| `POST /api/v1/public/weddings/:slug/guests/:token/open` | Catat dibuka |
+| `PUT /api/v1/public/weddings/:slug/guests/:token/rsvp` | Kirim/ubah RSVP |
+
 ## Perintah
 
 | Perintah | Fungsi |

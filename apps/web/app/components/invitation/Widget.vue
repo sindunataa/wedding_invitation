@@ -7,7 +7,7 @@ import {
   type Theme,
   type WidgetElement,
 } from '@wedding/design-schema';
-import type { AssetUrlMap, PublicWeddingInfo } from '@wedding/types';
+import type { AssetUrlMap, PublicGuestDto, PublicWeddingInfo } from '@wedding/types';
 
 /**
  * One widget of the invitation. Shared look (font, colours, base size) is prepared here as CSS
@@ -23,6 +23,7 @@ const props = defineProps<{
   interactive: boolean;
   /** Guest name from the personal link (prefills the wishes form). */
   guestName?: string;
+  guestLink?: { token: string; guest: PublicGuestDto };
 }>();
 
 const u = (units: number) => cqw(units, props.canvasWidth);
@@ -62,6 +63,13 @@ const vars = computed(() => {
       :widget="el.widget"
       :slug="wedding?.slug"
       :guest-name="guestName"
+      :interactive="interactive"
+    />
+    <InvitationWidgetRsvp
+      v-else-if="el.widget.kind === 'rsvp'"
+      :widget="el.widget"
+      :slug="wedding?.slug"
+      :guest-link="guestLink"
       :interactive="interactive"
     />
   </div>

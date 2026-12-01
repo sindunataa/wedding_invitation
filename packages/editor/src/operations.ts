@@ -142,6 +142,7 @@ export const WIDGET_SIZES: Record<WidgetKind, { width: number; height: number }>
   gift: { width: 900, height: 720 },
   story: { width: 900, height: 1100 },
   wishes: { width: 960, height: 1400 },
+  rsvp: { width: 900, height: 760 },
 };
 
 /** Adds a widget with sensible starting content (the couple edits it in the properties panel). */
@@ -161,6 +162,7 @@ export function addWidget(doc: DesignDocument, sectionId: string, kind: WidgetKi
       ],
     },
     wishes: {},
+    rsvp: {},
   };
   const element = elementSchema.parse({
     id: createId('widget', collectIds(doc)),

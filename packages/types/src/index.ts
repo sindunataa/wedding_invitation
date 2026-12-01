@@ -60,3 +60,4 @@ export function toFieldErrors(
 export * from './template';
 export * from './asset';
 export * from './wish';
+export * from './guest';
