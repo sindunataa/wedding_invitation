@@ -129,6 +129,9 @@ importers:
       '@wedding/editor':
         specifier: workspace:*
         version: link:../../packages/editor
+      '@wedding/templates':
+        specifier: workspace:*
+        version: link:../../packages/templates
       '@wedding/types':
         specifier: workspace:*
         version: link:../../packages/types

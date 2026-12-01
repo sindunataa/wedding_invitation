@@ -1,46 +1,4 @@
-import { type DesignDocument, designDocumentSchema } from '@wedding/design-schema';
-import { brutalism } from './brutalism';
-import { jawa } from './jawa';
-import { minimalis } from './minimalis';
-import { tipografi } from './tipografi';
-import type { TemplateCategory, TemplateDefinition, TemplateVariant } from './types';
-
 export * from './types';
 export { anim, cx, diamond, ellipse, line, rect, section, text, W } from './helpers';
-
-/** Every built-in template, in gallery order. */
-export const TEMPLATES: readonly TemplateDefinition[] = [jawa, brutalism, minimalis, tipografi];
-
-export function findTemplate(id: string): TemplateDefinition | undefined {
-  return TEMPLATES.find((t) => t.id === id);
-}
-
-export function findVariant(template: TemplateDefinition, variantId?: string | null): TemplateVariant | undefined {
-  return variantId ? template.variants.find((v) => v.id === variantId) : template.variants[0];
-}
-
-/**
- * A fresh, validated Design JSON document for a template in one variant (first variant when none
- * is given). Every call returns new objects, so the caller may edit the result freely.
- */
-export function buildTemplateDocument(template: TemplateDefinition, variantId?: string | null): DesignDocument {
-  const variant = findVariant(template, variantId);
-  if (!variant) {
-    throw new Error(`Template ${template.id} has no variant ${variantId}`);
-  }
-  return designDocumentSchema.parse(
-    JSON.parse(
-      JSON.stringify({ version: 1, canvas: { width: 1080 }, theme: variant.theme, sections: template.sections }),
-    ),
-  );
-}
-
-/** Searches name, description and tags (case-insensitive), optionally within one category. */
-export function searchTemplates(options: { query?: string; category?: TemplateCategory } = {}): TemplateDefinition[] {
-  const q = options.query?.trim().toLowerCase();
-  return TEMPLATES.filter((t) => {
-    if (options.category && t.category !== options.category) return false;
-    if (!q) return true;
-    return [t.name, t.description, ...t.tags].some((s) => s.toLowerCase().includes(q));
-  });
-}
+export * from './registry';
+export * from './merge';

@@ -16,6 +16,13 @@ export const designDocumentSchema = z
       .default({ width: DEFAULT_CANVAS_WIDTH }),
     theme: themeSchema,
     sections: z.array(sectionSchema).min(1).max(50),
+    /** The built-in template (and colour variant) this design was last based on. */
+    source: z
+      .object({
+        templateId: z.string().min(1).max(64),
+        variantId: z.string().min(1).max(64),
+      })
+      .optional(),
   })
   .superRefine((doc, ctx) => {
     // Ids must be unique across the whole document so the editor can address any node by id.

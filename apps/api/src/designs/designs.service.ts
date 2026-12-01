@@ -15,7 +15,7 @@ import {
   visibleSections,
   type Widget,
 } from '@wedding/design-schema';
-import { buildTemplateDocument, findTemplate, findVariant } from '@wedding/templates';
+import { applyTemplateTo, findTemplate, findVariant } from '@wedding/templates';
 import {
   type ApplyTemplateInput,
   type ApiErrorResponse,
@@ -173,15 +173,19 @@ export class DesignsService {
       throw new NotFoundException('Template tidak ditemukan');
     }
     const design = await this.ensure(weddingId);
+    const { document, themeOnly } = applyTemplateTo(design.document, template, variant.id, {
+      keepContent: input.keepContent,
+    });
     await this.repo.createVersion({
       documentId: design.id,
       revision: design.revision,
       kind: 'auto',
-      label: `Sebelum memakai template ${template.name} (${variant.name})`,
+      label: themeOnly
+        ? `Sebelum ganti warna ke ${variant.name}`
+        : `Sebelum memakai template ${template.name} (${variant.name})`,
       document: design.document,
       sizeBytes: sizeOf(design.document),
     });
-    const document = buildTemplateDocument(template, variant.id);
     const saved = await this.repo.saveIfRevision(design.id, design.revision, document, DESIGN_SCHEMA_VERSION);
     if (!saved) {
       throw await this.conflict(weddingId);

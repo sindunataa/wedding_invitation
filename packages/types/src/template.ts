@@ -40,6 +40,8 @@ export const applyTemplateSchema = z.object({
     .max(64)
     .nullish()
     .transform((v) => v || null),
+  /** Keep added sections and widgets (and only recolour when the template stays the same). */
+  keepContent: z.boolean().default(true),
 });
 export type ApplyTemplateRequest = z.input<typeof applyTemplateSchema>;
 export type ApplyTemplateInput = z.output<typeof applyTemplateSchema>;

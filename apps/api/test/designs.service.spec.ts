@@ -268,7 +268,7 @@ describe('DesignsService', () => {
   it('applies a template and keeps the replaced design as a version', async () => {
     const { service } = setup();
     const before = await service.get(WEDDING, OWNER);
-    const applied = await service.applyTemplate(WEDDING, OWNER, { templateId: 'huruf', variantId: 'lavender' });
+    const applied = await service.applyTemplate(WEDDING, OWNER, { templateId: 'huruf', variantId: 'lavender', keepContent: false });
     expect(applied.revision).toBe(before.revision + 1);
     expect(applied.document.theme.colors.primary).toBe('#5B3FD9');
     expect(applied.document.sections.map((s) => s.id)).toEqual(['cover', 'opening', 'couple', 'event', 'closing']);
@@ -281,9 +281,33 @@ describe('DesignsService', () => {
 
   it('refuses unknown templates or variants', async () => {
     const { service } = setup();
-    await expect(service.applyTemplate(WEDDING, OWNER, { templateId: 'nope', variantId: null })).rejects.toBeInstanceOf(NotFoundException);
-    await expect(service.applyTemplate(WEDDING, OWNER, { templateId: 'huruf', variantId: 'nope' })).rejects.toBeInstanceOf(NotFoundException);
-    await expect(service.applyTemplate(WEDDING, STRANGER, { templateId: 'huruf', variantId: null })).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.applyTemplate(WEDDING, OWNER, { templateId: 'nope', variantId: null, keepContent: true })).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.applyTemplate(WEDDING, OWNER, { templateId: 'huruf', variantId: 'nope', keepContent: true })).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.applyTemplate(WEDDING, STRANGER, { templateId: 'huruf', variantId: null, keepContent: true })).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('keeps added sections when switching template, and only recolours within the same template', async () => {
+    const { service } = setup();
+    await service.get(WEDDING, OWNER);
+    await service.applyTemplate(WEDDING, OWNER, { templateId: 'sekar-jagad', variantId: 'sogan', keepContent: false });
+    const withExtra = await service.get(WEDDING, OWNER);
+    withExtra.document.sections.splice(-1, 0, {
+      id: 'galeri', kind: 'gallery', height: 1200, hidden: false, background: { color: '$background', imageFit: 'cover' },
+      elements: [{ id: 'g1', type: 'widget', x: 0, y: 0, width: 900, height: 900, rotation: 0, opacity: 1, locked: false, hidden: false,
+        widget: { kind: 'gallery', images: [], layout: 'grid', columns: 3, gap: 12, radius: 16 },
+        style: { fontFamily: '$body', color: '$text', accent: '$primary', surface: '$surface', fontSize: 32 } }],
+    });
+    await service.save(WEDDING, OWNER, { revision: withExtra.revision, document: withExtra.document });
+    vi.advanceTimersByTime(1000); // versions are listed newest first
+
+    const recoloured = await service.applyTemplate(WEDDING, OWNER, { templateId: 'sekar-jagad', variantId: 'wulung', keepContent: true });
+    expect(recoloured.document.sections.map((s) => s.id)).toEqual(withExtra.document.sections.map((s) => s.id));
+    expect(recoloured.document.theme.colors.background).toBe('#141833');
+    expect((await service.listVersions(WEDDING, OWNER))[0]!.label).toBe('Sebelum ganti warna ke Wulung');
+
+    const switched = await service.applyTemplate(WEDDING, OWNER, { templateId: 'huruf', variantId: 'malam', keepContent: true });
+    expect(switched.document.sections.map((s) => s.id)).toEqual(['cover', 'opening', 'couple', 'event', 'galeri', 'closing']);
+    expect(switched.document.source).toEqual({ templateId: 'huruf', variantId: 'malam' });
   });
 
   it('404s for an unknown version', async () => {

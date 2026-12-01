@@ -162,8 +162,13 @@ Buka dari tab **Desain** → **Buka editor** (`/editor/{id}`).
   yang dikenal, elemen tidak keluar section, dan tanpa warna hex langsung.
 - Galeri di tab **Template** (pratinjau memakai data undangan sendiri), pratinjau penuh di
   `/templates/{id}?wedding=…&variant=…`, favorit per user (`template_favorites`).
-- **Pakai template** mengganti desain; desain lama disimpan sebagai versi otomatis
-  ("Sebelum memakai template …") sehingga bisa dipulihkan.
+- **Pakai template** mempertahankan isi tambahan (default): variasi warna lain dari template yang
+  sama hanya mengganti tema; template lain mengganti section bawaan (sampul, pembuka, mempelai,
+  acara, penutup) tetapi section lain (galeri, RSVP, ucapan, amplop, cerita, section bebas, …)
+  tetap dan widget di section bawaan (mis. musik di sampul) pindah ke section sejenis. Foto di
+  bingkai khusus template tidak ikut (tetap di Media). Opsi "hanya isi template" mengganti total.
+  Desain lama selalu disimpan sebagai versi otomatis. Desain mencatat `source` (template + variasi);
+  desain lama dikenali dari id elemennya.
 - Animasi di undangan memakai GSAP + ScrollTrigger: jenis baru `blur-in`, `wipe-up`, `letters`
   (huruf satu per satu) dan properti `parallax` (-1…1) per elemen, bisa diatur di editor.
 
