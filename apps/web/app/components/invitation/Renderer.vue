@@ -7,6 +7,7 @@ import {
   type DesignElement,
   type DesignSection,
   type ImageElement,
+  ornamentIdOf,
   type PlaceholderData,
   resolveColor,
   resolveFont,
@@ -24,7 +25,8 @@ import { type AssetUrlMap, type PublicGuestDto, type PublicWeddingInfo, resolveA
  *
  * Each element is four nested boxes so their transforms never fight:
  *   .inv-el (position/size/opacity) > .inv-par (parallax) > .inv-rot (rotation) > .inv-anim (entrance)
- * Entrance animations and parallax run with GSAP + ScrollTrigger in the browser only.
+ * Entrance animations, parallax and the idle sway of built-in ornaments run with GSAP +
+ * ScrollTrigger in the browser only.
  */
 const props = withDefaults(
   defineProps<{
@@ -38,8 +40,10 @@ const props = withDefaults(
     guestLink?: { token: string; guest: PublicGuestDto };
     /** false for thumbnails: no animations and widgets stay static (no sound, map or clock). */
     animate?: boolean;
+    /** Holds back entrance animations and parallax (behind the opening screen) until it turns false. */
+    paused?: boolean;
   }>(),
-  { assets: () => ({}), wedding: undefined, guestLink: undefined, animate: true },
+  { assets: () => ({}), wedding: undefined, guestLink: undefined, animate: true, paused: false },
 );
 
 /** Fabric's line height is fontSize × lineHeight × 1.13; CSS needs the same factor to match. */
@@ -138,7 +142,7 @@ function imageSrc(el: ImageElement): string | null {
   return resolveImageSrc(el.src, props.assets, theme.value);
 }
 
-// ------------------------------------------------------------ GSAP: entrances + parallax
+// ------------------------------------------------------------ GSAP: entrances, parallax, idle ornaments
 
 const root = ref<HTMLElement | null>(null);
 let cleanup: (() => void) | undefined;
@@ -184,7 +188,22 @@ function reveal() {
   document.documentElement.classList.add('inv-ready');
 }
 
-onMounted(async () => {
+onMounted(() => {
+  if (!props.paused) {
+    void start();
+    return;
+  }
+  const stop = watch(
+    () => props.paused,
+    (paused) => {
+      if (paused) return;
+      stop();
+      void start();
+    },
+  );
+});
+
+async function start() {
   const el = root.value;
   if (!props.animate || !el) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -229,13 +248,28 @@ onMounted(async () => {
             { y: travel, ease: 'none', scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: true } },
           );
         });
+
+        // Built-in ornaments keep swaying while the guest scrolls; loops pause off-screen.
+        const box = section.getBoundingClientRect();
+        const idle = [...section.querySelectorAll<HTMLElement>('.inv-el[data-ornament]')].flatMap((node) => {
+          const img = node.querySelector('.inv-img');
+          return img && !isStillOrnament(node.dataset.ornament) ? idleOrnament(gsap, node, img, box, unit) : [];
+        });
+        if (idle.length) {
+          ScrollTrigger.create({
+            trigger: section,
+            start: 'top bottom',
+            end: 'bottom top',
+            onToggle: (self) => idle.forEach((t) => t.paused(!self.isActive)),
+          });
+        }
       });
     }, el);
     cleanup = () => ctx.revert();
   } finally {
     reveal();
   }
-});
+}
 onBeforeUnmount(() => cleanup?.());
 </script>
 
@@ -254,7 +288,14 @@ onBeforeUnmount(() => cleanup?.());
         :style="{ backgroundColor: color(section.background.overlay.color), opacity: section.background.overlay.opacity }"
         aria-hidden="true"
       />
-      <div v-for="el in section.elements" :key="el.id" class="inv-el" :style="boxStyle(el)">
+      <div
+        v-for="el in section.elements"
+        :key="el.id"
+        class="inv-el"
+        :data-type="el.type"
+        :data-ornament="el.type === 'image' ? (ornamentIdOf(el.src) ?? undefined) : undefined"
+        :style="boxStyle(el)"
+      >
         <div class="inv-par" :data-parallax="animate && el.parallax ? el.parallax : undefined">
           <div class="inv-rot" :style="rotStyle(el)">
             <div

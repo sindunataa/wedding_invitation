@@ -1,5 +1,5 @@
 import type { DesignElementInput, WidgetElement } from '@wedding/design-schema';
-import { anim, cx, ellipse, line, orn, photo, rect, section, text } from './helpers';
+import { anim, cx, ellipse, orn, photo, rect, section, text } from './helpers';
 import type { TemplateDefinition } from './types';
 
 /**
@@ -19,7 +19,8 @@ const script = { fontFamily: '$script', color: '$primary', lineHeight: 1 } as co
 const rise = (delay = 0, duration = 1800) => anim('slide-up', duration, delay);
 const soft = (delay = 0, duration = 2200) => anim('fade', duration, delay);
 
-type WidgetInput = Omit<WidgetElement, 'rotation' | 'opacity' | 'locked' | 'hidden' | 'style'> & {
+type WidgetInput = Omit<WidgetElement, 'rotation' | 'opacity' | 'locked' | 'hidden' | 'style' | 'widget'> & {
+  widget: Extract<DesignElementInput, { type: 'widget' }>['widget'];
   style?: Partial<WidgetElement['style']>;
 };
 const widget = (w: WidgetInput): DesignElementInput => w as DesignElementInput;
@@ -56,9 +57,9 @@ function eventCard(prefix: string, kind: 'akad' | 'resepsi', title: string, top:
     text(`${prefix}-title`, { x: cx(620), y: top + 130, w: 620 }, title, { ...script, fontSize: 96, lineHeight: 1.2 }, { animation: rise(200) }),
     text(`${prefix}-date`, { x: cx(600), y: top + 290, w: 600 }, `{{events.${kind}.date}}`, { ...body, fontSize: 40, lineHeight: 1.2 }, { animation: rise(350) }),
     text(`${prefix}-time`, { x: cx(600), y: top + 360, w: 600 }, `{{events.${kind}.time}}`, { ...muted, fontSize: 36, lineHeight: 1.2 }, { animation: rise(450) }),
-    line(`${prefix}-line`, { x: cx(240), y: top + 450, w: 240 }, '$accent', 2),
-    text(`${prefix}-venue`, { x: cx(600), y: top + 500, w: 600 }, `{{events.${kind}.venue}}`, { ...caps, fontSize: 34, letterSpacing: 3, color: '$text' }, { animation: rise(550) }),
-    text(`${prefix}-address`, { x: cx(600), y: top + 580, w: 600, h: 150 }, `{{events.${kind}.address}}`, { ...muted, fontSize: 30, lineHeight: 1.45 }, { animation: rise(650) }),
+    orn(`${prefix}-kalung`, 'sulur-kalung', { x: cx(360), y: top + 420, w: 360 }, { animation: soft(500) }),
+    text(`${prefix}-venue`, { x: cx(600), y: top + 560, w: 600 }, `{{events.${kind}.venue}}`, { ...caps, fontSize: 34, letterSpacing: 3, color: '$text' }, { animation: rise(550) }),
+    text(`${prefix}-address`, { x: cx(600), y: top + 640, w: 600, h: 150 }, `{{events.${kind}.address}}`, { ...muted, fontSize: 30, lineHeight: 1.45 }, { animation: rise(650) }),
   ];
 }
 
@@ -129,7 +130,7 @@ export const tamanSari: TemplateDefinition = {
       text('ts-cover-label', { x: cx(860), y: 600, w: 860 }, 'The Wedding of', { ...caps, fontSize: 34, letterSpacing: 10 }, { animation: rise(300) }),
       text('ts-cover-names', { x: cx(960), y: 690, w: 960 }, '{{couple.groom.nickname}}\n&\n{{couple.bride.nickname}}', { ...script, fontSize: 150 }, { animation: anim('letters', 1800, 600) }),
       text('ts-cover-date', { x: cx(860), y: 1220, w: 860 }, '{{events.akad.date}}', { ...body, fontSize: 40, lineHeight: 1.2 }, { animation: rise(1000) }),
-      orn('ts-cover-sulur', 'sulur-daun', { x: cx(500), y: 1290, w: 500 }, { animation: soft(1100) }),
+      orn('ts-cover-sulur', 'sulur-kalung', { x: cx(460), y: 1262, w: 460 }, { animation: soft(1100) }),
       text('ts-cover-guest', { x: cx(860), y: 1420, w: 860 }, 'Kepada Yth. Bapak/Ibu/Saudara/i\n{{guest.name}}', { ...body, fontSize: 34, lineHeight: 1.4 }, { animation: rise(1300) }),
       widget({ id: 'ts-music', type: 'widget', x: 910, y: 1750, width: 130, height: 130, widget: { kind: 'music', autoplay: true, loop: true } }),
     ]),
@@ -173,7 +174,7 @@ export const tamanSari: TemplateDefinition = {
         animation: rise(400),
       }),
       text('ts-countdown-date', { x: cx(860), y: 800, w: 860 }, '{{events.akad.date}}', { ...body, fontSize: 38, lineHeight: 1.2 }, { animation: rise(500) }),
-      orn('ts-countdown-sulur', 'sulur-daun', { x: cx(600), y: 880, w: 600 }, { animation: soft(700) }),
+      orn('ts-countdown-sulur', 'sulur-tulip', { x: cx(400), y: 875, w: 400 }, { animation: soft(700) }),
     ], '$surface'),
     section('event', 'event', 3020, [
       ...heading('ts-event', 'Rangkaian Acara', 'Dengan Penuh Sukacita', 120, 90),

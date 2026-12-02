@@ -1,22 +1,26 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, count, desc, eq, sql } from 'drizzle-orm';
 import { type Database, DRIZZLE } from '../database/database.tokens';
-import { type GuestRecord, guests, type RsvpRecord, rsvps } from '../database/schema';
+import { type GuestCheckinRecord, guestCheckins, type GuestRecord, guests, type RsvpRecord, rsvps } from '../database/schema';
 
-export type GuestWithRsvp = GuestRecord & { rsvp: RsvpRecord | null };
-export type NewGuest = Pick<GuestRecord, 'weddingId' | 'name' | 'phone' | 'groupName' | 'maxPax' | 'token'>;
+export type GuestWithRsvp = GuestRecord & { rsvp: RsvpRecord | null; checkin: GuestCheckinRecord | null };
+export type NewGuest = Pick<GuestRecord, 'weddingId' | 'name' | 'phone' | 'groupName' | 'maxPax' | 'token' | 'checkinCode'>;
 
 @Injectable()
 export class GuestsRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
   private withRsvp() {
-    return this.db.select({ guest: guests, rsvp: rsvps }).from(guests).leftJoin(rsvps, eq(rsvps.guestId, guests.id));
+    return this.db
+      .select({ guest: guests, rsvp: rsvps, checkin: guestCheckins })
+      .from(guests)
+      .leftJoin(rsvps, eq(rsvps.guestId, guests.id))
+      .leftJoin(guestCheckins, eq(guestCheckins.guestId, guests.id));
   }
 
   async listByWedding(weddingId: string): Promise<GuestWithRsvp[]> {
     const rows = await this.withRsvp().where(eq(guests.weddingId, weddingId)).orderBy(desc(guests.createdAt));
-    return rows.map((r) => ({ ...r.guest, rsvp: r.rsvp }));
+    return rows.map((r) => ({ ...r.guest, rsvp: r.rsvp, checkin: r.checkin }));
   }
 
   async count(weddingId: string): Promise<number> {
@@ -48,12 +52,12 @@ export class GuestsRepository {
 
   async findInWedding(weddingId: string, id: string): Promise<GuestWithRsvp | undefined> {
     const [row] = await this.withRsvp().where(and(eq(guests.weddingId, weddingId), eq(guests.id, id))).limit(1);
-    return row && { ...row.guest, rsvp: row.rsvp };
+    return row && { ...row.guest, rsvp: row.rsvp, checkin: row.checkin };
   }
 
   async findByToken(token: string): Promise<GuestWithRsvp | undefined> {
     const [row] = await this.withRsvp().where(eq(guests.token, token)).limit(1);
-    return row && { ...row.guest, rsvp: row.rsvp };
+    return row && { ...row.guest, rsvp: row.rsvp, checkin: row.checkin };
   }
 
   async update(id: string, data: Partial<Pick<GuestRecord, 'name' | 'phone' | 'groupName' | 'maxPax'>>): Promise<void> {

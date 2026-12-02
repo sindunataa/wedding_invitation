@@ -9,6 +9,10 @@ import type { Theme } from './theme';
  *
  * Ornaments meant for one side of the page come in two mirrored versions, "<id>-kiri" (drawn for
  * the left side) and "<id>-kanan".
+ *
+ * Some ornaments are traced from vector artwork instead of drawn in code (`file: true`). Their SVG
+ * lives with the web app (apps/web/server/assets/ornaments/<id>.svg) with colour slots such as
+ * "{{flower}}", filled by fillOrnamentTemplate.
  */
 
 /** Bump when the drawings change, so browsers drop their cached copies. */
@@ -285,7 +289,187 @@ interface OrnamentDefinition {
   draw: (k: Kit) => string;
 }
 
+// Islamic motifs: shared shapes.
+
+/** An onion dome standing on (cx, base), `w` wide and `h` tall. */
+const onionDome = (cx: number, b: number, w: number, h: number) =>
+  `M${f(cx - w / 2)} ${f(b)}C${f(cx - w * 0.64)} ${f(b - h * 0.38)} ${f(cx - w * 0.42)} ${f(b - h * 0.78)} ${f(cx)} ${f(b - h)}C${f(cx + w * 0.42)} ${f(b - h * 0.78)} ${f(cx + w * 0.64)} ${f(b - h * 0.38)} ${f(cx + w / 2)} ${f(b)}Z`;
+
+/** A pointed arch standing on (cx, base): straight sides, then two curves meeting in a point. */
+const pointedArch = (cx: number, b: number, w: number, h: number) => {
+  const r = w / 2;
+  const top = b - h;
+  const spring = top + w * 0.55;
+  return `M${f(cx - r)} ${f(b)}L${f(cx - r)} ${f(spring)}C${f(cx - r)} ${f(top + w * 0.24)} ${f(cx - r * 0.32)} ${f(top + w * 0.12)} ${f(cx)} ${f(top)}C${f(cx + r * 0.32)} ${f(top + w * 0.12)} ${f(cx + r)} ${f(top + w * 0.24)} ${f(cx + r)} ${f(spring)}L${f(cx + r)} ${f(b)}Z`;
+};
+
+/** A crescent opening to the right, centred on (x, y). */
+const crescent = (x: number, y: number, r: number, fill: string) =>
+  `<path d="M${f(x)} ${f(y - r)}A${f(r)} ${f(r)} 0 1 0 ${f(x)} ${f(y + r)}A${f(r * 1.25)} ${f(r * 1.25)} 0 0 1 ${f(x)} ${f(y - r)}Z" fill="${fill}"/>`;
+
+/** Points of an eight-pointed star (two overlapping squares) around (x, y). */
+const star8 = (x: number, y: number, r: number, rotate = 0) => {
+  let d = '';
+  for (let i = 0; i < 16; i++) {
+    const a = ((i * 22.5 + rotate) * Math.PI) / 180;
+    const rr = i % 2 ? r * 0.765 : r;
+    d += `${i ? 'L' : 'M'}${f(x + Math.cos(a) * rr)} ${f(y + Math.sin(a) * rr)}`;
+  }
+  return `${d}Z`;
+};
+
+/** A finial: a thin rod with a small ball and a crescent on top. */
+const finial = (x: number, top: number, len: number, size: number) =>
+  `<path d="M${f(x)} ${f(top + len)}L${f(x)} ${f(top + size * 1.6)}" stroke="url(#gold)" stroke-width="${f(size * 0.22)}"/><circle cx="${f(x)}" cy="${f(top + size * 1.9)}" r="${f(size * 0.35)}" fill="url(#gold)"/>${crescent(x, top + size * 0.7, size * 0.7, 'url(#gold)')}`;
+
 const DEFINITIONS: OrnamentDefinition[] = [
+  {
+    id: 'masjid',
+    name: 'Masjid berkubah',
+    width: 900,
+    height: 520,
+    draw: (k) => {
+      const wall = mix(k.c.light, k.c.ink, 0.12);
+      const shade = mix(k.c.light, k.c.ink, 0.3);
+      const win = mix(k.c.ink, k.c.dark, 0.25);
+      const line = `stroke="${mix(k.c.ink, k.c.dark, 0.2)}" stroke-opacity=".5" stroke-width="1.6"`;
+      const defs = `<defs><linearGradient id="dm" x2="1"><stop offset="0" stop-color="${mix(k.c.light, k.c.flower, 0.08)}"/><stop offset=".55" stop-color="${mix(k.c.light, k.c.ink, 0.1)}"/><stop offset="1" stop-color="${mix(k.c.light, k.c.ink, 0.38)}"/></linearGradient></defs>`;
+      const minaret = (x: number) => {
+        let m = `<path d="M${x - 23} 470L${x - 18} 130L${x + 18} 130L${x + 23} 470Z" fill="url(#dm)" ${line}/>`;
+        for (const y of [300, 196]) m += `<rect x="${x - 32}" y="${y}" width="64" height="11" rx="3" fill="${shade}" ${line}/><path d="M${x - 28} ${y + 11}L${x - 20} ${y + 24}L${x + 20} ${y + 24}L${x + 28} ${y + 11}Z" fill="${wall}"/>`;
+        for (const y of [250, 360, 420]) m += `<path d="${pointedArch(x, y + 26, 12, 26)}" fill="${win}" fill-opacity=".5"/>`;
+        m += `<path d="${onionDome(x, 132, 44, 56)}" fill="url(#dm)" ${line}/>${finial(x, 52, 26, 14)}`;
+        return m;
+      };
+      let crenel = '';
+      for (let x = 200; x < 700; x += 20) crenel += `M${x} 330L${x + 10} 320L${x + 20} 330`;
+      let windows = '';
+      for (let i = 0; i < 7; i++) windows += `<path d="${pointedArch(236 + i * 71.3, 452, 34, 80)}" fill="${win}" fill-opacity=".55"/>`;
+      let drum = '';
+      for (let i = 0; i < 5; i++) drum += `<path d="${pointedArch(380 + i * 35, 318, 14, 40)}" fill="${win}" fill-opacity=".45"/>`;
+      return `${defs}
+<rect x="60" y="470" width="780" height="36" fill="${wall}" ${line}/><rect x="40" y="506" width="820" height="12" fill="${shade}"/>
+${minaret(120)}${minaret(780)}
+<rect x="200" y="330" width="500" height="140" fill="${wall}" ${line}/><path d="${crenel}" fill="${shade}"/>${windows}
+<path d="${pointedArch(450, 470, 70, 120)}" fill="${win}" fill-opacity=".7"/><path d="${pointedArch(450, 470, 86, 136)}" fill="none" stroke="url(#gold)" stroke-width="3"/>
+<path d="${onionDome(300, 332, 124, 96)}" fill="url(#dm)" ${line}/>${finial(300, 196, 42, 14)}
+<path d="${onionDome(600, 332, 124, 96)}" fill="url(#dm)" ${line}/>${finial(600, 196, 42, 14)}
+<rect x="360" y="250" width="180" height="80" fill="${wall}" ${line}/>${drum}
+<path d="${onionDome(450, 254, 236, 192)}" fill="url(#dm)" ${line}/><path d="M362 248Q450 236 538 248" fill="none" stroke="url(#gold)" stroke-width="4"/>
+${finial(450, 6, 58, 20)}`;
+    },
+  },
+  {
+    id: 'siluet-masjid',
+    name: 'Siluet masjid',
+    width: 1080,
+    height: 260,
+    draw: () => {
+      const fill = `fill="url(#ink)"`;
+      const tower = (x: number, h: number, w: number) =>
+        `<path d="M${x - w / 2} 260L${x - w * 0.4} ${260 - h}L${x + w * 0.4} ${260 - h}L${x + w / 2} 260Z" ${fill}/><rect x="${x - w * 0.75}" y="${260 - h * 0.62}" width="${w * 1.5}" height="7" ${fill}/><path d="${onionDome(x, 262 - h, w * 1.05, w * 1.3)}" ${fill}/>${crescent(x, 248 - h - w * 1.3, 7, 'url(#ink)')}`;
+      const dome = (x: number, base: number, w: number) =>
+        `<path d="${onionDome(x, base, w, w * 0.85)}" ${fill}/><rect x="${x - 1.5}" y="${base - w * 0.85 - 22}" width="3" height="22" ${fill}/>${crescent(x, base - w * 0.85 - 28, 7, 'url(#ink)')}`;
+      return `<g opacity=".9">${tower(70, 200, 26)}${tower(1010, 200, 26)}${tower(330, 150, 20)}${tower(750, 150, 20)}
+<rect x="120" y="200" width="840" height="60" ${fill}/><rect x="380" y="150" width="320" height="60" ${fill}/>
+${dome(540, 156, 190)}${dome(410, 202, 100)}${dome(670, 202, 100)}${dome(200, 204, 70)}${dome(880, 204, 70)}</g>`;
+    },
+  },
+  {
+    id: 'mihrab',
+    name: 'Bingkai mihrab',
+    width: 600,
+    height: 900,
+    draw: (k) => {
+      const lattice = `<path d="${pointedArch(300, 860, 500, 800)}" fill="none" stroke="url(#gold)" stroke-width="2" stroke-dasharray="1 12" stroke-linecap="round"/>`;
+      let corners = '';
+      for (const x of [34, 566]) corners += `<path d="${star8(x, 872, 16)}" fill="url(#gold)"/>`;
+      return `<path d="${pointedArch(300, 890, 580, 880)}" fill="none" stroke="url(#gold)" stroke-width="7"/>
+<path d="${pointedArch(300, 872, 544, 846)}" fill="none" stroke="url(#gold)" stroke-width="2"/>${lattice}
+<path d="${star8(300, 34, 26)}" fill="url(#gold)"/><path d="${star8(300, 34, 12, 22.5)}" fill="${k.c.light}" fill-opacity=".8"/>${corners}
+<path d="M0 896L600 896" stroke="url(#gold)" stroke-width="6"/>`;
+    },
+  },
+  {
+    id: 'lentera',
+    name: 'Lentera gantung',
+    width: 200,
+    height: 560,
+    draw: (k) => {
+      let chain = '';
+      for (let y = 6; y < 140; y += 16) chain += `<ellipse cx="100" cy="${y}" rx="3.5" ry="6" fill="none" stroke="url(#gold)" stroke-width="2"/>`;
+      let windows = '';
+      for (const x of [76, 100, 124]) windows += `<path d="${pointedArch(x, 352, 16, 110)}" fill="${k.c.light}" fill-opacity=".85"/>`;
+      return `<ellipse cx="100" cy="300" rx="110" ry="150" fill="url(#glow)" opacity=".55"/>${chain}
+<path d="${onionDome(100, 200, 84, 60)}" fill="url(#gold)"/><rect x="58" y="198" width="84" height="10" rx="3" fill="url(#gold)"/>
+<path d="M66 208L134 208L150 252L150 340L134 384L66 384L50 340L50 252Z" fill="url(#gold)"/>${windows}
+<path d="M66 208L134 208L150 252L150 340L134 384L66 384L50 340L50 252Z" fill="none" stroke="${mix(k.c.flower, k.c.dark, 0.35)}" stroke-width="2"/>
+<rect x="56" y="384" width="88" height="10" rx="3" fill="url(#gold)"/><path d="M62 394L138 394L100 444Z" fill="url(#gold)"/>
+<path d="M100 444L100 486" stroke="url(#gold)" stroke-width="3"/><path d="M100 486C88 500 92 520 100 532C108 520 112 500 100 486Z" fill="url(#gold)"/>`;
+    },
+  },
+  {
+    id: 'bintang',
+    name: 'Bintang delapan',
+    width: 200,
+    height: 200,
+    draw: (k) =>
+      `<path d="${star8(100, 100, 96)}" fill="url(#gold)"/><path d="${star8(100, 100, 74, 22.5)}" fill="${k.c.light}" fill-opacity=".9"/><path d="${star8(100, 100, 56)}" fill="none" stroke="url(#gold)" stroke-width="4"/><circle cx="100" cy="100" r="16" fill="url(#gold)"/>`,
+  },
+  {
+    id: 'pembatas-bintang',
+    name: 'Pembatas bintang',
+    width: 600,
+    height: 70,
+    draw: () => {
+      const side = (dir: number) => {
+        const x = (v: number) => 300 + dir * v;
+        return `<path d="M${x(46)} 35L${x(260)} 35" stroke="url(#gold)" stroke-width="2.5"/><path d="M${x(70)} 35L${x(78)} 27L${x(86)} 35L${x(78)} 43Z" fill="url(#gold)"/><circle cx="${x(120)}" cy="35" r="4" fill="url(#gold)"/><path d="M${x(262)} 35L${x(274)} 29L${x(298)} 35L${x(274)} 41Z" fill="url(#gold)"/>`;
+      };
+      return `${side(-1)}${side(1)}<path d="${star8(300, 35, 30)}" fill="url(#gold)"/><path d="${star8(300, 35, 14, 22.5)}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>`;
+    },
+  },
+  {
+    id: 'pita-bintang',
+    name: 'Pita bintang',
+    width: 1080,
+    height: 90,
+    draw: (k) => {
+      let row = '';
+      for (let i = 0; i < 12; i++) {
+        const x = 45 + i * 90;
+        row += `<path d="${star8(x, 45, 26, i % 2 ? 22.5 : 0)}" fill="${i % 2 ? 'url(#gold)' : 'none'}" stroke="url(#gold)" stroke-width="2.5"/>`;
+        if (i < 11) row += `<path d="M${x + 45} 33L${x + 57} 45L${x + 45} 57L${x + 33} 45Z" fill="${mix(k.c.flower, k.c.light, 0.3)}"/>`;
+      }
+      return `<rect x="0" y="4" width="1080" height="4" fill="url(#gold)"/><rect x="0" y="82" width="1080" height="4" fill="url(#gold)"/>${row}`;
+    },
+  },
+  {
+    id: 'pola-bintang',
+    name: 'Pola bintang samar',
+    width: 600,
+    height: 1600,
+    draw: (k) => {
+      let d = '';
+      let links = '';
+      for (let y = 0; y <= 1600; y += 100) {
+        for (let x = 0; x <= 600; x += 100) {
+          d += star8(x, y, 30);
+          links += `M${x + 30} ${y}L${x + 70} ${y}M${x} ${y + 30}L${x} ${y + 70}`;
+          if (x < 600 && y < 1600) d += star8(x + 50, y + 50, 14, 22.5);
+        }
+      }
+      return `<path d="${d}" fill="none" stroke="${k.c.flower}" stroke-width="2" stroke-opacity=".7"/><path d="${links}" stroke="${k.c.flower}" stroke-width="1.5" stroke-opacity=".5"/>`;
+    },
+  },
+  {
+    id: 'bulan-sabit',
+    name: 'Bulan sabit & bintang',
+    width: 240,
+    height: 240,
+    draw: () => `${crescent(112, 120, 96, 'url(#gold)')}<path d="${star8(176, 92, 26)}" fill="url(#gold)"/>`,
+  },
+
   {
     id: 'ranting-bunga',
     name: 'Ranting bunga menjuntai',
@@ -626,6 +810,96 @@ ${k.flower(200, 450, 16, 10, 'petal')}`,
   },
 ];
 
+// ------------------------------------------------------------------ traced artwork
+
+/** Ornaments traced from vector artwork (SVG files served by the web app). */
+const FILE_ORNAMENTS: Array<OrnamentInfo & { file: true }> = [
+  { id: 'damask-mahkota', name: 'Mahkota damask', width: 600, height: 328, file: true, credit: 'Galarodio' },
+  { id: 'damask-tunggal', name: 'Damask tunggal', width: 274, height: 316, file: true, credit: 'Galarodio' },
+  { id: 'damask-renda', name: 'Renda damask', width: 600, height: 244, file: true, credit: 'Galarodio' },
+  { id: 'damask-latar', name: 'Pola damask samar', width: 600, height: 800, file: true, credit: 'Galarodio' },
+  { id: 'garis-miring', name: 'Garis miring halus', width: 600, height: 800, file: true, credit: 'Galarodio' },
+  { id: 'barok-mahkota', name: 'Mahkota barok', width: 600, height: 205, file: true, credit: 'Freepik' },
+  { id: 'barok-renda', name: 'Renda barok', width: 600, height: 154, file: true, credit: 'Freepik' },
+  { id: 'barok-pita', name: 'Pita barok', width: 600, height: 160, file: true, credit: 'Freepik' },
+  { id: 'barok-tiara', name: 'Tiara barok', width: 600, height: 172, file: true, credit: 'Freepik' },
+  { id: 'barok-garis', name: 'Garis barok', width: 600, height: 133, file: true, credit: 'Freepik' },
+  { id: 'barok-sulur-kanan', name: 'Sulur barok tegak kanan', width: 210, height: 579, file: true, credit: 'Freepik' },
+  { id: 'barok-sulur-kiri', name: 'Sulur barok tegak kiri', width: 210, height: 579, file: true, credit: 'Freepik' },
+  { id: 'inai-teratai', name: 'Teratai inai', width: 600, height: 278, file: true, credit: 'Freepik' },
+  { id: 'inai-buket', name: 'Buket inai', width: 548, height: 599, file: true, credit: 'Freepik' },
+  { id: 'inai-diagonal', name: 'Inai menyilang', width: 600, height: 573, file: true, credit: 'Freepik' },
+  { id: 'inai-sudut-kiri', name: 'Sudut inai kiri', width: 600, height: 574, file: true, credit: 'Freepik' },
+  { id: 'inai-sudut-kanan', name: 'Sudut inai kanan', width: 600, height: 574, file: true, credit: 'Freepik' },
+  { id: 'bingkai-antik', name: 'Bingkai antik', width: 356, height: 592, file: true, credit: 'Vecteezy' },
+  { id: 'bingkai-mawar', name: 'Bingkai mawar', width: 380, height: 593, file: true, credit: 'Vecteezy' },
+  { id: 'bingkai-ukir', name: 'Bingkai ukir', width: 358, height: 592, file: true, credit: 'Vecteezy' },
+  { id: 'lambang-lili', name: 'Lambang lili', width: 600, height: 400, file: true, credit: 'Vecteezy' },
+  { id: 'pembatas-lili', name: 'Pembatas lili', width: 600, height: 330, file: true, credit: 'Vecteezy' },
+  { id: 'pembatas-kembang', name: 'Pembatas kembang', width: 600, height: 214, file: true, credit: 'Vecteezy' },
+  { id: 'pembatas-ukir', name: 'Pembatas ukir', width: 600, height: 242, file: true, credit: 'Vecteezy' },
+  { id: 'garis-wajik', name: 'Garis wajik', width: 600, height: 66, file: true, credit: 'Vecteezy' },
+  { id: 'sudut-akantus', name: 'Sudut akantus', width: 587, height: 600, file: true, credit: 'Vecteezy' },
+  { id: 'sudut-kembang', name: 'Sudut kembang', width: 495, height: 598, file: true, credit: 'Vecteezy' },
+  { id: 'ulir-akantus-kiri', name: 'Ulir akantus kiri', width: 600, height: 348, file: true, credit: 'Vecteezy' },
+  { id: 'ulir-akantus-kanan', name: 'Ulir akantus kanan', width: 600, height: 353, file: true, credit: 'Vecteezy' },
+  { id: 'tiang-ukir', name: 'Tiang ukir', width: 150, height: 567, file: true, credit: 'Vecteezy' },
+  { id: 'sketsa-karangan-daun', name: 'Karangan daun (garis)', width: 579, height: 600, file: true, credit: 'Freepik' },
+  { id: 'sketsa-lingkar-bunga', name: 'Lingkar bunga (garis)', width: 600, height: 593, file: true, credit: 'Freepik' },
+  { id: 'sketsa-lingkar-kembang', name: 'Lingkar kembang (garis)', width: 600, height: 522, file: true, credit: 'Freepik' },
+  { id: 'sketsa-lingkar-mawar', name: 'Lingkar mawar (garis)', width: 600, height: 589, file: true, credit: 'Freepik' },
+  { id: 'sketsa-pembatas-bunga', name: 'Pembatas bunga (garis)', width: 600, height: 227, file: true, credit: 'Freepik' },
+  { id: 'sketsa-pembatas-mawar', name: 'Pembatas mawar (garis)', width: 600, height: 205, file: true, credit: 'Freepik' },
+  { id: 'sketsa-pembatas-hati', name: 'Pembatas hati (garis)', width: 600, height: 99, file: true, credit: 'Freepik' },
+  { id: 'sketsa-pembatas-daun', name: 'Pembatas daun (garis)', width: 600, height: 145, file: true, credit: 'Freepik' },
+  { id: 'sketsa-lengkung', name: 'Lengkung daun (garis)', width: 600, height: 373, file: true, credit: 'Freepik' },
+  { id: 'sketsa-karangan-mawar', name: 'Karangan mawar (garis)', width: 600, height: 525, file: true, credit: 'Freepik' },
+  { id: 'sketsa-tangkai', name: 'Tangkai bunga (garis)', width: 266, height: 586, file: true, credit: 'Freepik' },
+  { id: 'sketsa-ranting-beri', name: 'Ranting beri (garis)', width: 600, height: 290, file: true, credit: 'Freepik' },
+  { id: 'sketsa-sudut-bunga', name: 'Sudut bunga (garis)', width: 600, height: 557, file: true, credit: 'Freepik' },
+  { id: 'sketsa-sudut-beri', name: 'Sudut beri (garis)', width: 554, height: 599, file: true, credit: 'Freepik' },
+  { id: 'sketsa-buket-mawar', name: 'Buket mawar (garis)', width: 600, height: 272, file: true, credit: 'Freepik' },
+  { id: 'sketsa-rangkai', name: 'Rangkaian kembang (garis)', width: 600, height: 242, file: true, credit: 'Freepik' },
+  { id: 'sulur-tulip', name: 'Sulur tulip', width: 600, height: 306, file: true, credit: 'Freepik' },
+  { id: 'sulur-kalung', name: 'Kalung sulur', width: 600, height: 202, file: true, credit: 'Freepik' },
+];
+
+/** "#rrggbb" with its HSL lightness moved by `delta` percentage points (clamped). */
+export function shiftLightness(color: string, delta: number): string {
+  const n = Number.parseInt(color.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255) as [number, number, number];
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let h = 0;
+  let s = 0;
+  const l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    h = (max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4) / 6;
+  }
+  const L = Math.min(1, Math.max(0, l + delta / 100));
+  const q = L < 0.5 ? L * (1 + s) : L + s - L * s;
+  const p = 2 * L - q;
+  const channel = (t: number) => {
+    const u = (t + 1) % 1;
+    const v = u < 1 / 6 ? p + (q - p) * 6 * u : u < 1 / 2 ? q : u < 2 / 3 ? p + (q - p) * (2 / 3 - u) * 6 : p;
+    return Math.round(v * 255).toString(16).padStart(2, '0');
+  };
+  return `#${channel(h + 1 / 3)}${channel(h)}${channel(h - 1 / 3)}`;
+}
+
+/**
+ * Fills the colour slots of a traced ornament's SVG: "{{flower}}" is the slot colour,
+ * "{{flower+18}}" / "{{flower-12}}" the same colour lighter or darker (HSL lightness points), so
+ * shaded artwork keeps its light and shadow in every theme.
+ */
+export function fillOrnamentTemplate(svg: string, colors: OrnamentColors): string {
+  return svg.replace(/\{\{(leaf|flower|petal|ink|light|dark)([+-]\d{1,3})?\}\}/g, (_, key: keyof OrnamentColors, delta?: string) =>
+    delta ? shiftLightness(colors[key], Number(delta)) : colors[key],
+  );
+}
+
 // ------------------------------------------------------------------ registry
 
 export interface OrnamentInfo {
@@ -633,14 +907,18 @@ export interface OrnamentInfo {
   name: string;
   width: number;
   height: number;
+  /** Traced artwork served from a file (see fillOrnamentTemplate) rather than drawn in code. */
+  file?: boolean;
+  /** Who made the artwork, for credits. */
+  credit?: string;
 }
 
 interface OrnamentEntry extends OrnamentInfo {
-  definition: OrnamentDefinition;
+  definition?: OrnamentDefinition;
   mirrored: boolean;
 }
 
-const ENTRIES: OrnamentEntry[] = DEFINITIONS.flatMap((d) => {
+const DRAWN: OrnamentEntry[] = DEFINITIONS.flatMap((d) => {
   const base = { width: d.width, height: d.height, definition: d };
   return d.mirror
     ? [
@@ -649,20 +927,33 @@ const ENTRIES: OrnamentEntry[] = DEFINITIONS.flatMap((d) => {
       ]
     : [{ ...base, id: d.id, name: d.name, mirrored: false }];
 });
+const ENTRIES: OrnamentEntry[] = [...DRAWN, ...FILE_ORNAMENTS.map((o) => ({ ...o, mirrored: false }))];
 const BY_ID = new Map(ENTRIES.map((e) => [e.id, e]));
 
 /** Every ornament, in the order the editor lists them. */
-export const ORNAMENTS: readonly OrnamentInfo[] = ENTRIES.map(({ id, name, width, height }) => ({ id, name, width, height }));
+const info = ({ id, name, width, height, file, credit }: OrnamentEntry): OrnamentInfo => ({
+  id,
+  name,
+  width,
+  height,
+  ...(file ? { file } : {}),
+  ...(credit ? { credit } : {}),
+});
+
+export const ORNAMENTS: readonly OrnamentInfo[] = ENTRIES.map(info);
 
 export function findOrnament(id: string): OrnamentInfo | undefined {
   const e = BY_ID.get(id);
-  return e && { id: e.id, name: e.name, width: e.width, height: e.height };
+  return e && info(e);
 }
 
-/** The ornament as a standalone SVG document, or null for an unknown id. */
+/**
+ * A drawn ornament as a standalone SVG document; null for an unknown id and for traced ones
+ * (`file: true`, served from their SVG file).
+ */
 export function ornamentSvg(id: string, colors: OrnamentColors = ornamentColors(DEFAULT_THEME)): string | null {
   const e = BY_ID.get(id);
-  if (!e) return null;
+  if (!e?.definition) return null;
   const k = kit(colors);
   const body = e.definition.draw(k);
   const content = e.mirrored ? `<g transform="translate(${e.width} 0) scale(-1 1)">${body}</g>` : body;

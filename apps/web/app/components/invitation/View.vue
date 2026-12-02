@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type DesignDocument, googleFontHref, usedFontFamilies } from '@wedding/design-schema';
+import { type DesignDocument, googleFontHref, openingOf, usedFontFamilies } from '@wedding/design-schema';
 import { type AssetUrlMap, buildPlaceholderData, type PublicGuestDto, type PublicWeddingInfo } from '@wedding/types';
 
 /**
@@ -42,13 +42,33 @@ useHead(() => ({
   script: props.design ? [{ key: 'inv-guard', innerHTML: GUARD, tagPosition: 'head' as const }] : [],
 }));
 
+/**
+ * Opening screen ("Buka Undangan"), unless the design turned it off. While it shows, the invitation
+ * waits (entrance animations paused) a little zoomed in; opening zooms it back to normal.
+ */
+const opening = computed(() => (props.design ? openingOf(props.design) : null));
+const stage = ref<'gate' | 'opening' | 'open'>(opening.value?.enabled ? 'gate' : 'open');
+const page = ref<HTMLElement | null>(null);
+function onOpen() {
+  stage.value = 'opening';
+}
+function onZoomed(event: TransitionEvent) {
+  // Let ScrollTrigger measure the page again now that it is no longer scaled.
+  if (event.target === page.value && event.propertyName === 'transform') window.dispatchEvent(new Event('resize'));
+}
+
 /** Behind the column on wide screens: the theme's secondary colour, or the app's brand tone. */
 const backdrop = computed(() => props.design?.theme.colors.secondary ?? '#f3ece0');
 </script>
 
 <template>
   <main class="min-h-screen" :style="{ backgroundColor: backdrop }">
-    <div class="mx-auto w-full max-w-[480px] shadow-xl">
+    <div
+      ref="page"
+      class="inv-page mx-auto w-full max-w-[480px] shadow-xl"
+      :class="{ 'inv-page--waiting': stage === 'gate' }"
+      @transitionend="onZoomed"
+    >
       <InvitationRenderer
         v-if="design"
         :document="design"
@@ -56,8 +76,42 @@ const backdrop = computed(() => props.design?.theme.colors.secondary ?? '#f3ece0
         :assets="assets ?? {}"
         :wedding="wedding"
         :guest-link="guestLink ?? undefined"
+        :paused="stage === 'gate'"
       />
       <InvitationSimplePage v-else :wedding="wedding" />
     </div>
+    <InvitationOpening
+      v-if="design && opening && stage !== 'open'"
+      :document="design"
+      :data="data"
+      :assets="assets ?? {}"
+      :button-text="opening.buttonText"
+      @open="onOpen"
+      @done="stage = 'open'"
+    />
+    <InvitationCheckinPass
+      v-if="guestLink && stage === 'open'"
+      :guest="guestLink.guest"
+      :theme="design?.theme ?? null"
+      :couple="`${wedding.couple.groom.nickname} & ${wedding.couple.bride.nickname}`"
+    />
   </main>
 </template>
+
+<style>
+.inv-page {
+  transform-origin: 50% 50vh;
+  transition:
+    transform 1.8s cubic-bezier(0.22, 1, 0.36, 1) 0.35s,
+    opacity 1.2s ease-out 0.35s;
+}
+.inv-page--waiting {
+  transform: scale(1.12);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .inv-page {
+    transition: none;
+  }
+}
+</style>

@@ -4,11 +4,11 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { GUEST_LIMITS, guestInputSchema, rsvpInputSchema } from '@wedding/types';
+import { CHECKIN_CODE, GUEST_LIMITS, guestInputSchema, rsvpInputSchema } from '@wedding/types';
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import type { GuestRecord, RsvpRecord } from '../src/database/schema';
-import { generateGuestToken, GUEST_TOKEN } from '../src/guests/guest-token';
+import { generateCheckinCode, generateGuestToken, GUEST_TOKEN } from '../src/guests/guest-token';
 import type { NewGuest } from '../src/guests/guests.repository';
 import { GuestsService } from '../src/guests/guests.service';
 
@@ -20,7 +20,7 @@ class FakeGuestsRepository {
   guests: GuestRecord[] = [];
   rsvps = new Map<string, RsvpRecord>();
   private with(g: GuestRecord) {
-    return { ...g, rsvp: this.rsvps.get(g.id) ?? null };
+    return { ...g, rsvp: this.rsvps.get(g.id) ?? null, checkin: null };
   }
   async listByWedding(weddingId: string) {
     return this.guests.filter((g) => g.weddingId === weddingId).map((g) => this.with(g));
@@ -102,6 +102,9 @@ describe('guest tokens', () => {
     const tokens = new Set(Array.from({ length: 1000 }, generateGuestToken));
     expect(tokens.size).toBe(1000);
     for (const t of tokens) expect(t).toMatch(GUEST_TOKEN);
+    const codes = new Set(Array.from({ length: 1000 }, generateCheckinCode));
+    expect(codes.size).toBe(1000);
+    for (const c of codes) expect(c).toMatch(/^[0-9ABCDEFGHJKMNPQRSTVWXYZ]{12}$/);
   });
 });
 
@@ -112,6 +115,9 @@ describe('GuestsService (couple)', () => {
     expect(created.map((g) => g.name)).toEqual(['Budi', 'Citra']);
     expect(created[0]!.token).toMatch(GUEST_TOKEN);
     expect(created[0]!.token).not.toBe(created[1]!.token);
+    expect(created[0]!.checkinCode).toMatch(CHECKIN_CODE);
+    expect(created[0]!.checkinCode).not.toBe(created[1]!.checkinCode);
+    expect(created[0]!.checkedInAt).toBeNull();
     const list = await service.list(WEDDING, OWNER);
     expect(list.stats).toMatchObject({ guests: 2, invitedPax: 5, opened: 0, pending: 2 });
   });
@@ -120,7 +126,7 @@ describe('GuestsService (couple)', () => {
     const { service, repo } = setup();
     repo.guests = Array.from({ length: GUEST_LIMITS.maxGuests - 1 }, (_, i) => ({
       id: randomUUID(), weddingId: WEDDING, name: `T${i}`, phone: null, groupName: null, maxPax: 1,
-      token: `tok${String(i).padStart(7, '0')}`, openedAt: null, openCount: 0, createdAt: new Date(), updatedAt: new Date(),
+      token: `tok${String(i).padStart(7, '0')}`, checkinCode: `CODE${String(i).padStart(8, '0')}`, openedAt: null, openCount: 0, createdAt: new Date(), updatedAt: new Date(),
     }));
     await expect(service.create(WEDDING, OWNER, [guest(), guest()])).rejects.toBeInstanceOf(UnprocessableEntityException);
     await expect(service.create(WEDDING, OWNER, [guest()])).resolves.toHaveLength(1);
@@ -146,7 +152,7 @@ describe('GuestsService (personal link)', () => {
   it('shows the guest behind a valid link only on that wedding', async () => {
     const { service } = setup();
     const [g] = await service.create(WEDDING, OWNER, [guest({ groupName: 'Keluarga' })]);
-    expect(await service.getPublic('rizky-aisyah', g!.token)).toEqual({ name: 'Budi', groupName: 'Keluarga', maxPax: 2, rsvp: null });
+    expect(await service.getPublic('rizky-aisyah', g!.token)).toEqual({ name: 'Budi', groupName: 'Keluarga', maxPax: 2, rsvp: null, checkinCode: g!.checkinCode });
     await expect(service.getPublic('lain', g!.token)).rejects.toBeInstanceOf(NotFoundException);
     await expect(service.getPublic('rizky-aisyah', 'AAAAAAAAAA')).rejects.toBeInstanceOf(NotFoundException);
     await expect(service.getPublic('rizky-aisyah', "x' or 1=1")).rejects.toBeInstanceOf(NotFoundException);

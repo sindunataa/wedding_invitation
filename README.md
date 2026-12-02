@@ -148,14 +148,55 @@ Buka dari tab **Desain** → **Buka editor** (`/editor/{id}`).
 - Sesi login hanya dimuat oleh halaman yang membutuhkannya; halaman undangan tidak memanggil
   `/auth/me`.
 
+## Kehadiran (check-in QR)
+
+- Setiap tamu punya `checkin_code` (12 karakter, terpisah dari token link pribadi). Undangan pribadi
+  menampilkan tombol **QR Hadir**; QR berisi `<situs>/hadir/<kode>` (dibuka kamera HP biasa = halaman
+  kartu hadir, bukan RSVP).
+- Mempelai membuat **link penerima tamu** di tab **Kehadiran**: `/penerima/<token>` + PIN 6 angka
+  (token disimpan sebagai SHA-256, PIN argon2; ditampilkan sekali). Berlaku sampai akhir hari setelah
+  acara terakhir (zona waktu undangan) atau tanggal pilihan; bisa dicabut (sesi HP ikut keluar).
+- Penerima tamu (tanpa akun, cookie `wi_usher`) memindai QR (BarcodeDetector bawaan atau jsQR),
+  mencari nama, mencatat **tamu baru** (masuk daftar tamu dan langsung hadir), mengoreksi jumlah
+  orang, atau membatalkan check-in. Scan ulang tidak menghitung dua kali.
+- Tabel: `guest_checkins` (satu baris per tamu, `checked_in_at` dari waktu scan perangkat bila
+  masuk akal), `usher_accesses`, `usher_sessions` (migrasi `0008_guest_checkins`).
+- **Realtime** (socket.io, namespace `/live` di origin API): setiap check-in, koreksi jumlah, dan
+  pembatalan langsung muncul di tab Kehadiran dan di semua HP penerima tamu (badge **Live**). Koneksi
+  diautentikasi dengan cookie yang sama: mempelai (login + pemilik undangan) atau sesi `wi_usher`.
+  Klien tidak mengirim apa pun lewat socket; perubahan tetap lewat HTTP, socket hanya menyiarkan
+  (`CheckinEvents` → `LiveGateway` → room `wedding:<id>`). Setiap (re)connect mengambil snapshot
+  lewat HTTP; saat terputus, dashboard dan HP memuat ulang tiap 30 detik. Mencabut link penerima tamu
+  langsung memutus HP-nya. Satu instance API: bus in-memory; bila API diperbanyak, pasang Redis
+  adapter socket.io.
+- **Souvenir & amplop** (opsional, tab Kehadiran → Meja tamu): penerima tamu mencatat jumlah souvenir
+  (bisa otomatis 1 saat check-in), jumlah amplop, dan catatan kado per tamu; ringkasan menampilkan
+  souvenir keluar/sisa (bila stok diisi), total amplop, dan kado. Daftar hadir bisa diunduh sebagai
+  CSV. Tabel `checkin_settings` + kolom `souvenir_qty`, `angpao_qty`, `gift_note` (migrasi
+  `0009_checkin_desk`).
+- **Layar Sapa** (`/layar/<token>`): link rahasia tanpa PIN untuk TV/laptop di venue; setiap tamu
+  yang check-in disapa dengan nama (warna dan huruf undangan, antrean beberapa detik per tamu),
+  saat kosong menampilkan nama mempelai, tanggal, dan jumlah tamu hadir. Socket layar hanya menerima
+  nama, grup, dan jumlah orang (room terpisah `screen:<id>`). Membuat link baru atau menghapusnya
+  langsung menghentikan layar lama. Wake Lock menjaga layar tetap menyala.
+- **Antrean offline** di HP penerima tamu: daftar tamu (termasuk kode QR) disimpan di HP, sehingga
+  scan QR, cari nama, dan tamu baru tetap jalan tanpa sinyal; check-in disimpan di localStorage dan
+  dikirim otomatis saat online (urut, berhenti bila masih offline). Setiap request membawa
+  `clientRef` (kolom unik `client_ref`), jadi pengiriman ulang tidak pernah dihitung dua kali.
+- Kamera butuh HTTPS di HP (localhost dikecualikan).
+
 ## Template (Phase 5)
 
 | Template | Kategori | Variasi | Ciri |
 | --- | --- | --- | --- |
-| Taman Sari | Taman & floral | Lilac, Hijau Daun, Gading, Wengi | Taman Jawa: bunga menjuntai, pisang, janur, joglo, gunungan, kupu-kupu, melati; 12 section lengkap dengan widget |
+| Sakinah | Islami | Pasir, Zaitun, Malam, Mawar | Masjid berkubah, lengkung mihrab di sampul dan foto, lentera, bintang delapan, pola bintang samar; Bismillah, QS. Ar-Rum 21, dan doa pengantin berbahasa Arab (Amiri) beserta artinya |
+| Kencana | Klasik & damask | Hitam Emas, Biru Emas, Zamrud Emas, Gading Emas | Bingkai antik berkilau emas di sampul dan penutup, bingkai mawar untuk foto, sudut akantus, pembatas lili; Playfair + Allura |
+| Inai | Etnik & henna | Inai, Terakota, Marun Emas, Zamrud | Sudut henna membingkai halaman dan foto, teratai di kaki halaman, buket henna di kartu acara |
+| Taman Sari | Taman & floral | Lilac, Hijau Daun, Gading, Wengi | Taman Jawa: bunga menjuntai, pisang, janur, joglo, gunungan, kupu-kupu, melati, kalung sulur; 12 section lengkap dengan widget |
+| Laras | Klasik & damask | Tosca, Marun, Biru Malam, Gading | Mahkota damask, renda di kaki halaman, pola damask samar, sulur dan pembatas barok, Cinzel + Parisienne |
 | Sekar Jagad | Jawa | Sogan, Wulung, Ijo Pupus | Bingkai ganda, motif wajik, aksara Jawa, krama |
 | Beton | Brutalism | Monokrom, Kuning Peringatan, Merah Bata | Blok mentah, bayangan keras, huruf raksasa |
-| Sunyi | Minimalis | Putih Gading, Sage, Abu Hangat | Ruang lapang, garis rambut, serif tipis |
+| Sunyi | Minimalis | Putih Gading, Sage, Abu Hangat | Ruang lapang, garis rambut, sketsa line-art, serif tipis |
 | Huruf | Tipografi modern | Malam Neon, Terakota, Lavender | Nama raksasa, ampersand parallax, huruf bertahap |
 
 - Template ditulis sebagai kode di `packages/templates` dan hanya memakai token tema, jadi variasi
@@ -178,6 +219,30 @@ Buka dari tab **Desain** → **Buka editor** (`/editor/{id}`).
   naikkan `ORNAMENT_VERSION` bila gambar diubah). Ornamen samping punya versi `-kiri`/`-kanan`.
   Di editor ada tab **Ornamen** untuk menambah atau mengganti ornamen; tempat foto ("foto") diganti
   dengan memilih foto di tab Media.
+- **Ornamen hasil trace** (`file: true`): artwork vektor (EPS) yang dijadikan SVG dengan slot warna
+  (`{{flower}}`, `{{leaf}}`, …) di `apps/web/server/assets/ornaments/`, diisi warna tema oleh route
+  ornamen. Set damask (mahkota, tunggal, renda, pola latar, garis miring) di-trace dari `822.eps`
+  karya Galarodio (kredit tercatat di registry dan di komentar SVG). Set berikutnya (barok,
+  inai, bingkai/pembatas/sudut emas, sketsa line-art, sulur) di-trace dari file Freepik dan
+  Vecteezy di `assets/assets/` (tidak di-commit; kredit per ornamen di registry dan komentar SVG).
+  Cara trace: Ghostscript merekam setiap `fill`/`stroke` lewat `pathforall` dan gradasi `shfill`
+  (fungsi sampel/stitching dievaluasi), path majemuk dipecah per sub-path, lalu dikelompokkan
+  berdasarkan kedekatan garis (grid) menjadi ornamen terpisah. Slot warna boleh bergeser terang:
+  `{{flower+18}}` / `{{flower-12}}` (poin lightness HSL) sehingga bayangan dan kilau logam tetap
+  ada di setiap tema; ornamen emas memakai gradasi lima titik dari satu slot.
+- **Tambah ke Kalender** (widget hitung mundur, aktif secara default): tombol di bawah jam yang
+  membuka Google Calendar berisi nama acara, jam (zona waktu undangan), tempat, dan link undangan;
+  teks tombol bisa diubah atau tombol dimatikan di editor.
+- **Konfirmasi via WhatsApp** (widget RSVP, opsional): bila nomor WhatsApp mempelai diisi, tamu dari
+  link umum mengisi nama, kehadiran, jumlah orang, dan pesan, lalu terbuka WhatsApp dengan pesan
+  yang sudah terisi. Tamu dengan link pribadi tetap tersimpan di sistem dan bisa juga mengirim
+  pesannya lewat WhatsApp. Nomor `08…`/`+62…` dinormalkan ke `62…` (`whatsappNumber`).
+- **Layar pembuka** (semua template): tamu pertama kali melihat sampul layar penuh dengan tombol
+  **Buka Undangan**; ornamen melayang dan kupu-kupu mengepak. Saat dibuka, ornamen terbang ke luar
+  (yang besar lebih jauh, seperti parallax), sampul zoom, lalu undangan masuk dengan zoom dari
+  112% dan animasi masuknya baru dimulai (klik tombol juga membuka blokir autoplay musik). Diatur di
+  editor pada section sampul (aktif/nonaktif, teks tombol); disimpan di `opening` dokumen desain,
+  desain lama otomatis aktif. Pengunjung dengan *reduced motion* langsung masuk tanpa animasi.
 - Template yang sudah punya widget sendiri (galeri, musik, …) menerima isi widget lama saat ganti
   template, jadi tidak ada widget ganda.
 - Animasi di undangan memakai GSAP + ScrollTrigger: jenis baru `blur-in`, `wipe-up`, `letters`

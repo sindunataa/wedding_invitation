@@ -26,8 +26,9 @@ export const SLUG_MAX = 60;
 /** Words that are (or will be) app routes, so they can never be an invitation address. */
 export const RESERVED_SLUGS: readonly string[] = [
   'about', 'admin', 'api', 'app', 'assets', 'auth', 'billing', 'blog', 'contact', 'dashboard',
-  'design', 'docs', 'editor', 'favicon', 'forgot-password', 'help', 'invitation', 'invitations',
-  'login', 'logout', 'mail', 'new', 'preview', 'pricing', 'privacy', 'profile', 'public', 'register',
+  'design', 'docs', 'editor', 'favicon', 'forgot-password', 'hadir', 'help', 'invitation', 'invitations',
+  'layar', 'login', 'logout', 'mail', 'new', 'ornaments', 'penerima', 'preview', 'pricing', 'privacy', 'profile',
+  'public', 'register',
   'reset-password', 'robots', 'settings', 'sitemap', 'static', 'status', 'support', 'template',
   'templates', 'terms', 'undangan', 'user', 'users', 'wedding', 'weddings', 'www',
 ];
@@ -312,6 +313,53 @@ export function formatEventTime(
 /** Absolute start instant of an event (for countdowns): "2026-12-12", "08:00", Jakarta -> Date. */
 export function eventStartInstant(date: string, startTime: string, timezone: WeddingTimezone): Date {
   return new Date(`${date}T${startTime.slice(0, 5)}:00${WEDDING_TIMEZONES[timezone].offset}`);
+}
+
+// ---------------------------------------------------------------------------
+// Links guests can act on: add to calendar, confirm over WhatsApp
+// ---------------------------------------------------------------------------
+
+/** Date -> "20271010T010000Z" (the form Google Calendar wants). */
+const calendarStamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+
+/**
+ * "Add to Google Calendar" link for one event. Without an end time the event lasts two hours.
+ * `details` usually carries the invitation link.
+ */
+export function googleCalendarUrl(
+  event: Pick<EventInput, 'name' | 'date' | 'startTime' | 'endTime' | 'venueName' | 'address'>,
+  timezone: WeddingTimezone,
+  title: string,
+  details = '',
+): string {
+  const start = eventStartInstant(event.date, event.startTime, timezone);
+  const end = event.endTime ? eventStartInstant(event.date, event.endTime, timezone) : new Date(start.getTime() + 2 * 3600_000);
+  const params: Array<[string, string]> = [
+    ['action', 'TEMPLATE'],
+    ['text', title],
+    ['dates', `${calendarStamp(start)}/${calendarStamp(end)}`],
+    ['details', details],
+    ['location', [event.venueName, event.address].filter(Boolean).join(', ')],
+    ['ctz', timezone],
+  ];
+  return `https://calendar.google.com/calendar/render?${params.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`;
+}
+
+/**
+ * A phone number as WhatsApp wants it (country code, digits only): "0812-3456 789" and
+ * "+62 812 3456 789" -> "628123456789". Null when it cannot be a phone number.
+ */
+export function whatsappNumber(raw: string | null | undefined): string | null {
+  let digits = (raw ?? '').replace(/\D/g, '');
+  if (digits.startsWith('0')) digits = `62${digits.slice(1)}`;
+  else if (digits.startsWith('8')) digits = `62${digits}`;
+  return /^[1-9]\d{7,14}$/.test(digits) ? digits : null;
+}
+
+/** wa.me link with a prefilled message, or null when the number is not usable. */
+export function whatsappUrl(raw: string | null | undefined, message: string): string | null {
+  const number = whatsappNumber(raw);
+  return number ? `https://wa.me/${number}?text=${encodeURIComponent(message)}` : null;
 }
 
 // ---------------------------------------------------------------------------

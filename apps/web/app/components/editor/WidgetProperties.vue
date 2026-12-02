@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ColorValue, FontValue, Theme, WidgetElement } from '@wedding/design-schema';
-import type { AssetDto } from '@wedding/types';
+import { type AssetDto, whatsappNumber } from '@wedding/types';
 
 /** Settings of one widget. Every change goes through `update` (with a key for undo grouping). */
 const props = defineProps<{ el: WidgetElement; theme: Theme; assets: AssetDto[] }>();
@@ -41,6 +41,16 @@ const label = 'block text-xs font-medium text-brand-700';
       label="Teks saat acara tiba"
       @update:model-value="(v) => set('finished', (e) => { if (e.widget.kind === 'countdown') e.widget.finishedText = v.slice(0, 120) })"
     />
+    <template v-if="w.kind === 'countdown'">
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" :checked="w.calendarButton !== false" @change="set('calendar', (e) => { if (e.widget.kind === 'countdown') e.widget.calendarButton = ($event.target as HTMLInputElement).checked })" /> Tombol "Tambah ke Kalender"</label>
+      <UiTextField
+        v-if="w.calendarButton !== false"
+        :model-value="w.calendarText ?? 'Tambah ke Kalender'"
+        label="Teks tombol kalender"
+        @update:model-value="(v) => set('calendarText', (e) => { if (e.widget.kind === 'countdown') e.widget.calendarText = v.slice(0, 40) })"
+      />
+      <p v-if="w.calendarButton !== false" class="text-xs text-brand-500">Membuka Google Calendar berisi nama acara, jam, tempat, dan link undangan.</p>
+    </template>
     <UiTextField
       v-if="w.kind === 'map'"
       :model-value="w.buttonText"
@@ -152,9 +162,17 @@ const label = 'block text-xs font-medium text-brand-700';
     <template v-if="w.kind === 'rsvp'">
       <label class="flex items-center gap-2 text-sm"><input type="checkbox" :checked="w.allowMaybe" @change="set('allowMaybe', (e) => { if (e.widget.kind === 'rsvp') e.widget.allowMaybe = ($event.target as HTMLInputElement).checked })" /> Tampilkan pilihan "Masih ragu"</label>
       <label class="flex items-center gap-2 text-sm"><input type="checkbox" :checked="w.askPax" @change="set('askPax', (e) => { if (e.widget.kind === 'rsvp') e.widget.askPax = ($event.target as HTMLInputElement).checked })" /> Tanyakan jumlah orang yang hadir</label>
+      <UiTextField
+        :model-value="w.whatsapp ?? ''"
+        label="Nomor WhatsApp untuk konfirmasi (opsional)"
+        placeholder="0812xxxxxxxx"
+        @update:model-value="(v) => set('whatsapp', (e) => { if (e.widget.kind === 'rsvp') e.widget.whatsapp = v.replace(/[^0-9+()\s-]/g, '').slice(0, 24) })"
+      />
+      <p v-if="w.whatsapp && !whatsappNumber(w.whatsapp)" class="text-xs text-red-600">Nomor belum lengkap.</p>
       <p class="text-xs text-brand-500">
-        RSVP hanya bisa diisi lewat link pribadi tamu (tab Tamu → salin link / kirim WhatsApp). Jumlah orang dibatasi
-        sesuai jatah tiap tamu.
+        Lewat link pribadi tamu (tab Tamu → salin link / kirim WhatsApp), RSVP tersimpan di sini dan jumlah orang dibatasi
+        sesuai jatah tiap tamu. Bila nomor WhatsApp diisi, tamu dari link umum bisa konfirmasi dengan pesan WhatsApp
+        yang sudah terisi, dan tamu dengan link pribadi bisa mengirimnya juga setelah menyimpan.
       </p>
     </template>
 

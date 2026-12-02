@@ -15,6 +15,8 @@ export const guests = pgTable(
     /** Seats the invitation covers (incl. the guest). */
     maxPax: integer().notNull().default(2),
     token: text().notNull(),
+    /** Shown as a QR on the personal invitation; ushers scan it at the venue. Separate from `token`. */
+    checkinCode: text().notNull(),
     /** First time the personal link was opened in a browser (not by link previews). */
     openedAt: timestamp({ withTimezone: true }),
     openCount: integer().notNull().default(0),
@@ -24,7 +26,11 @@ export const guests = pgTable(
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (t) => [uniqueIndex('guests_token_unique').on(t.token), index('guests_wedding_id_idx').on(t.weddingId)],
+  (t) => [
+    uniqueIndex('guests_token_unique').on(t.token),
+    uniqueIndex('guests_checkin_code_unique').on(t.checkinCode),
+    index('guests_wedding_id_idx').on(t.weddingId),
+  ],
 );
 
 export const rsvpStatus = pgEnum('rsvp_status', ['attending', 'not_attending', 'maybe']);

@@ -75,6 +75,8 @@ export function applyTemplateTo(
   }
 
   const next = buildTemplateDocument(template, variant.id);
+  // The couple's opening screen choice is a setting, not template content.
+  if (current?.opening) next.opening = clone(current.opening);
   if (!keepContent || !current) {
     return { document: next, kept: { sections: 0, widgets: 0 }, themeOnly: false };
   }

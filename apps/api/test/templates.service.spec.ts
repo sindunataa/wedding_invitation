@@ -22,13 +22,13 @@ describe('TemplatesService', () => {
   it('lists every template with categories and a one-section preview', async () => {
     const res = await setup().list('u1', {});
     expect(res.templates.map((t) => t.id)).toEqual(TEMPLATES.map((t) => t.id));
-    expect(res.categories.map((c) => c.id)).toEqual(['jawa', 'brutalism', 'minimalis', 'tipografi', 'taman']);
+    expect(res.categories.map((c) => c.id)).toEqual(['jawa', 'brutalism', 'minimalis', 'tipografi', 'taman', 'klasik', 'etnik', 'islami']);
     for (const t of res.templates) {
       expect(t.preview.sections).toHaveLength(1);
       expect(t.variants.length).toBeGreaterThanOrEqual(3);
       expect(t.favorite).toBe(false);
     }
-    expect(res.templates[0]!.categoryLabel).toBe('Taman & floral');
+    expect(res.templates[0]!.categoryLabel).toBe('Islami');
   });
 
   it('filters by category, query and favourites (per user)', async () => {

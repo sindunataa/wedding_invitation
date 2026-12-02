@@ -57,6 +57,20 @@
       "when": 1796095099842,
       "tag": "0007_guests_rsvps",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796219676783,
+      "tag": "0008_guest_checkins",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796226156963,
+      "tag": "0009_checkin_desk",
+      "breakpoints": true
     }
   ]
 }

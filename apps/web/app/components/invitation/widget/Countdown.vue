@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Widget } from '@wedding/design-schema';
-import { eventStartInstant, type PublicWeddingInfo } from '@wedding/types';
+import { eventStartInstant, googleCalendarUrl, type PublicWeddingInfo } from '@wedding/types';
 
 const props = defineProps<{
   widget: Extract<Widget, { kind: 'countdown' }>;
@@ -29,6 +29,16 @@ const parts = computed(() => {
   return { done: left === 0, values: [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60] };
 });
 const LABELS = ['Hari', 'Jam', 'Menit', 'Detik'];
+
+const requestUrl = useRequestURL();
+/** "Add to Google Calendar" for the event, with the invitation link in the description. */
+const calendarUrl = computed(() => {
+  const w = props.wedding;
+  // Designs saved before the button existed have no flag: show it (the schema default).
+  if (props.widget.calendarButton === false || !event.value || !w) return null;
+  const couple = `${w.couple.groom.nickname} & ${w.couple.bride.nickname}`;
+  return googleCalendarUrl(event.value, w.timezone, `${event.value.name} ${couple}`, `Undangan: ${requestUrl.origin}/${w.slug}`);
+});
 const pad = (n: number) => String(n).padStart(2, '0');
 </script>
 
@@ -42,6 +52,16 @@ const pad = (n: number) => String(n).padStart(2, '0');
         <span class="w-countdown__label">{{ label }}</span>
       </div>
     </div>
+    <a
+      v-if="calendarUrl && !parts?.done"
+      class="w-button w-countdown__calendar"
+      :href="interactive ? calendarUrl : undefined"
+      target="_blank"
+      rel="noopener"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16v13H4zM4 10h16M8 4v4M16 4v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
+      {{ widget.calendarText || 'Tambah ke Kalender' }}
+    </a>
   </div>
 </template>
 
@@ -50,8 +70,10 @@ const pad = (n: number) => String(n).padStart(2, '0');
   position: absolute;
   inset: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 0.6em;
   text-align: center;
 }
 .w-countdown__grid {
@@ -59,7 +81,19 @@ const pad = (n: number) => String(n).padStart(2, '0');
   grid-template-columns: repeat(4, 1fr);
   gap: 0.5em;
   width: 100%;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
+}
+.w-countdown__calendar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  flex: none;
+  text-decoration: none;
+}
+.w-countdown__calendar svg {
+  width: 1.1em;
+  height: 1.1em;
 }
 .w-countdown__cell {
   display: flex;

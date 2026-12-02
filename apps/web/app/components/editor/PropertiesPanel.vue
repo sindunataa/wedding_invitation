@@ -5,6 +5,7 @@ import {
   type DesignElement,
   type DesignSection,
   type FontValue,
+  type Opening,
   SECTION_KINDS,
   type SectionKind,
   type Theme,
@@ -17,6 +18,8 @@ const props = defineProps<{
   section: DesignSection;
   /** Uploaded files (names and thumbnails for widgets). */
   assets: AssetDto[];
+  /** Opening screen settings (edited on the cover section). */
+  opening?: Opening;
 }>();
 const emit = defineEmits<{
   /** `key` groups quick successive edits into one undo step. */
@@ -24,7 +27,12 @@ const emit = defineEmits<{
   updateSection: [mutate: (section: DesignSection) => void, key: string];
   remove: [];
   duplicate: [];
+  updateOpening: [opening: Opening, key: string];
 }>();
+
+function setOpening(key: string, patch: Partial<Opening>) {
+  if (props.opening) emit('updateOpening', { ...props.opening, ...patch }, `opening:${key}`);
+}
 
 const el = computed(() => props.element);
 
@@ -495,6 +503,27 @@ function applyImageUrl() {
       />
       Sembunyikan section ini di undangan
     </label>
+    <div v-if="section.kind === 'cover' && opening" class="space-y-2 rounded-lg border border-brand-100 p-3">
+      <h3 class="text-sm font-semibold text-brand-900">Layar pembuka</h3>
+      <label class="flex items-center gap-2 text-sm text-brand-900">
+        <input
+          type="checkbox"
+          :checked="opening.enabled"
+          @change="setOpening('enabled', { enabled: ($event.target as HTMLInputElement).checked })"
+        />
+        Tampilkan tombol buka undangan
+      </label>
+      <UiTextField
+        v-if="opening.enabled"
+        :model-value="opening.buttonText"
+        label="Teks tombol"
+        @update:model-value="(v) => setOpening('buttonText', { buttonText: v.slice(0, 40) })"
+      />
+      <p class="text-xs text-brand-500">
+        Tamu melihat sampul ini dulu dengan ornamen bergerak; setelah tombol diklik, ornamen terbang dan undangan
+        terbuka dengan efek zoom (musik ikut mulai).
+      </p>
+    </div>
     <p class="text-xs text-brand-500">Klik elemen di kanvas atau di daftar layer untuk mengubahnya.</p>
   </div>
 </template>

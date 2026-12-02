@@ -25,6 +25,7 @@ export const FONT_LIBRARY = {
   Allura: null,
   'Dancing Script': 'wght@400;600;700',
   'Noto Sans Javanese': 'wght@400;700',
+  Amiri: 'ital,wght@0,400;0,700;1,400',
 } as const satisfies Record<string, string | null>;
 
 export type LibraryFont = keyof typeof FONT_LIBRARY;

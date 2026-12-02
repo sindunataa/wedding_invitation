@@ -120,6 +120,9 @@ export const widgetSchema = z.discriminatedUnion('kind', [
     kind: z.literal('countdown'),
     event: eventKeySchema,
     finishedText: shortText(120, 'Hari bahagia telah tiba'),
+    /** A button under the clock that adds the event to the guest's calendar. */
+    calendarButton: z.boolean().default(true),
+    calendarText: shortText(40, 'Tambah ke Kalender'),
   }),
   z.object({
     kind: z.literal('gallery'),
@@ -176,6 +179,16 @@ export const widgetSchema = z.discriminatedUnion('kind', [
     allowMaybe: z.boolean().default(true),
     /** Ask how many people come (up to the guest's quota). */
     askPax: z.boolean().default(true),
+    /**
+     * The couple's WhatsApp number. When set, guests without a personal link can still confirm by
+     * sending a prefilled WhatsApp message, and guests with one can also send it after saving.
+     */
+    whatsapp: z
+      .string()
+      .trim()
+      .max(24)
+      .regex(/^[0-9+()\s-]*$/, 'Nomor WhatsApp hanya boleh berisi angka')
+      .default(''),
   }),
 ]);
 

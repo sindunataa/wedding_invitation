@@ -21,5 +21,6 @@ import { SessionsRepository } from './sessions.repository';
     SessionCookieService,
     { provide: APP_GUARD, useClass: SessionGuard },
   ],
+  exports: [PasswordService, AuthService],
 })
 export class AuthModule {}

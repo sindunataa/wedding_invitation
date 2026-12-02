@@ -5,6 +5,16 @@ import { themeSchema } from './theme';
 export const DESIGN_SCHEMA_VERSION = 1 as const;
 export const DEFAULT_CANVAS_WIDTH = 1080;
 
+export const DEFAULT_OPENING_BUTTON = 'Buka Undangan';
+
+/** The opening screen guests see first: the cover with a button that opens the invitation. */
+export const openingSchema = z.object({
+  enabled: z.boolean().default(true),
+  /** Blank = the default text (so the editor can keep an empty field while typing). */
+  buttonText: z.string().max(40).default(DEFAULT_OPENING_BUTTON),
+});
+export type Opening = z.infer<typeof openingSchema>;
+
 export const designDocumentSchema = z
   .object({
     version: z.literal(DESIGN_SCHEMA_VERSION),
@@ -23,6 +33,8 @@ export const designDocumentSchema = z
         variantId: z.string().min(1).max(64),
       })
       .optional(),
+    /** Opening screen settings; missing = shown, with the default button text (see openingOf). */
+    opening: openingSchema.optional(),
   })
   .superRefine((doc, ctx) => {
     // Ids must be unique across the whole document so the editor can address any node by id.
@@ -81,4 +93,9 @@ export function parseDesign(input: unknown): ParseDesignResult {
       message: issue.message,
     })),
   };
+}
+
+/** The opening screen settings of a design (on by default, also for designs saved before it existed). */
+export function openingOf(doc: Pick<DesignDocument, 'opening'>): Opening {
+  return { enabled: doc.opening?.enabled ?? true, buttonText: doc.opening?.buttonText.trim() || DEFAULT_OPENING_BUTTON };
 }

@@ -69,7 +69,9 @@ const vars = computed(() => {
       v-else-if="el.widget.kind === 'rsvp'"
       :widget="el.widget"
       :slug="wedding?.slug"
+      :wedding="wedding"
       :guest-link="guestLink"
+      :guest-name="guestName"
       :interactive="interactive"
     />
   </div>

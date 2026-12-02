@@ -3,6 +3,7 @@ import {
   createEmptyDesign,
   DEFAULT_THEME,
   designDocumentSchema,
+  openingOf,
   parseDesign,
   SAMPLE_DESIGN,
 } from '../src';
@@ -163,5 +164,21 @@ describe('designDocumentSchema', () => {
     const doc = createEmptyDesign();
     doc.theme.colors.primary = '#000000';
     expect(DEFAULT_THEME.colors.primary).toBe('#8B7355');
+  });
+});
+
+describe('opening screen', () => {
+  it('is on with the default button text when a design has no setting', () => {
+    expect(openingOf(createEmptyDesign())).toEqual({ enabled: true, buttonText: 'Buka Undangan' });
+  });
+
+  it('reads the saved setting and falls back to the default for a blank text', () => {
+    const doc = designDocumentSchema.parse({ ...sample(), opening: { enabled: false, buttonText: '  ' } });
+    expect(openingOf(doc)).toEqual({ enabled: false, buttonText: 'Buka Undangan' });
+    expect(openingOf({ opening: { enabled: true, buttonText: 'Buka' } })).toEqual({ enabled: true, buttonText: 'Buka' });
+  });
+
+  it('rejects overly long button texts', () => {
+    expect(issuePaths({ ...sample(), opening: { enabled: true, buttonText: 'x'.repeat(41) } })).toContain('opening.buttonText');
   });
 });

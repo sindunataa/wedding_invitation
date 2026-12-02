@@ -94,6 +94,14 @@ describe('applyTemplateTo', () => {
     valid(document);
   });
 
+  it('keeps the opening screen setting across templates', () => {
+    const doc = decorated();
+    doc.opening = { enabled: false, buttonText: 'Silakan masuk' };
+    expect(applyTemplateTo(doc, huruf, 'malam').document.opening).toEqual(doc.opening);
+    expect(applyTemplateTo(doc, huruf, 'malam', { keepContent: false }).document.opening).toEqual(doc.opening);
+    expect(applyTemplateTo(doc, jawa, 'wulung').document.opening).toEqual(doc.opening);
+  });
+
   it("fills the template's own widgets instead of stacking a second copy", () => {
     const doc = decorated();
     const gallery = doc.sections.find((s) => s.id === 'galeri')!.elements[0]!;

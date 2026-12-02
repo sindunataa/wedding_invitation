@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { DesignElement, DesignSection, OrnamentInfo, SectionKind } from '@wedding/design-schema';
-import { resolveFont } from '@wedding/design-schema';
+import { DEFAULT_OPENING_BUTTON, type Opening, resolveFont } from '@wedding/design-schema';
 import * as ops from '@wedding/editor';
 import { type AssetDto, buildPlaceholderData, type WeddingResponse } from '@wedding/types';
 
@@ -254,6 +254,16 @@ function updateSelected(mutate: (el: DesignElement) => void, key: string) {
   if (!id) return;
   editor.update((d) => ops.updateElement(d, id, mutate), { coalesce: key });
 }
+/** Raw settings for the form (a blank button text stays blank while typing). */
+const openingSettings = computed<Opening>(() => ({
+  enabled: doc.value?.opening?.enabled ?? true,
+  buttonText: doc.value?.opening?.buttonText ?? DEFAULT_OPENING_BUTTON,
+}));
+
+function updateOpening(opening: Opening, key: string) {
+  editor.update((d) => (d.opening = { enabled: opening.enabled, buttonText: opening.buttonText }), { coalesce: key });
+}
+
 function updateSection(mutate: (s: DesignSection) => void, key: string) {
   const id = sectionId.value;
   if (!id) return;
@@ -566,6 +576,8 @@ const zoomOptions = [
         :element="selected"
         :section="section"
         :assets="media.assets.value"
+        :opening="openingSettings"
+        @update-opening="updateOpening"
         @update-element="updateSelected"
         @update-section="updateSection"
         @remove="removeSelected"

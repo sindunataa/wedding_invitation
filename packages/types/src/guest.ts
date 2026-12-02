@@ -79,6 +79,9 @@ export interface GuestDto {
   openedAt: string | null;
   openCount: number;
   rsvp: RsvpDto | null;
+  /** When the guest arrived (checked in by an usher or the couple). */
+  checkedInAt: string | null;
+  checkinCode: string;
   createdAt: string;
 }
 
@@ -114,6 +117,8 @@ export interface PublicGuestDto {
   groupName: string | null;
   maxPax: number;
   rsvp: RsvpDto | null;
+  /** Shown as a QR on the invitation; ushers scan it on the wedding day. */
+  checkinCode: string;
 }
 
 export interface PublicGuestResponse {

@@ -20,7 +20,7 @@ import { isUniqueViolation } from '../database/errors';
 import type { RsvpRecord } from '../database/schema';
 import { DesignsService } from '../designs/designs.service';
 import { WeddingsService } from '../weddings/weddings.service';
-import { GUEST_TOKEN, generateGuestToken } from './guest-token';
+import { GUEST_TOKEN, generateCheckinCode, generateGuestToken } from './guest-token';
 import { GuestsRepository, type GuestWithRsvp } from './guests.repository';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -50,16 +50,16 @@ export class GuestsService {
         `Maksimal ${GUEST_LIMITS.maxGuests} tamu per undangan (sekarang ${existing}).`,
       );
     }
-    const rows = () => inputs.map((g) => ({ weddingId, ...g, token: generateGuestToken() }));
+    const rows = () => inputs.map((g) => ({ weddingId, ...g, token: generateGuestToken(), checkinCode: generateCheckinCode() }));
     let created;
     try {
       created = await this.repo.createMany(rows());
     } catch (err) {
-      // A token collision is astronomically unlikely; one retry with fresh tokens is plenty.
-      if (!isUniqueViolation(err, 'guests_token_unique')) throw err;
+      // A token or code collision is astronomically unlikely; one retry with fresh ones is plenty.
+      if (!isUniqueViolation(err, 'guests_token_unique') && !isUniqueViolation(err, 'guests_checkin_code_unique')) throw err;
       created = await this.repo.createMany(rows());
     }
-    return created.map((g) => toGuestDto({ ...g, rsvp: null }));
+    return created.map((g) => toGuestDto({ ...g, rsvp: null, checkin: null }));
   }
 
   async update(weddingId: string, ownerId: string, guestId: string, input: GuestInput): Promise<GuestDto> {
@@ -80,7 +80,13 @@ export class GuestsService {
 
   async getPublic(slug: string, token: string): Promise<PublicGuestDto> {
     const guest = await this.guestByLink(slug, token);
-    return { name: guest.name, groupName: guest.groupName, maxPax: guest.maxPax, rsvp: guest.rsvp && toRsvpDto(guest.rsvp) };
+    return {
+      name: guest.name,
+      groupName: guest.groupName,
+      maxPax: guest.maxPax,
+      rsvp: guest.rsvp && toRsvpDto(guest.rsvp),
+      checkinCode: guest.checkinCode,
+    };
   }
 
   /** Sent by the invitation page after it loaded in a browser (link previews never call it). */
@@ -143,6 +149,8 @@ function toGuestDto(g: GuestWithRsvp): GuestDto {
     openedAt: g.openedAt?.toISOString() ?? null,
     openCount: g.openCount,
     rsvp: g.rsvp && toRsvpDto(g.rsvp),
+    checkedInAt: g.checkin?.checkedInAt.toISOString() ?? null,
+    checkinCode: g.checkinCode,
     createdAt: g.createdAt.toISOString(),
   };
 }

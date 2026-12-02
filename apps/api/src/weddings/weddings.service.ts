@@ -154,6 +154,13 @@ export class WeddingsService {
     return { weddingId: aggregate.wedding.id, wedding: toPublicInfo(aggregate) };
   }
 
+  /** The invitation's data by id whatever its status, for ushers (who are not the owner). */
+  async getInfoById(id: string): Promise<PublicWeddingInfo> {
+    const aggregate = await this.repo.findById(id);
+    if (!aggregate) throw new NotFoundException(NOT_FOUND);
+    return toPublicInfo(aggregate);
+  }
+
   /** Cheap ownership check for other modules (designs, later guests, ...). 404 when not owned. */
   async assertOwned(id: string, ownerId: string): Promise<void> {
     if ((await this.repo.findOwnerId(id)) !== ownerId) {

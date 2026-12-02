@@ -20,3 +20,7 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Source artwork (EPS/AI from Freepik, Vecteezy, ...): licensed for use, not for redistribution.
+# The traced SVGs the app serves live in apps/web/server/assets/ornaments and are committed.
+/assets/

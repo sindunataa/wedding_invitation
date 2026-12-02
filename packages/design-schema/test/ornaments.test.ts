@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_THEME,
+  fillOrnamentTemplate,
   findOrnament,
   imageElementSchema,
   ORNAMENT_VERSION,
@@ -10,6 +11,7 @@ import {
   ornamentSvg,
   ornamentUrl,
   parseOrnamentColors,
+  shiftLightness,
   type Theme,
 } from '../src';
 
@@ -32,7 +34,7 @@ describe('ornament registry', () => {
     expect(findOrnament('gunungan')).toBeDefined();
   });
 
-  it.each(ORNAMENTS.map((o) => [o.id]))('draws %s as a well-formed SVG', (id) => {
+  it.each(ORNAMENTS.filter((o) => !o.file).map((o) => [o.id]))('draws %s as a well-formed SVG', (id) => {
     const svg = ornamentSvg(id)!;
     const info = findOrnament(id)!;
     expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(true);
@@ -56,6 +58,38 @@ describe('ornament registry', () => {
 
   it('returns null for unknown ornaments', () => {
     expect(ornamentSvg('nope')).toBeNull();
+  });
+
+  it('lists traced artwork with its size and credit, served from files', () => {
+    expect(findOrnament('damask-mahkota')).toEqual({ id: 'damask-mahkota', name: 'Mahkota damask', width: 600, height: 328, file: true, credit: 'Galarodio' });
+    expect(ornamentSvg('damask-mahkota')).toBeNull();
+    expect(findOrnament('janur-kiri')?.file).toBeUndefined();
+  });
+
+  it('fills the colour slots of traced artwork', () => {
+    const colors = ornamentColors(NIGHT);
+    expect(fillOrnamentTemplate('<g fill="{{flower}}"><path fill="{{dark}}"/></g>{{unknown}}', colors)).toBe(
+      '<g fill="#e8c55a"><path fill="#2d2a48"/></g>{{unknown}}',
+    );
+  });
+
+  it('fills lighter and darker shades of a slot', () => {
+    const colors = { ...ornamentColors(NIGHT), flower: '#808080' };
+    expect(fillOrnamentTemplate('{{flower+10}} {{flower-10}} {{flower+0}} {{flower+90}} {{flower-90}}', colors)).toBe(
+      '#9a9a9a #676767 #808080 #ffffff #000000',
+    );
+    // hue and saturation stay
+    expect(shiftLightness('#d4af37', 0)).toBe('#d4af37');
+    expect(shiftLightness('#d4af37', -20)).toBe('#886f1d');
+  });
+
+  it('has a traced ornament set credited to its source', () => {
+    const traced = ORNAMENTS.filter((o) => o.file);
+    expect(traced.length).toBeGreaterThanOrEqual(48);
+    expect(traced.every((o) => o.credit && o.width > 0 && o.height > 0)).toBe(true);
+    expect(findOrnament('bingkai-antik')?.credit).toBe('Vecteezy');
+    expect(findOrnament('barok-sulur-kiri')).toBeDefined();
+    expect(findOrnament('barok-sulur-kanan')).toBeDefined();
   });
 });
 

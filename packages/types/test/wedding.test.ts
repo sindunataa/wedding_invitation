@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  checkinCodeFromScan,
+  checkinInputSchema,
   coupleSchema,
   createWeddingSchema,
   eventSchema,
@@ -8,10 +10,15 @@ import {
   formatEventDate,
   formatEventTime,
   getPublishIssues,
+  googleCalendarUrl,
   slugify,
   slugSchema,
   toFieldErrors,
   updateWeddingSchema,
+  usherLoginSchema,
+  walkInInputSchema,
+  whatsappNumber,
+  whatsappUrl,
 } from '../src';
 
 function fieldErrors(result: { success: boolean; error?: { issues: any[] } }) {
@@ -256,5 +263,71 @@ describe('buildPlaceholderData', () => {
     });
     expect(Object.keys(data.events)).toEqual(['akad', 'ngunduh_mantu']);
     expect(data.guest.name).toBe('Sindu');
+  });
+});
+
+/** "https://x/y?a=1&b=2" -> { base, params } without relying on the URL global (no DOM lib here). */
+function splitUrl(url: string) {
+  const [base, query = ''] = url.split('?');
+  const params = new Map(query.split('&').map((pair) => {
+    const [k, v = ''] = pair.split('=');
+    return [k!, decodeURIComponent(v)] as const;
+  }));
+  return { base, params };
+}
+
+describe('guest links', () => {
+  const event = { name: 'Akad Nikah', date: '2027-07-10', startTime: '08:00', endTime: '10:00', venueName: 'Masjid Agung', address: 'Jl. Alun-alun 1' };
+
+  it('builds a Google Calendar link in UTC with the venue', () => {
+    const { base, params } = splitUrl(googleCalendarUrl(event, 'Asia/Jakarta', 'Pernikahan Dimas & Ayu', 'https://contoh.id/dimas-ayu'));
+    expect(base).toBe('https://calendar.google.com/calendar/render');
+    expect(params.get('action')).toBe('TEMPLATE');
+    expect(params.get('dates')).toBe('20270710T010000Z/20270710T030000Z');
+    expect(params.get('text')).toBe('Pernikahan Dimas & Ayu');
+    expect(params.get('location')).toBe('Masjid Agung, Jl. Alun-alun 1');
+    expect(params.get('details')).toBe('https://contoh.id/dimas-ayu');
+    expect(params.get('ctz')).toBe('Asia/Jakarta');
+  });
+
+  it('gives events without an end time two hours, in their own zone', () => {
+    const { params } = splitUrl(googleCalendarUrl({ ...event, endTime: null, address: null }, 'Asia/Makassar', 'x'));
+    expect(params.get('dates')).toBe('20270710T000000Z/20270710T020000Z');
+    expect(params.get('location')).toBe('Masjid Agung');
+  });
+
+  it('normalises Indonesian WhatsApp numbers', () => {
+    expect(whatsappNumber('0812-3456-789')).toBe('628123456789');
+    expect(whatsappNumber('+62 812 3456 789')).toBe('628123456789');
+    expect(whatsappNumber('812 3456 789')).toBe('628123456789');
+    expect(whatsappNumber('123')).toBeNull();
+    expect(whatsappNumber('')).toBeNull();
+    // designs saved before the field existed
+    expect(whatsappNumber(undefined)).toBeNull();
+    expect(whatsappUrl(null, 'x')).toBeNull();
+  });
+
+  it('builds a wa.me link with the message encoded', () => {
+    expect(whatsappUrl('08123456789', 'Halo & salam')).toBe('https://wa.me/628123456789?text=Halo%20%26%20salam');
+    expect(whatsappUrl('abc', 'x')).toBeNull();
+  });
+});
+
+describe('check-in codes', () => {
+  it('reads codes from scanned pass URLs or bare codes', () => {
+    expect(checkinCodeFromScan('https://undangan.id/hadir/ABCD1234EFGH')).toBe('ABCD1234EFGH');
+    expect(checkinCodeFromScan('http://localhost:3000/hadir/abcd1234efgh?x=1')).toBe('ABCD1234EFGH');
+    expect(checkinCodeFromScan(' abcd-1234-efgh ')).toBe('ABCD1234EFGH');
+    expect(checkinCodeFromScan('https://undangan.id/dimas-ayu?g=abc')).toBeNull();
+    expect(checkinCodeFromScan('ABC')).toBeNull();
+  });
+
+  it('validates check-in requests', () => {
+    expect(checkinInputSchema.safeParse({ code: 'ABCD1234EFGH' }).success).toBe(true);
+    expect(checkinInputSchema.safeParse({}).success).toBe(false);
+    expect(checkinInputSchema.safeParse({ code: 'x', guestId: '7b6f3f0e-2c1a-4d7e-9f3b-1a2b3c4d5e6f' }).success).toBe(false);
+    expect(checkinInputSchema.safeParse({ guestId: '7b6f3f0e-2c1a-4d7e-9f3b-1a2b3c4d5e6f', pax: 0 }).success).toBe(false);
+    expect(walkInInputSchema.parse({ name: ' Budi ' })).toMatchObject({ name: 'Budi', pax: 1, groupName: null });
+    expect(usherLoginSchema.safeParse({ token: 'a'.repeat(43), pin: '12345' }).success).toBe(false);
   });
 });
