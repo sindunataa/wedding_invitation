@@ -8,6 +8,7 @@ import {
   parseDesign,
   presentationOf,
   SAMPLE_DESIGN,
+  GALLERY_LAYOUTS,
   widgetSchema,
 } from '../src';
 
@@ -213,6 +214,16 @@ describe('presentation and video backgrounds', () => {
     expect(parsed.sections[0]!.background.video).toBe(A);
     expect(collectAssetIds(parsed)).toEqual(expect.arrayContaining([A.slice(6), B.slice(6)]));
     expect(issuePaths({ ...sample(), sections: [{ ...sample().sections[0], background: { video: 'ornament:foto' } }] })).toContain('sections.0.background.video');
+  });
+});
+
+describe('gallery widget', () => {
+  it('defaults to a grid without autoplay, so older designs keep their look', () => {
+    expect(widgetSchema.parse({ kind: 'gallery' })).toMatchObject({ layout: 'grid', columns: 2, autoplay: false, images: [] });
+  });
+  it('accepts every layout and nothing else', () => {
+    for (const layout of GALLERY_LAYOUTS) expect(widgetSchema.safeParse({ kind: 'gallery', layout }).success).toBe(true);
+    expect(widgetSchema.safeParse({ kind: 'gallery', layout: 'masonry' }).success).toBe(false);
   });
 });
 

@@ -187,7 +187,7 @@ export const titik: TemplateDefinition = {
       ...mapBlock(look, 1540, { ...small, fontSize: 26, textAlign: 'center' }),
     ]),
     storySection(look),
-    gallerySection(look, 0, 0),
+    gallerySection(look, 0, 0, 'mosaic'),
     rsvpSection(look),
     wishesSection(look),
     giftSection(look),

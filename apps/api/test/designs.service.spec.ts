@@ -294,7 +294,7 @@ describe('DesignsService', () => {
     withExtra.document.sections.splice(-1, 0, {
       id: 'galeri', kind: 'gallery', height: 1200, hidden: false, background: { color: '$background', imageFit: 'cover' },
       elements: [{ id: 'g1', type: 'widget', x: 0, y: 0, width: 900, height: 900, rotation: 0, opacity: 1, locked: false, hidden: false,
-        widget: { kind: 'gallery', images: [], layout: 'grid', columns: 3, gap: 12, radius: 16 },
+        widget: { kind: 'gallery', images: [], layout: 'grid', columns: 3, autoplay: false, gap: 12, radius: 16 },
         style: { fontFamily: '$body', color: '$text', accent: '$primary', surface: '$surface', fontSize: 32 } }],
     });
     await service.save(WEDDING, OWNER, { revision: withExtra.revision, document: withExtra.document });

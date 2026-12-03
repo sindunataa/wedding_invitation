@@ -122,6 +122,15 @@ export const widgetStyleSchema = z.object({
   fontSize: z.number().positive().max(200).default(32),
 });
 
+/**
+ * How a gallery lays out its photos: grid (squares in columns), slide (one photo at a time, swipe or
+ * arrows), carousel (a row of photos peeking in from the side), bento (a big photo among smaller
+ * ones), mosaic (editorial grid of portrait tiles with wide ones), stagger (two columns, the right
+ * one set lower) and stack (cards stacked in 3D, the one in the middle in focus).
+ */
+export const GALLERY_LAYOUTS = ['grid', 'slide', 'carousel', 'bento', 'mosaic', 'stagger', 'stack'] as const;
+export type GalleryLayout = (typeof GALLERY_LAYOUTS)[number];
+
 export const widgetSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('countdown'),
@@ -134,8 +143,11 @@ export const widgetSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('gallery'),
     images: z.array(assetRefSchema).max(60).default([]),
-    layout: z.enum(['grid', 'carousel']).default('grid'),
+    layout: z.enum(GALLERY_LAYOUTS).default('grid'),
+    /** Grid only. */
     columns: z.number().int().min(1).max(4).default(2),
+    /** Slide and stack: move on to the next photo by themselves every few seconds. */
+    autoplay: z.boolean().default(false),
     /** Design units. */
     gap: z.number().min(0).max(100).default(12),
     radius: z.number().min(0).max(200).default(16),

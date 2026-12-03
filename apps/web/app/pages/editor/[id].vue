@@ -27,6 +27,33 @@ const selectedId = ref<string | null>(null);
 const zoom = ref<number | 'fit'>('fit');
 const leftTab = ref<'sections' | 'layers' | 'media' | 'ornaments'>('layers');
 
+// Side panels fold away. On narrow screens (phones, small tablets) they slide over the canvas as
+// drawers, start closed, and only one is open at a time, so the canvas keeps the whole width.
+const leftOpen = ref(true);
+const rightOpen = ref(true);
+const narrow = ref(false);
+function togglePanel(side: 'left' | 'right') {
+  const panel = side === 'left' ? leftOpen : rightOpen;
+  panel.value = !panel.value;
+  if (narrow.value && panel.value) (side === 'left' ? rightOpen : leftOpen).value = false;
+}
+function closeDrawers() {
+  leftOpen.value = false;
+  rightOpen.value = false;
+}
+let narrowQuery: MediaQueryList | undefined;
+function onNarrowChange() {
+  narrow.value = narrowQuery?.matches ?? false;
+  leftOpen.value = !narrow.value;
+  rightOpen.value = !narrow.value;
+}
+onMounted(() => {
+  narrowQuery = window.matchMedia('(max-width: 1023.98px)');
+  onNarrowChange();
+  narrowQuery.addEventListener('change', onNarrowChange);
+});
+onBeforeUnmount(() => narrowQuery?.removeEventListener('change', onNarrowChange));
+
 // Widgets offered in the "Tambah" menu.
 const WIDGET_MENU = (['countdown', 'gallery', 'map', 'music', 'gift', 'story', 'wishes', 'rsvp', 'stream', 'video', 'dresscode'] as const).map((kind) => ({
   kind,
@@ -426,7 +453,7 @@ const zoomOptions = [
 
 <template>
   <!-- Top bar -->
-  <header class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-brand-100 bg-white px-4 py-2">
+  <header class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-brand-100 bg-white px-4 py-2 max-lg:gap-x-2 max-lg:px-2">
     <NuxtLink :to="`/dashboard/weddings/${weddingId}/design`" class="text-sm text-brand-500 hover:text-brand-900">
       ← Kembali
     </NuxtLink>
@@ -451,7 +478,18 @@ const zoomOptions = [
         muat ulang
       </button>
     </p>
-    <div class="ml-auto flex items-center gap-1">
+    <div class="ml-auto flex flex-wrap items-center gap-1">
+      <button
+        type="button"
+        class="panel-toggle"
+        :aria-pressed="leftOpen"
+        aria-controls="editor-left"
+        title="Tampilkan/sembunyikan panel kiri"
+        @click="togglePanel('left')"
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2" /><path d="M7.5 3.5v13" /><path v-if="leftOpen" d="M5 8l-1.2 2L5 12" /><path v-else d="M4 8l1.2 2L4 12" /></svg>
+        <span class="max-sm:sr-only">Panel</span>
+      </button>
       <UiButton variant="ghost" :disabled="!editor.canUndo.value" title="Urungkan (Ctrl+Z)" @click="editor.undo()">
         Urungkan
       </UiButton>
@@ -468,6 +506,17 @@ const zoomOptions = [
       >
         <option v-for="z in zoomOptions" :key="z.value" :value="z.value">{{ z.label }}</option>
       </select>
+      <button
+        type="button"
+        class="panel-toggle"
+        :aria-pressed="rightOpen"
+        aria-controls="editor-right"
+        title="Tampilkan/sembunyikan properti"
+        @click="togglePanel('right')"
+      >
+        <span class="max-sm:sr-only">Properti</span>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2" /><path d="M12.5 3.5v13" /><path v-if="rightOpen" d="M15 8l1.2 2L15 12" /><path v-else d="M16 8l-1.2 2L16 12" /></svg>
+      </button>
     </div>
   </header>
 
@@ -475,9 +524,22 @@ const zoomOptions = [
     {{ editor.errorMessage.value }}
   </UiAlert>
 
-  <div class="flex min-h-0 flex-1">
+  <div class="relative flex min-h-0 flex-1">
+    <!-- Narrow screens: tapping the canvas beside an open drawer closes it. -->
+    <button
+      v-if="narrow && (leftOpen || rightOpen)"
+      type="button"
+      class="absolute inset-0 z-20 bg-brand-900/20"
+      aria-label="Tutup panel"
+      @click="closeDrawers"
+    />
+
     <!-- Left: add + sections/layers -->
-    <aside class="flex w-72 shrink-0 flex-col overflow-y-auto border-r border-brand-100 bg-white">
+    <aside
+      v-show="leftOpen"
+      id="editor-left"
+      class="flex w-72 shrink-0 flex-col overflow-y-auto border-r border-brand-100 bg-white max-lg:absolute max-lg:inset-y-0 max-lg:left-0 max-lg:z-30 max-lg:w-[min(18rem,85vw)] max-lg:shadow-xl"
+    >
       <div class="space-y-2 border-b border-brand-100 p-3">
         <p class="text-xs font-semibold tracking-wide text-brand-500 uppercase">Tambah</p>
         <div class="grid grid-cols-3 gap-1">
@@ -585,7 +647,11 @@ const zoomOptions = [
     </main>
 
     <!-- Properties -->
-    <aside class="w-80 shrink-0 overflow-y-auto border-l border-brand-100 bg-white p-4">
+    <aside
+      v-show="rightOpen"
+      id="editor-right"
+      class="w-80 shrink-0 overflow-y-auto border-l border-brand-100 bg-white p-4 max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-30 max-lg:w-[min(20rem,88vw)] max-lg:shadow-xl"
+    >
       <EditorPropertiesPanel
         v-if="doc && section"
         :theme="doc.theme"
@@ -604,3 +670,29 @@ const zoomOptions = [
     </aside>
   </div>
 </template>
+
+<style scoped>
+.panel-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 0.375rem;
+  padding: 0.375rem 0.5rem;
+  font-size: 0.875rem;
+  color: var(--color-brand-700);
+}
+.panel-toggle:hover,
+.panel-toggle[aria-pressed='true'] {
+  background: var(--color-brand-100);
+  color: var(--color-brand-900);
+}
+.panel-toggle svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+</style>

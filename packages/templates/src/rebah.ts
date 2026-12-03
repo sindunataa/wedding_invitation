@@ -192,7 +192,7 @@ export const rebah: TemplateDefinition = {
       ...mapBlock(look, 1960, { ...tiny, letterSpacing: 4, textTransform: 'uppercase', textAlign: 'center' }),
     ]),
     storySection(look),
-    gallerySection(look, 0, 0),
+    gallerySection(look, 0, 0, 'stack'),
     rsvpSection(look),
     wishesSection(look),
     giftSection(look),

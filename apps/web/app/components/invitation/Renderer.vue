@@ -238,6 +238,17 @@ type ScrollTriggerApi = typeof import('gsap/ScrollTrigger').ScrollTrigger;
  */
 const track = { width: 0, height: 0, enters: [] as number[], downs: [] as number[] };
 let trackCtx: ReturnType<Gsap['context']> | undefined;
+/**
+ * Where the page may come to rest, as invisible boxes in the runway for the browser's own scroll
+ * snapping: one screen tall at every stop, and as tall as the scroll through a tall section (the
+ * page moves freely while such a box covers the screen). Native snapping follows the finger and
+ * the wheel's momentum, which feels much smoother on phones than snapping in script afterwards.
+ */
+const snaps = ref<Array<{ top: number; height: number }>>([]);
+function snapping(on: boolean) {
+  document.documentElement.classList.toggle('inv-sideways', on);
+  if (!on) snaps.value = [];
+}
 
 function buildTrack(gsap: Gsap, ScrollTrigger: ScrollTriggerApi, el: HTMLElement) {
   trackCtx?.revert();
@@ -252,8 +263,6 @@ function buildTrack(gsap: Gsap, ScrollTrigger: ScrollTriggerApi, el: HTMLElement
   const stops = [0];
   /** Scroll ranges inside tall sections, where the guest may stop anywhere. */
   const free: Array<[number, number]> = [];
-  /** Where the page last came to rest (see snapTo). */
-  let rest = 0;
   let at = 0;
   trackCtx = gsap.context(() => {
     const timeline = gsap.timeline({ defaults: { ease: 'none' } });
@@ -274,6 +283,10 @@ function buildTrack(gsap: Gsap, ScrollTrigger: ScrollTriggerApi, el: HTMLElement
       }
     });
     runway.style.height = `${at + height}px`;
+    snaps.value = [
+      ...stops.map((top) => ({ top, height })),
+      ...free.map(([a, b]) => ({ top: a, height: b - a + height })),
+    ];
     if (at <= 0) return;
     const total = at;
     // For the floating menu: the page scroll that brings each section into view.
@@ -283,32 +296,8 @@ function buildTrack(gsap: Gsap, ScrollTrigger: ScrollTriggerApi, el: HTMLElement
       start: 'top top',
       end: `+=${total}`,
       animation: timeline,
-      scrub: 0.4,
-      // Never rest halfway between two sections. The page carries on in the scroll direction to
-      // the first stop it has not rested at (snapping to the nearest would pull a short wheel step
-      // or swipe back every time, and a long one could skip the bottom of a tall section).
-      snap: {
-        snapTo: (progress: number, self?: { direction: number }) => {
-          const y = progress * total;
-          if (free.some(([a, b]) => y >= a && y <= b)) {
-            rest = y;
-            return progress;
-          }
-          const before = stops.findLast((s) => s <= y + 1) ?? 0;
-          const after = stops.find((s) => s >= y - 1) ?? total;
-          const dir = self?.direction ?? 0;
-          let to = after - y < y - before ? after : before;
-          if (dir > 0) to = before === rest ? after : before;
-          else if (dir < 0) to = after === rest ? before : after;
-          rest = to;
-          return to / total;
-        },
-        duration: { min: 0.2, max: 0.6 },
-        delay: 0.08,
-        // Rest next to where the guest stopped, not where a fast flick would have carried on to.
-        inertia: false,
-        ease: 'power1.inOut',
-      },
+      // The row follows the scroll exactly; the browser does the easing and the snapping (snaps).
+      scrub: true,
       onRefresh: (self) => mark(self.start),
     });
     mark(trigger.start);
@@ -326,11 +315,18 @@ async function start() {
   }
   try {
     const [{ gsap }, { ScrollTrigger }] = await Promise.all([import('gsap'), import('gsap/ScrollTrigger')]);
+    // The page may have moved on (or hot-reloaded) while GSAP was loading.
+    if (!el.isConnected) return;
     gsap.registerPlugin(ScrollTrigger);
+    // Phones show and hide their address bar while scrolling; that is no reason to re-measure.
+    ScrollTrigger.config({ ignoreMobileResize: true });
     const unit = el.clientWidth / 100; // 1cqw in pixels
     const side = sideways.value;
     const runway = el.querySelector<HTMLElement>('.inv-hscroll')!;
-    if (side) buildTrack(gsap, ScrollTrigger, el);
+    if (side) {
+      buildTrack(gsap, ScrollTrigger, el);
+      snapping(true);
+    }
     /** Sideways mode: page scroll (from the runway's top) where section i is `lead` px from fully in. */
     const sideAt = (i: number, lead: number) => `top+=${Math.round((track.enters[i] ?? 0) - lead)} top`;
     const ctx = gsap.context(() => {
@@ -418,6 +414,7 @@ async function start() {
     cleanup = () => {
       ctx.revert();
       trackCtx?.revert();
+      snapping(false);
       document.removeEventListener('transitionend', onSettled);
       if (onResize) window.removeEventListener('resize', onResize);
     };
@@ -425,6 +422,7 @@ async function start() {
     if (!sideways.value) throw error;
     // Without GSAP the row cannot move: show the sections one under another instead.
     trackCtx?.revert();
+    snapping(false);
     el.querySelector<HTMLElement>('.inv-hscroll')?.style.removeProperty('height');
     sideways.value = false;
   } finally {
@@ -471,6 +469,7 @@ onBeforeUnmount(() => videoObserver?.disconnect());
     <!-- Plain blocks except in sideways mode: a tall runway (.inv-hscroll) holding a screen-sized
          window (.inv-hview, sticky) on a row of sections (.inv-htrack). -->
     <div class="inv-hscroll">
+      <i v-for="(snap, i) in snaps" :key="i" class="inv-hsnap" :style="{ top: `${snap.top}px`, height: `${snap.height}px` }" />
       <div class="inv-hview">
         <div class="inv-htrack">
           <section
@@ -588,6 +587,20 @@ onBeforeUnmount(() => videoObserver?.disconnect());
 /* Sideways mode (see buildTrack): the window sticks to the top while the page scrolls past the runway.
    Reduced-motion visitors keep the plain column, without a flash before scripts run. */
 @media (prefers-reduced-motion: no-preference) {
+  html.inv-sideways {
+    scroll-snap-type: y mandatory;
+  }
+  .inv-root[data-horizontal] .inv-hscroll {
+    position: relative;
+  }
+  .inv-hsnap {
+    position: absolute;
+    left: 0;
+    width: 1px;
+    pointer-events: none;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
   .inv-root[data-horizontal] .inv-hview {
     position: sticky;
     top: 0;

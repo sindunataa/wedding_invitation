@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ColorValue, FontValue, Theme, WidgetElement } from '@wedding/design-schema';
+import type { ColorValue, FontValue, GalleryLayout, Theme, WidgetElement } from '@wedding/design-schema';
 import { type AssetDto, streamPlatform, videoEmbed, whatsappNumber } from '@wedding/types';
 
 /** Settings of one widget. Every change goes through `update` (with a key for undo grouping). */
@@ -11,6 +11,8 @@ const w = computed(() => props.el.widget);
 const stream = computed(() => (w.value.kind === 'stream' ? w.value : null));
 const video = computed(() => (w.value.kind === 'video' ? w.value : null));
 const dress = computed(() => (w.value.kind === 'dresscode' ? w.value : null));
+const gallery = computed(() => (w.value.kind === 'gallery' ? w.value : null));
+const galleryHint = computed(() => GALLERY_OPTIONS.find((o) => o.value === gallery.value?.layout)?.hint);
 const isHttps = (v: string) => /^https:\/\/\S+$/.test(v);
 const set = (key: string, mutate: (el: WidgetElement) => void) => emit('update', mutate, `widget:${key}`);
 const byRef = computed(() => new Map(props.assets.map((a) => [a.ref as string, a])));
@@ -20,6 +22,16 @@ function move<T>(list: T[], index: number, delta: number) {
   if (target < 0 || target >= list.length) return;
   [list[index], list[target]] = [list[target]!, list[index]!];
 }
+
+const GALLERY_OPTIONS: Array<{ value: GalleryLayout; label: string; hint: string }> = [
+  { value: 'grid', label: 'Grid kotak', hint: 'Foto persegi berjajar dalam kolom.' },
+  { value: 'slide', label: 'Satu per satu (slide)', hint: 'Satu foto memenuhi kotak; tamu menggeser atau menekan panah.' },
+  { value: 'carousel', label: 'Deret geser', hint: 'Foto berderet ke samping, foto berikutnya mengintip di tepi.' },
+  { value: 'bento', label: 'Bento besar-kecil', hint: 'Satu foto besar di antara foto kecil, bergantian kiri dan kanan.' },
+  { value: 'mosaic', label: 'Mozaik editorial', hint: 'Petak foto potret tiga kolom, sebagian melebar dua petak.' },
+  { value: 'stagger', label: 'Zig-zag dua kolom', hint: 'Dua kolom foto potret, kolom kanan lebih turun.' },
+  { value: 'stack', label: 'Tumpuk 3D', hint: 'Kartu foto bertumpuk miring; ketuk kartu atas/bawah untuk berpindah.' },
+];
 
 const input = 'w-full rounded-md border border-brand-100 bg-white px-2 py-1.5 text-sm outline-none focus:border-brand-500';
 const label = 'block text-xs font-medium text-brand-700';
@@ -72,10 +84,9 @@ const label = 'block text-xs font-medium text-brand-700';
             id="w-layout"
             :value="w.layout"
             :class="input"
-            @change="set('layout', (e) => { if (e.widget.kind === 'gallery') e.widget.layout = ($event.target as HTMLSelectElement).value as 'grid' })"
+            @change="set('layout', (e) => { if (e.widget.kind === 'gallery') e.widget.layout = ($event.target as HTMLSelectElement).value as GalleryLayout })"
           >
-            <option value="grid">Grid</option>
-            <option value="carousel">Geser (carousel)</option>
+            <option v-for="o in GALLERY_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
           </select>
         </div>
         <EditorNumberField
@@ -89,6 +100,11 @@ const label = 'block text-xs font-medium text-brand-700';
         <EditorNumberField label="Jarak" :model-value="w.gap" :min="0" :max="100" @update:model-value="(v) => set('gap', (e) => { if (e.widget.kind === 'gallery') e.widget.gap = v })" />
         <EditorNumberField label="Sudut" :model-value="w.radius" :min="0" :max="200" @update:model-value="(v) => set('radius', (e) => { if (e.widget.kind === 'gallery') e.widget.radius = v })" />
       </div>
+      <p class="text-xs text-brand-500">{{ galleryHint }}</p>
+      <label v-if="gallery?.layout === 'slide' || gallery?.layout === 'stack'" class="flex items-center gap-2 text-sm">
+        <input type="checkbox" :checked="gallery.autoplay" @change="set('autoplay', (e) => { if (e.widget.kind === 'gallery') e.widget.autoplay = ($event.target as HTMLInputElement).checked })" />
+        Ganti foto otomatis (tiap 4 detik)
+      </label>
       <div class="space-y-1">
         <p :class="label">Foto ({{ w.images.length }}/60)</p>
         <p class="text-xs text-brand-500">Klik foto di tab Media untuk menambahkannya ke galeri ini.</p>

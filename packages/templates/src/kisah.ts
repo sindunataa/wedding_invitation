@@ -213,7 +213,7 @@ export const kisah: TemplateDefinition = {
       ...mapBlock(look, 1640, { ...caps, textAlign: 'center' }),
     ], '$secondary'),
     storySection(look, 0),
-    gallerySection(look, 1, 0),
+    gallerySection(look, 1, 0, 'stagger'),
     rsvpSection(look, 0),
     wishesSection(look, 1),
     giftSection(look, 0),

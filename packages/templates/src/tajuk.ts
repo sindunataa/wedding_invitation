@@ -167,7 +167,7 @@ export const tajuk: TemplateDefinition = {
       ...foot('tj-event', 2300, 'Halaman 06'),
     ]),
     storySection(look),
-    gallerySection(look, 0, 28),
+    gallerySection(look, 0, 28, 'bento'),
     rsvpSection(look),
     wishesSection(look),
     giftSection(look),

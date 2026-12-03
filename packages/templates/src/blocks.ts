@@ -1,4 +1,4 @@
-import type { ColorValue, DesignElementInput, DesignSectionInput, WidgetElement } from '@wedding/design-schema';
+import type { ColorValue, DesignElementInput, DesignSectionInput, GalleryLayout, WidgetElement } from '@wedding/design-schema';
 import { anim, cx, section, text } from './helpers';
 
 /**
@@ -83,7 +83,11 @@ export function storySection(look: BlockLook, index: 0 | 1 = 1): DesignSectionIn
   }));
 }
 
-export function gallerySection(look: BlockLook, index: 0 | 1 = 0, radius = 16): DesignSectionInput {
+/** Gallery box height per layout: the flowing layouts get room for about six photos. */
+const GALLERY_HEIGHT: Record<GalleryLayout, number> = { grid: 1000, slide: 1180, carousel: 1000, bento: 1290, mosaic: 1300, stagger: 1500, stack: 1180 };
+
+export function gallerySection(look: BlockLook, index: 0 | 1 = 0, radius = 16, layout: GalleryLayout = 'grid'): DesignSectionInput {
+  const height = GALLERY_HEIGHT[layout];
   return block(look, 'gallery', 'gallery', 'Galeri', 'Potret Bahagia', index, (top) => ({
     elements: [
       widget({
@@ -92,12 +96,12 @@ export function gallerySection(look: BlockLook, index: 0 | 1 = 0, radius = 16): 
         x: 60,
         y: top,
         width: 960,
-        height: 1000,
-        widget: { kind: 'gallery', images: [], layout: 'grid', columns: 2, gap: 16, radius },
+        height,
+        widget: { kind: 'gallery', images: [], layout, columns: 2, gap: 16, radius, autoplay: layout === 'slide' || layout === 'stack' },
         animation: soft(200),
       }),
     ],
-    bottom: top + 1000,
+    bottom: top + height,
   }));
 }
 

@@ -170,7 +170,7 @@ export const bingkai: TemplateDefinition = {
       ...mapBlock(look, 1440, { ...label, textAlign: 'center' }),
     ], '$secondary'),
     storySection(look),
-    gallerySection(look, 0, 0),
+    gallerySection(look, 0, 0, 'slide'),
     rsvpSection(look),
     wishesSection(look),
     giftSection(look),

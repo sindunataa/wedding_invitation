@@ -67,6 +67,8 @@ onMounted(async () => {
   } catch {
     return;
   }
+  // The guest may have opened the invitation (and this screen gone away) while GSAP was loading.
+  if (!stage.value || opening.value) return;
   const g = gsap;
   const box = stage.value.getBoundingClientRect();
   const unit = box.width / 100;
