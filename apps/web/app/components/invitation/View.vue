@@ -64,6 +64,9 @@ const backdrop = computed(() => props.design?.theme.colors.secondary ?? '#f3ece0
 
 const presentation = computed(() => (props.design ? presentationOf(props.design) : null));
 const slides = computed(() => presentation.value?.mode === 'slides');
+const horizontal = computed(() => presentation.value?.mode === 'horizontal');
+/** Either mode shows one section per screen, with the "3 / 9" counter. */
+const stepped = computed(() => slides.value || horizontal.value);
 const split = computed(() => presentation.value?.desktop === 'split');
 
 /**
@@ -112,7 +115,7 @@ const total = ref(0);
 let sectionObserver: IntersectionObserver | undefined;
 function watchSlides() {
   sectionObserver?.disconnect();
-  if (!slides.value || !page.value || typeof IntersectionObserver === 'undefined') return;
+  if (!stepped.value || !page.value || typeof IntersectionObserver === 'undefined') return;
   const all = [...page.value.querySelectorAll<HTMLElement>('.inv-section')];
   total.value = all.length;
   sectionObserver = new IntersectionObserver(
@@ -124,15 +127,15 @@ function watchSlides() {
   all.forEach((s) => sectionObserver!.observe(s));
 }
 watch(
-  () => slides.value && stage.value === 'open',
+  () => stepped.value && stage.value === 'open',
   (on) => {
-    document.documentElement.classList.toggle('inv-slides', on);
+    document.documentElement.classList.toggle('inv-slides', on && slides.value);
     if (on) nextTick(watchSlides);
   },
 );
 onMounted(() => {
-  if (slides.value && stage.value === 'open') {
-    document.documentElement.classList.add('inv-slides');
+  if (stepped.value && stage.value === 'open') {
+    if (slides.value) document.documentElement.classList.add('inv-slides');
     nextTick(watchSlides);
   }
 });
@@ -168,10 +171,11 @@ onBeforeUnmount(() => {
         :guest-link="guestLink ?? undefined"
         :paused="stage === 'gate'"
         :slides="slides"
+        :horizontal="horizontal"
       />
       <InvitationSimplePage v-else :wedding="wedding" />
     </div>
-    <p v-if="slides && stage === 'open' && total > 1" class="inv-slide-count" aria-hidden="true">{{ current }} / {{ total }}</p>
+    <p v-if="stepped && stage === 'open' && total > 1" class="inv-slide-count" aria-hidden="true">{{ current }} / {{ total }}</p>
     <InvitationOpening
       v-if="design && opening && stage !== 'open'"
       :document="design"

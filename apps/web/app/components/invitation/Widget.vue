@@ -115,7 +115,8 @@ const vars = computed(() => {
 .inv-widget .w-scroll {
   position: absolute;
   inset: 0;
+  /* No overscroll-behavior: contain here. Chrome then holds the wheel even when the content fits,
+     and the page stops scrolling under the pointer (in sideways mode the section never moves away). */
   overflow-y: auto;
-  overscroll-behavior: contain;
 }
 </style>

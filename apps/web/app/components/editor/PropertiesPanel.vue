@@ -601,6 +601,7 @@ function applyImageUrl() {
         <legend class="text-xs font-medium text-brand-700">Cara tamu berpindah section</legend>
         <label class="flex items-center gap-2 text-sm"><input type="radio" name="pres-mode" :checked="presentation.mode === 'scroll'" @change="setPresentation('mode', { mode: 'scroll' })" /> Scroll biasa</label>
         <label class="flex items-center gap-2 text-sm"><input type="radio" name="pres-mode" :checked="presentation.mode === 'slides'" @change="setPresentation('mode', { mode: 'slides' })" /> Slide: satu section satu layar</label>
+        <label class="flex items-center gap-2 text-sm"><input type="radio" name="pres-mode" :checked="presentation.mode === 'horizontal'" @change="setPresentation('mode', { mode: 'horizontal' })" /> Geser ke samping: scroll ke bawah, section bergeser dari kanan</label>
       </fieldset>
       <fieldset class="space-y-1">
         <legend class="text-xs font-medium text-brand-700">Di layar lebar (laptop/PC)</legend>

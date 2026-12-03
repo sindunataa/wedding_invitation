@@ -47,9 +47,20 @@ const props = withDefaults(
      * stretched to the edges) and the page snaps section by section.
      */
     slides?: boolean;
+    /**
+     * Sideways mode: laid out like slides, but the sections sit side by side and scrolling down
+     * moves them in from the right (a tall section scrolls down first). Falls back to plain
+     * scrolling for reduced-motion visitors, thumbnails, or when GSAP fails to load.
+     */
+    horizontal?: boolean;
   }>(),
-  { assets: () => ({}), wedding: undefined, guestLink: undefined, animate: true, paused: false, slides: false },
+  { assets: () => ({}), wedding: undefined, guestLink: undefined, animate: true, paused: false, slides: false, horizontal: false },
 );
+
+/** Sections fill the screen with their design centred (slides and sideways modes). */
+const screenFit = computed(() => props.slides || props.horizontal);
+/** Sideways mode is live (turned off when it cannot run, see start()). */
+const sideways = ref(props.horizontal && props.animate);
 
 /** Fabric's line height is fontSize × lineHeight × 1.13; CSS needs the same factor to match. */
 const FABRIC_LINE_HEIGHT_FACTOR = 1.13;
@@ -76,7 +87,7 @@ function sectionStyle(section: DesignSection) {
   const image = resolveAssetUrl(bg.image, props.assets);
   return {
     // In slides mode the section grows to the screen and centres its design box (see .inv-box).
-    ...(props.slides ? { minHeight: '100svh' } : { height: u(section.height) }),
+    ...(screenFit.value ? { minHeight: '100svh' } : { height: u(section.height) }),
     backgroundColor: color(bg.color) ?? theme.value.colors.background,
     backgroundImage: image ? `url("${image}")` : undefined,
     backgroundSize: bg.imageFit === 'repeat' ? 'auto' : bg.imageFit,
@@ -216,10 +227,100 @@ onMounted(() => {
   );
 });
 
+type Gsap = typeof import('gsap').gsap;
+type ScrollTriggerApi = typeof import('gsap/ScrollTrigger').ScrollTrigger;
+
+/**
+ * Sideways mode: one scrubbed timeline turns the page's downward scroll into the row moving left.
+ * Every step lasts as many pixels of scroll as it moves, so section i is fully on screen once the
+ * page has scrolled `enters[i]` past the runway's top; a section taller than the screen then
+ * scrolls up by `downs[i]` before the next one comes in.
+ */
+const track = { width: 0, height: 0, enters: [] as number[], downs: [] as number[] };
+let trackCtx: ReturnType<Gsap['context']> | undefined;
+
+function buildTrack(gsap: Gsap, ScrollTrigger: ScrollTriggerApi, el: HTMLElement) {
+  trackCtx?.revert();
+  const runway = el.querySelector<HTMLElement>('.inv-hscroll')!;
+  const row = el.querySelector<HTMLElement>('.inv-htrack')!;
+  const sectionEls = [...row.querySelectorAll<HTMLElement>(':scope > .inv-section')];
+  const width = el.clientWidth;
+  const height = el.querySelector<HTMLElement>('.inv-hview')!.clientHeight;
+  const enters: number[] = [];
+  const downs: number[] = [];
+  /** Where scrolling may come to rest: sections fully in view, and the bottom of tall ones. */
+  const stops = [0];
+  /** Scroll ranges inside tall sections, where the guest may stop anywhere. */
+  const free: Array<[number, number]> = [];
+  /** Where the page last came to rest (see snapTo). */
+  let rest = 0;
+  let at = 0;
+  trackCtx = gsap.context(() => {
+    const timeline = gsap.timeline({ defaults: { ease: 'none' } });
+    sectionEls.forEach((section, i) => {
+      if (i > 0) {
+        timeline.to(row, { x: -i * width, duration: width }, at);
+        at += width;
+        stops.push(at);
+      }
+      enters.push(at);
+      const down = Math.max(0, section.offsetHeight - height);
+      downs.push(down);
+      if (down > 1) {
+        timeline.to(section, { y: -down, duration: down }, at);
+        free.push([at, at + down]);
+        at += down;
+        stops.push(at);
+      }
+    });
+    runway.style.height = `${at + height}px`;
+    if (at <= 0) return;
+    const total = at;
+    // For the floating menu: the page scroll that brings each section into view.
+    const mark = (start: number) => sectionEls.forEach((s, i) => (s.dataset.scrollAt = String(Math.round(start + (enters[i] ?? 0)))));
+    const trigger = ScrollTrigger.create({
+      trigger: runway,
+      start: 'top top',
+      end: `+=${total}`,
+      animation: timeline,
+      scrub: 0.4,
+      // Never rest halfway between two sections. The page carries on in the scroll direction to
+      // the first stop it has not rested at (snapping to the nearest would pull a short wheel step
+      // or swipe back every time, and a long one could skip the bottom of a tall section).
+      snap: {
+        snapTo: (progress: number, self?: { direction: number }) => {
+          const y = progress * total;
+          if (free.some(([a, b]) => y >= a && y <= b)) {
+            rest = y;
+            return progress;
+          }
+          const before = stops.findLast((s) => s <= y + 1) ?? 0;
+          const after = stops.find((s) => s >= y - 1) ?? total;
+          const dir = self?.direction ?? 0;
+          let to = after - y < y - before ? after : before;
+          if (dir > 0) to = before === rest ? after : before;
+          else if (dir < 0) to = after === rest ? before : after;
+          rest = to;
+          return to / total;
+        },
+        duration: { min: 0.2, max: 0.6 },
+        delay: 0.08,
+        // Rest next to where the guest stopped, not where a fast flick would have carried on to.
+        inertia: false,
+        ease: 'power1.inOut',
+      },
+      onRefresh: (self) => mark(self.start),
+    });
+    mark(trigger.start);
+  }, el);
+  Object.assign(track, { width, height, enters, downs });
+}
+
 async function start() {
   const el = root.value;
   if (!props.animate || !el) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    sideways.value = false;
     reveal();
     return;
   }
@@ -227,9 +328,16 @@ async function start() {
     const [{ gsap }, { ScrollTrigger }] = await Promise.all([import('gsap'), import('gsap/ScrollTrigger')]);
     gsap.registerPlugin(ScrollTrigger);
     const unit = el.clientWidth / 100; // 1cqw in pixels
+    const side = sideways.value;
+    const runway = el.querySelector<HTMLElement>('.inv-hscroll')!;
+    if (side) buildTrack(gsap, ScrollTrigger, el);
+    /** Sideways mode: page scroll (from the runway's top) where section i is `lead` px from fully in. */
+    const sideAt = (i: number, lead: number) => `top+=${Math.round((track.enters[i] ?? 0) - lead)} top`;
     const ctx = gsap.context(() => {
-      el.querySelectorAll<HTMLElement>('.inv-section').forEach((section) => {
-        const trigger = { trigger: section, start: 'top 80%', once: true };
+      el.querySelectorAll<HTMLElement>('.inv-section').forEach((section, i) => {
+        const trigger = side
+          ? { trigger: runway, start: () => (i === 0 ? 'top 80%' : sideAt(i, track.width * 0.3)), once: true }
+          : { trigger: section, start: 'top 80%', once: true };
 
         section.querySelectorAll<HTMLElement>('.inv-anim[data-anim]').forEach((node) => {
           const type = node.dataset.anim as Animation['type'];
@@ -252,15 +360,18 @@ async function start() {
           }
         });
 
-        section.querySelectorAll<HTMLElement>('.inv-par[data-parallax]').forEach((node) => {
-          // Positive values lag behind the page, negative ones run ahead.
-          const travel = Number(node.dataset.parallax) * section.offsetHeight * 0.25;
-          gsap.fromTo(
-            node,
-            { y: -travel },
-            { y: travel, ease: 'none', scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: true } },
-          );
-        });
+        // Parallax follows vertical scrolling, which sideways mode does not have.
+        if (!side) {
+          section.querySelectorAll<HTMLElement>('.inv-par[data-parallax]').forEach((node) => {
+            // Positive values lag behind the page, negative ones run ahead.
+            const travel = Number(node.dataset.parallax) * section.offsetHeight * 0.25;
+            gsap.fromTo(
+              node,
+              { y: -travel },
+              { y: travel, ease: 'none', scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: true } },
+            );
+          });
+        }
 
         // Built-in ornaments keep swaying while the guest scrolls; loops pause off-screen.
         const box = section.getBoundingClientRect();
@@ -270,15 +381,52 @@ async function start() {
         });
         if (idle.length) {
           ScrollTrigger.create({
-            trigger: section,
-            start: 'top bottom',
-            end: 'bottom top',
+            ...(side
+              ? {
+                  trigger: runway,
+                  start: () => (i === 0 ? 'top bottom' : sideAt(i, track.width)),
+                  end: () => sideAt(i, -(track.downs[i] ?? 0) - track.width),
+                }
+              : { trigger: section, start: 'top bottom', end: 'bottom top' }),
             onToggle: (self) => idle.forEach((t) => t.paused(!self.isActive)),
           });
         }
       });
     }, el);
-    cleanup = () => ctx.revert();
+
+    // The opening zoom (a transform on the column) skews every trigger position until it ends.
+    const onSettled = (event: TransitionEvent) => {
+      if (event.propertyName === 'transform' && event.target instanceof Node && event.target.contains(el)) ScrollTrigger.refresh();
+    };
+    document.addEventListener('transitionend', onSettled);
+
+    // Sideways mode measures the column: rebuild when its width or the screen height changes.
+    let onResize: (() => void) | undefined;
+    if (side) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      onResize = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          const height = el.querySelector<HTMLElement>('.inv-hview')?.clientHeight ?? 0;
+          if (el.clientWidth === track.width && height === track.height) return;
+          buildTrack(gsap, ScrollTrigger, el);
+          ScrollTrigger.refresh();
+        }, 200);
+      };
+      window.addEventListener('resize', onResize);
+    }
+    cleanup = () => {
+      ctx.revert();
+      trackCtx?.revert();
+      document.removeEventListener('transitionend', onSettled);
+      if (onResize) window.removeEventListener('resize', onResize);
+    };
+  } catch (error) {
+    if (!sideways.value) throw error;
+    // Without GSAP the row cannot move: show the sections one under another instead.
+    trackCtx?.revert();
+    el.querySelector<HTMLElement>('.inv-hscroll')?.style.removeProperty('height');
+    sideways.value = false;
   } finally {
     reveal();
   }
@@ -313,87 +461,101 @@ onBeforeUnmount(() => videoObserver?.disconnect());
 </script>
 
 <template>
-  <div ref="root" class="inv-root" :data-animate="animate ? '' : undefined" :data-slides="slides ? '' : undefined">
-    <section
-      v-for="section in sections"
-      :key="section.id"
-      class="inv-section"
-      :data-kind="section.kind"
-      :data-section="section.id"
-      :style="sectionStyle(section)"
-    >
-      <video
-        v-if="videoOf(section)"
-        class="inv-bg-video"
-        :src="videoOf(section)!"
-        :poster="resolveAssetUrl(section.background.image, assets) ?? undefined"
-        muted
-        loop
-        playsinline
-        disablepictureinpicture
-        :preload="animate ? 'auto' : 'metadata'"
-        aria-hidden="true"
-      />
-      <div
-        v-if="section.background.overlay"
-        class="inv-overlay"
-        :style="{ backgroundColor: color(section.background.overlay.color), opacity: section.background.overlay.opacity }"
-        aria-hidden="true"
-      />
-      <div class="inv-box" :style="{ height: u(section.height) }">
-        <div
-          v-for="el in section.elements"
-          :key="el.id"
-          class="inv-el"
-          :data-type="el.type"
-          :data-ornament="el.type === 'image' ? (ornamentIdOf(el.src) ?? undefined) : undefined"
-          :style="boxStyle(el)"
-        >
-          <div class="inv-par" :data-parallax="animate && el.parallax ? el.parallax : undefined">
-            <div class="inv-rot" :style="rotStyle(el)">
+  <div
+    ref="root"
+    class="inv-root"
+    :data-animate="animate ? '' : undefined"
+    :data-slides="screenFit ? '' : undefined"
+    :data-horizontal="sideways ? '' : undefined"
+  >
+    <!-- Plain blocks except in sideways mode: a tall runway (.inv-hscroll) holding a screen-sized
+         window (.inv-hview, sticky) on a row of sections (.inv-htrack). -->
+    <div class="inv-hscroll">
+      <div class="inv-hview">
+        <div class="inv-htrack">
+          <section
+            v-for="section in sections"
+            :key="section.id"
+            class="inv-section"
+            :data-kind="section.kind"
+            :data-section="section.id"
+            :style="sectionStyle(section)"
+          >
+            <video
+              v-if="videoOf(section)"
+              class="inv-bg-video"
+              :src="videoOf(section)!"
+              :poster="resolveAssetUrl(section.background.image, assets) ?? undefined"
+              muted
+              loop
+              playsinline
+              disablepictureinpicture
+              :preload="animate ? 'auto' : 'metadata'"
+              aria-hidden="true"
+            />
+            <div
+              v-if="section.background.overlay"
+              class="inv-overlay"
+              :style="{ backgroundColor: color(section.background.overlay.color), opacity: section.background.overlay.opacity }"
+              aria-hidden="true"
+            />
+            <div class="inv-box" :style="{ height: u(section.height) }">
               <div
-                class="inv-anim"
-                :data-anim="animate && animated(el.animation) ? el.animation.type : undefined"
-                :data-duration="el.animation?.duration"
-                :data-delay="el.animation?.delay"
-                :data-easing="el.animation?.easing"
+                v-for="el in section.elements"
+                :key="el.id"
+                class="inv-el"
+                :data-type="el.type"
+                :data-ornament="el.type === 'image' ? (ornamentIdOf(el.src) ?? undefined) : undefined"
+                :style="boxStyle(el)"
               >
-                <p v-if="el.type === 'text'" class="inv-text" :style="textStyle(el)">
-                  <template v-if="animate && el.animation?.type === 'letters'">
-                    <template v-for="(part, i) in words(text(el))" :key="i">
-                      <template v-if="part.space">{{ part.text }}</template>
-                      <span v-else class="inv-word"><span v-for="(ch, j) in part.chars" :key="j" class="inv-char">{{ ch }}</span></span>
-                    </template>
-                  </template>
-                  <template v-else>{{ text(el) }}</template>
-                </p>
-                <img
-                  v-else-if="el.type === 'image' && imageSrc(el)"
-                  class="inv-img"
-                  :src="imageSrc(el)!"
-                  :alt="el.alt"
-                  loading="lazy"
-                  decoding="async"
-                  :style="{ objectFit: el.fit, borderRadius: u(Math.min(el.borderRadius, el.width / 2, el.height / 2)) }"
-                />
-                <div v-else-if="el.type === 'shape'" class="inv-shape" :style="shapeStyle(el)" aria-hidden="true" />
-                <InvitationWidget
-                  v-else-if="el.type === 'widget'"
-                  :el="el"
-                  :theme="theme"
-                  :canvas-width="width"
-                  :wedding="wedding"
-                  :assets="assets"
-                  :interactive="animate"
-                  :guest-name="guestName"
-                  :guest-link="guestLink"
-                />
+                <div class="inv-par" :data-parallax="animate && el.parallax ? el.parallax : undefined">
+                  <div class="inv-rot" :style="rotStyle(el)">
+                    <div
+                      class="inv-anim"
+                      :data-anim="animate && animated(el.animation) ? el.animation.type : undefined"
+                      :data-duration="el.animation?.duration"
+                      :data-delay="el.animation?.delay"
+                      :data-easing="el.animation?.easing"
+                    >
+                      <p v-if="el.type === 'text'" class="inv-text" :style="textStyle(el)">
+                        <template v-if="animate && el.animation?.type === 'letters'">
+                          <template v-for="(part, i) in words(text(el))" :key="i">
+                            <template v-if="part.space">{{ part.text }}</template>
+                            <span v-else class="inv-word"><span v-for="(ch, j) in part.chars" :key="j" class="inv-char">{{ ch }}</span></span>
+                          </template>
+                        </template>
+                        <template v-else>{{ text(el) }}</template>
+                      </p>
+                      <img
+                        v-else-if="el.type === 'image' && imageSrc(el)"
+                        class="inv-img"
+                        :src="imageSrc(el)!"
+                        :alt="el.alt"
+                        loading="lazy"
+                        decoding="async"
+                        :style="{ objectFit: el.fit, borderRadius: u(Math.min(el.borderRadius, el.width / 2, el.height / 2)) }"
+                      />
+                      <div v-else-if="el.type === 'shape'" class="inv-shape" :style="shapeStyle(el)" aria-hidden="true" />
+                      <InvitationWidget
+                        v-else-if="el.type === 'widget'"
+                        :el="el"
+                        :theme="theme"
+                        :canvas-width="width"
+                        :wedding="wedding"
+                        :assets="assets"
+                        :interactive="animate"
+                        :guest-name="guestName"
+                        :guest-link="guestLink"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
+          </section>
         </div>
       </div>
-    </section>
+    </div>
   </div>
 </template>
 
@@ -422,6 +584,24 @@ onBeforeUnmount(() => videoObserver?.disconnect());
 .inv-box {
   position: relative;
   width: 100%;
+}
+/* Sideways mode (see buildTrack): the window sticks to the top while the page scrolls past the runway.
+   Reduced-motion visitors keep the plain column, without a flash before scripts run. */
+@media (prefers-reduced-motion: no-preference) {
+  .inv-root[data-horizontal] .inv-hview {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+  }
+  .inv-root[data-horizontal] .inv-htrack {
+    display: flex;
+    align-items: flex-start;
+    will-change: transform;
+  }
+  .inv-root[data-horizontal] .inv-section {
+    flex: 0 0 100%;
+  }
 }
 .inv-root[data-slides] .inv-section {
   display: flex;

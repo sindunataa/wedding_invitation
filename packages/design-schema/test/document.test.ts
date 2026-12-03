@@ -199,6 +199,7 @@ describe('presentation and video backgrounds', () => {
 
   it('validates the mode, the layout and the side media reference', () => {
     expect(issuePaths({ ...sample(), presentation: { mode: 'carousel' } })).toContain('presentation.mode');
+    expect(designDocumentSchema.safeParse({ ...sample(), presentation: { mode: 'horizontal' } }).success).toBe(true);
     expect(issuePaths({ ...sample(), presentation: { desktop: 'left' } })).toContain('presentation.desktop');
     expect(issuePaths({ ...sample(), presentation: { sideMedia: 'ornament:foto' } })).toContain('presentation.sideMedia');
     expect(issuePaths({ ...sample(), presentation: { sideMedia: 'http://contoh.id/video.mp4' } })).toContain('presentation.sideMedia');

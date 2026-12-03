@@ -161,6 +161,13 @@ Buka dari tab **Desain** → **Buka editor** (`/editor/{id}`).
   - `mode: 'slides'`: tiap section minimal satu layar (desainnya di tengah, latarnya penuh) dan
     halaman berhenti per section (CSS scroll-snap `y mandatory` + `scroll-snap-stop: always`);
     section yang lebih tinggi dari layar tetap bisa di-scroll. Penghitung "3 / 12" di bawah.
+  - `mode: 'horizontal'` ("Geser ke samping"): tamu tetap scroll ke bawah, tapi section berjajar
+    ke samping dan bergeser dari kanan. Satu timeline GSAP (ScrollTrigger `scrub`) di
+    `Renderer.vue` (`buildTrack`): jendela setinggi layar menempel (sticky) di atas "landasan"
+    setinggi total jarak geser; section yang lebih tinggi dari layar di-scroll ke bawah dulu, lalu
+    section berikutnya masuk. Scroll berhenti di batas section (snap); animasi masuk dipicu saat
+    section ~70% masuk; parallax dimatikan. Menu navigasi memakai `data-scroll-at` yang dicatat
+    Renderer. Pengunjung dengan *reduced motion* atau bila GSAP gagal dimuat: kembali scroll biasa.
   - `desktop: 'split'` (lebar ≥ 960px): panel foto/video besar di kiri (sticky) dengan nama dan
     tanggal, undangan 480px di kanan. Media panel: `sideMedia`, atau latar sampul, atau gradasi tema.
   - Template boleh punya `presentation` bawaan (Sinema: slide + terbelah). Saat ganti template,

@@ -16,12 +16,13 @@ export const openingSchema = z.object({
 });
 export type Opening = z.infer<typeof openingSchema>;
 
-export const PRESENTATION_MODES = ['scroll', 'slides'] as const;
+export const PRESENTATION_MODES = ['scroll', 'slides', 'horizontal'] as const;
 export const DESKTOP_LAYOUTS = ['center', 'split'] as const;
 
 /**
- * How guests move through the invitation: scrolling, or one section per screen ("slides", snapping
- * page by page). On wide screens the invitation sits in the centre, or on the right of a large
+ * How guests move through the invitation: scrolling, one section per screen ("slides", snapping
+ * page by page), or "horizontal": guests still scroll down, but the sections slide in from the
+ * right (a section taller than the screen scrolls down first). On wide screens the invitation sits in the centre, or on the right of a large
  * photo or video panel ("split").
  */
 export const presentationSchema = z.object({

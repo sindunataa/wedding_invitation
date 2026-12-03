@@ -41,7 +41,11 @@ onBeforeUnmount(() => observer?.disconnect());
 
 function go(id: string) {
   open.value = false;
-  document.querySelector(`.inv-section[data-section="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const section = document.querySelector<HTMLElement>(`.inv-section[data-section="${CSS.escape(id)}"]`);
+  // Sideways mode: the section is moved, not scrolled to; Renderer records the page scroll that shows it.
+  const at = section?.dataset.scrollAt;
+  if (at !== undefined) window.scrollTo({ top: Number(at), behavior: 'smooth' });
+  else section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 const onKey = (e: KeyboardEvent) => e.key === 'Escape' && (open.value = false);
