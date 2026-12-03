@@ -18,6 +18,8 @@ const props = defineProps<{
   guestLink?: { token: string; guest: PublicGuestDto } | null;
 }>();
 
+useNoPeek();
+
 const data = computed(() => buildPlaceholderData(props.wedding, props.guestName || 'Bapak/Ibu/Saudara/i'));
 
 // One stylesheet per family: a family Google rejects then cannot take the others down with it.
@@ -196,6 +198,13 @@ onBeforeUnmount(() => {
 </template>
 
 <style>
+/* See useNoPeek: photos cannot be dragged out or saved with a long press on phones. */
+html.inv-no-peek img,
+html.inv-no-peek video {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
 .inv-page {
   transform-origin: 50% 50vh;
   transition:
