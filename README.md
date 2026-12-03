@@ -214,6 +214,11 @@ Buka dari tab **Desain** → **Buka editor** (`/editor/{id}`).
 
 | Template | Kategori | Variasi | Ciri |
 | --- | --- | --- | --- |
+| Tajuk | Editorial minimalis | Gading Toska, Bata, Sage, Tinta | Poster editorial: satu kata raksasa Inter Tight yang rapat, panel foto bersudut bulat di bawahnya, tanda tangan Mrs Saint Delafield, kolom teks sempit, cetakan kecil di kaki halaman; mode geser |
+| Bingkai | Editorial minimalis | Zaitun, Senja, Kabut, Malam | Bingkai kertas di atas warna atau foto penuh, kata Bodoni Moda besar yang bagian bawahnya tertutup jendela foto, label Outfit di pojok, barcode; mode geser + desktop terbelah |
+| Titik | Editorial minimalis | Bukit, Langit, Pasir, Arang | Satu kata Outfit tebal huruf kecil bertitik per halaman ("nikah.", "akad.", "doa."), garis tepi tipis, header tiga kolom, lingkaran garis, kotak warna tema; mode geser |
+| Kisah | Editorial minimalis | Laut Film, Danau, Senja, Kabut | Foto bernuansa film dengan grain, Instrument Serif berpadu satu kata Yellowtail, judul bertumpuk dengan garis kilau, label bergaris, tag pil; mode geser + desktop terbelah |
+| Rebah | Editorial minimalis | Senja Kabur, Malam, Ladang, Pagi | Sampul dan penutup seperti poster mendatar yang diputar 90°: Great Vibes berpadu Inter Tight tebal huruf kecil, label di sepanjang tepi; kata besar berdiri di tepi kiri halaman dalam; mode geser |
 | Sinema | Sinematik & foto | Senja, Laut, Hitam Putih, Krem | Foto layar penuh berselubung gelap (slot foto dari Media atau video latar), mode slide + desktop terbelah sebagai bawaan, Cormorant + Allura |
 | Bohemia | Boho & mandala | Terakota, Sage, Arang, Blush | Mandala tribal mengintip dari tepi dan menjadi lingkaran di balik foto, Josefin + Parisienne |
 | Gelora | Retro & groovy | Senja, Mint, Disko Malam, Kopi Susu | Sinar matahari bertekstur, gelombang groovy, label kapsul, kartu berbayang, Fraunces + Dancing Script |

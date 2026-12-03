@@ -796,6 +796,59 @@ ${k.leaf(210, 272, 200, 60, 18)}${k.leaf(210, 272, -20, 60, 18)}${k.flower(210, 
     height: 800,
     draw: () => `<circle cx="400" cy="400" r="400" fill="url(#glow)"/>`,
   },
+  // Minimal accents for typographic templates, all in the theme's primary colour.
+  {
+    id: 'kilau',
+    name: 'Kilau',
+    width: 200,
+    height: 200,
+    draw: (k) => k.sparkle(100, 100, 98, k.c.petal),
+  },
+  {
+    id: 'kilau-garis',
+    name: 'Kilau bergaris',
+    width: 600,
+    height: 120,
+    draw: (k) =>
+      `<path d="M0 60L600 60" stroke="${k.c.petal}" stroke-width="1.6"/>${k.sparkle(150, 60, 56, k.c.petal)}`,
+  },
+  {
+    id: 'barcode',
+    name: 'Barcode',
+    width: 400,
+    height: 120,
+    draw: (k) => {
+      // Fixed bar widths (no randomness, so the drawing never changes between calls).
+      const widths = [3, 1, 2, 1, 4, 1, 1, 3, 2, 1, 1, 2, 4, 1, 2, 1, 3, 1, 1, 2, 1, 4, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1, 1, 4, 1, 2];
+      const unit = 400 / widths.reduce((sum, w) => sum + w * 2, 0);
+      let x = 0;
+      let bars = '';
+      widths.forEach((w) => {
+        bars += `<rect x="${f(x)}" y="0" width="${f(w * unit)}" height="120" fill="${k.c.petal}"/>`;
+        x += w * unit * 2;
+      });
+      return bars;
+    },
+  },
+  {
+    id: 'grain',
+    name: 'Tekstur film (grain)',
+    width: 540,
+    height: 960,
+    draw: (k) => {
+      // Light and dark noise specks, so the grain shows on dark and light backgrounds alike; the
+      // element's opacity sets how strong it is.
+      const rgb = (hex: string) => {
+        const n = Number.parseInt(hex.slice(1), 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => (v / 255).toFixed(3));
+      };
+      const specks = (id: string, hex: string, seed: number) => {
+        const [r, g, b] = rgb(hex);
+        return `<filter id="${id}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="${seed}" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  0 0 0 1.8 -.55"/></filter><rect width="540" height="960" filter="url(#${id})"/>`;
+      };
+      return specks('grain-dark', k.c.dark, 7) + specks('grain-light', k.c.light, 23);
+    },
+  },
   {
     id: 'foto',
     name: 'Tempat foto',

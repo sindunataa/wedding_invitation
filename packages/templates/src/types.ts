@@ -12,6 +12,7 @@ export const TEMPLATE_CATEGORIES = [
   { id: 'boho', label: 'Boho & mandala' },
   { id: 'retro', label: 'Retro & groovy' },
   { id: 'sinematik', label: 'Sinematik & foto' },
+  { id: 'editorial', label: 'Editorial minimalis' },
 ] as const;
 export type TemplateCategory = (typeof TEMPLATE_CATEGORIES)[number]['id'];
 

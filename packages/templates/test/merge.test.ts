@@ -135,6 +135,17 @@ describe('applyTemplateTo', () => {
     valid(result.document);
   });
 
+  it("drops the old template's own custom pages but keeps the couple's", () => {
+    const before = buildTemplateDocument(findTemplate('sinema')!);
+    before.sections.splice(2, 0, { id: 'kata-kami', kind: 'custom', height: 800, hidden: false, background: { imageFit: 'cover' }, elements: [] });
+    const tajuk = findTemplate('tajuk')!;
+    const { document } = applyTemplateTo(designDocumentSchema.parse(before), tajuk, null);
+    expect(ids(document).filter((id) => id.startsWith('couple-bride'))).toEqual(['couple-bride']);
+    expect(ids(document)).toContain('kata-kami');
+    expect(document.sections).toHaveLength(tajuk.sections.length + 1);
+    valid(document);
+  });
+
   it('replaces everything when asked, or when there is no design yet', () => {
     expect(ids(applyTemplateTo(decorated(), huruf, 'malam', { keepContent: false }).document)).toEqual([
       'cover', 'opening', 'couple', 'event', 'closing',

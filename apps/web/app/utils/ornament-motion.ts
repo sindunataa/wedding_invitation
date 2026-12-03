@@ -2,7 +2,7 @@ type Gsap = typeof import('gsap').gsap;
 type Tween = ReturnType<Gsap['to']>;
 
 /** Built-in ornaments that stay put: frames around text, photo placeholders, background patterns. */
-const STILL = new Set(['foto', 'cincin', 'joglo', 'damask-latar', 'garis-miring', 'masjid', 'siluet-masjid', 'mihrab', 'pola-bintang', 'pita-bintang']);
+const STILL = new Set(['foto', 'cincin', 'joglo', 'damask-latar', 'garis-miring', 'masjid', 'siluet-masjid', 'mihrab', 'pola-bintang', 'pita-bintang', 'barcode', 'grain', 'kilau-garis']);
 
 export function isStillOrnament(id: string | undefined): boolean {
   return !id || STILL.has(id) || id.startsWith('bingkai-');

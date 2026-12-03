@@ -1,21 +1,26 @@
 import { type DesignDocument, designDocumentSchema } from '@wedding/design-schema';
+import { bingkai } from './bingkai';
 import { bohemia } from './bohemia';
 import { brutalism } from './brutalism';
 import { gelora } from './gelora';
 import { inai } from './inai';
 import { jawa } from './jawa';
 import { kencana } from './kencana';
+import { kisah } from './kisah';
 import { laras } from './laras';
 import { minimalis } from './minimalis';
+import { rebah } from './rebah';
 import { sakinah } from './sakinah';
 import { sinema } from './sinema';
+import { tajuk } from './tajuk';
 import { tamanSari } from './taman-sari';
 import { tipografi } from './tipografi';
+import { titik } from './titik';
 import { wastra } from './wastra';
 import type { TemplateCategory, TemplateDefinition, TemplateVariant } from './types';
 
 /** Every built-in template, in gallery order. */
-export const TEMPLATES: readonly TemplateDefinition[] = [sinema, bohemia, gelora, wastra, sakinah, kencana, inai, tamanSari, laras, jawa, brutalism, minimalis, tipografi];
+export const TEMPLATES: readonly TemplateDefinition[] = [tajuk, bingkai, titik, kisah, rebah, sinema, bohemia, gelora, wastra, sakinah, kencana, inai, tamanSari, laras, jawa, brutalism, minimalis, tipografi];
 
 export function findTemplate(id: string): TemplateDefinition | undefined {
   return TEMPLATES.find((t) => t.id === id);

@@ -6,8 +6,8 @@ export interface ApplyTemplateOptions {
   /**
    * Keep what the couple added (default true):
    * - same template, other colour variant: only the theme changes, nothing else;
-   * - other template: sections the template does not have (gallery, RSVP, gift, …, custom ones)
-   *   are kept before the closing section, and widgets inside replaced sections move to the
+   * - other template: sections the template does not have (gallery, RSVP, gift, …, the couple's
+   *   custom ones, but not the old template's own custom pages) are kept before the closing section, and widgets inside replaced sections move to the
    *   new section of the same kind. When that section already has a widget of the same kind
    *   (a template that ships its own gallery, music, …), the template's widget takes over the
    *   couple's content (photos, song, accounts, story) and keeps its own place and style.
@@ -89,6 +89,9 @@ export function applyTemplateTo(
   }
 
   const templateKinds = new Set(next.sections.map((s) => s.kind));
+  // The old template's own free-form pages (a second couple page, ...): the new template brings its
+  // own, so only the couple's custom sections are kept.
+  const oldTemplateSections = new Set(detectTemplate(current)?.sections.map((s) => s.id) ?? []);
   const taken = new Set(next.sections.flatMap((s) => [s.id, ...s.elements.map((e) => e.id)]));
   const keptSections: DesignSection[] = [];
   let movedWidgets = 0;
@@ -97,6 +100,7 @@ export function applyTemplateTo(
 
   for (const old of current.sections) {
     // A section kind the template does not have (or a free-form one): keep it whole.
+    if (old.kind === 'custom' && oldTemplateSections.has(old.id)) continue;
     if (old.kind === 'custom' || !templateKinds.has(old.kind)) {
       const section = clone(old);
       section.id = uniqueId(section.id, taken);
