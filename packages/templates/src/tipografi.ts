@@ -64,6 +64,14 @@ export const tipografi: TemplateDefinition = {
         fonts: FONTS,
       },
     },
+    {
+      id: 'mint',
+      name: 'Hijau Mint',
+      theme: {
+        colors: { primary: '#0F7A5C', secondary: '#D3EDE3', accent: '#FF6B4A', background: '#EAF6F1', surface: '#FFFFFF', text: '#11261F', muted: '#5E786D' },
+        fonts: FONTS,
+      },
+    },
   ],
   sections: [
     section('cover', 'cover', 1920, [

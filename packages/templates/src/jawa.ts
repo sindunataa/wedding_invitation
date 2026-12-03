@@ -69,6 +69,14 @@ export const jawa: TemplateDefinition = {
         fonts: FONTS,
       },
     },
+    {
+      id: 'bang-bangan',
+      name: 'Bang Bangan',
+      theme: {
+        colors: { primary: '#7A1F1F', secondary: '#C9A24B', accent: '#B8862E', background: '#F7ECDD', surface: '#FFF8EE', text: '#3A1A12', muted: '#8C6450' },
+        fonts: FONTS,
+      },
+    },
   ],
   sections: [
     section('cover', 'cover', 1920, [

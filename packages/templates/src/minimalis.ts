@@ -67,6 +67,14 @@ export const minimalis: TemplateDefinition = {
         fonts: FONTS,
       },
     },
+    {
+      id: 'biru-kabut',
+      name: 'Biru Kabut',
+      theme: {
+        colors: { primary: '#3E5368', secondary: '#DDE5EC', accent: '#9FB1C2', background: '#F2F5F8', surface: '#FFFFFF', text: '#26323E', muted: '#7E8A96' },
+        fonts: FONTS,
+      },
+    },
   ],
   sections: [
     section('cover', 'cover', 1920, [

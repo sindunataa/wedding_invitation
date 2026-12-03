@@ -1,5 +1,7 @@
 import { type DesignDocument, designDocumentSchema } from '@wedding/design-schema';
+import { bohemia } from './bohemia';
 import { brutalism } from './brutalism';
+import { gelora } from './gelora';
 import { inai } from './inai';
 import { jawa } from './jawa';
 import { kencana } from './kencana';
@@ -8,10 +10,11 @@ import { minimalis } from './minimalis';
 import { sakinah } from './sakinah';
 import { tamanSari } from './taman-sari';
 import { tipografi } from './tipografi';
+import { wastra } from './wastra';
 import type { TemplateCategory, TemplateDefinition, TemplateVariant } from './types';
 
 /** Every built-in template, in gallery order. */
-export const TEMPLATES: readonly TemplateDefinition[] = [sakinah, kencana, inai, tamanSari, laras, jawa, brutalism, minimalis, tipografi];
+export const TEMPLATES: readonly TemplateDefinition[] = [bohemia, gelora, wastra, sakinah, kencana, inai, tamanSari, laras, jawa, brutalism, minimalis, tipografi];
 
 export function findTemplate(id: string): TemplateDefinition | undefined {
   return TEMPLATES.find((t) => t.id === id);

@@ -189,15 +189,18 @@ Buka dari tab **Desain** → **Buka editor** (`/editor/{id}`).
 
 | Template | Kategori | Variasi | Ciri |
 | --- | --- | --- | --- |
+| Bohemia | Boho & mandala | Terakota, Sage, Arang, Blush | Mandala tribal mengintip dari tepi dan menjadi lingkaran di balik foto, Josefin + Parisienne |
+| Gelora | Retro & groovy | Senja, Mint, Disko Malam, Kopi Susu | Sinar matahari bertekstur, gelombang groovy, label kapsul, kartu berbayang, Fraunces + Dancing Script |
+| Wastra | Etnik & tradisi | Sogan Merah, Nila, Hijau Tua, Kunyit | Pita batik bunga di kepala/kaki halaman dan kartu, pinggiran ganda seperti tepi kain |
 | Sakinah | Islami | Pasir, Zaitun, Malam, Mawar | Masjid berkubah, lengkung mihrab di sampul dan foto, lentera, bintang delapan, pola bintang samar; Bismillah, QS. Ar-Rum 21, dan doa pengantin berbahasa Arab (Amiri) beserta artinya |
 | Kencana | Klasik & damask | Hitam Emas, Biru Emas, Zamrud Emas, Gading Emas | Bingkai antik berkilau emas di sampul dan penutup, bingkai mawar untuk foto, sudut akantus, pembatas lili; Playfair + Allura |
-| Inai | Etnik & henna | Inai, Terakota, Marun Emas, Zamrud | Sudut henna membingkai halaman dan foto, teratai di kaki halaman, buket henna di kartu acara |
+| Inai | Etnik & tradisi | Inai, Terakota, Marun Emas, Zamrud | Sudut henna membingkai halaman dan foto, teratai di kaki halaman, buket henna di kartu acara |
 | Taman Sari | Taman & floral | Lilac, Hijau Daun, Gading, Wengi | Taman Jawa: bunga menjuntai, pisang, janur, joglo, gunungan, kupu-kupu, melati, kalung sulur; 12 section lengkap dengan widget |
 | Laras | Klasik & damask | Tosca, Marun, Biru Malam, Gading | Mahkota damask, renda di kaki halaman, pola damask samar, sulur dan pembatas barok, Cinzel + Parisienne |
-| Sekar Jagad | Jawa | Sogan, Wulung, Ijo Pupus | Bingkai ganda, motif wajik, aksara Jawa, krama |
-| Beton | Brutalism | Monokrom, Kuning Peringatan, Merah Bata | Blok mentah, bayangan keras, huruf raksasa |
-| Sunyi | Minimalis | Putih Gading, Sage, Abu Hangat | Ruang lapang, garis rambut, sketsa line-art, serif tipis |
-| Huruf | Tipografi modern | Malam Neon, Terakota, Lavender | Nama raksasa, ampersand parallax, huruf bertahap |
+| Sekar Jagad | Jawa | Sogan, Wulung, Ijo Pupus, Bang Bangan | Bingkai ganda, motif wajik, aksara Jawa, krama |
+| Beton | Brutalism | Monokrom, Kuning Peringatan, Merah Bata, Biru Elektrik | Blok mentah, bayangan keras, huruf raksasa |
+| Sunyi | Minimalis | Putih Gading, Sage, Abu Hangat, Biru Kabut | Ruang lapang, garis rambut, sketsa line-art, serif tipis |
+| Huruf | Tipografi modern | Malam Neon, Terakota, Lavender, Hijau Mint | Nama raksasa, ampersand parallax, huruf bertahap |
 
 - Template ditulis sebagai kode di `packages/templates` dan hanya memakai token tema, jadi variasi
   cukup mengganti tema. Test memastikan setiap kombinasi valid, hanya memakai placeholder dan font

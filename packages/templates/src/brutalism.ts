@@ -68,6 +68,14 @@ export const brutalism: TemplateDefinition = {
         fonts: FONTS,
       },
     },
+    {
+      id: 'biru-elektrik',
+      name: 'Biru Elektrik',
+      theme: {
+        colors: { primary: '#0033FF', secondary: '#0A0A0A', accent: '#FF5A1F', background: '#E9EEF5', surface: '#FFFFFF', text: '#0A0A0A', muted: '#3A3F4A' },
+        fonts: FONTS,
+      },
+    },
   ],
   sections: [
     section('cover', 'cover', 1920, [

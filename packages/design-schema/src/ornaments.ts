@@ -862,6 +862,19 @@ const FILE_ORNAMENTS: Array<OrnamentInfo & { file: true }> = [
   { id: 'sketsa-rangkai', name: 'Rangkaian kembang (garis)', width: 600, height: 242, file: true, credit: 'Freepik' },
   { id: 'sulur-tulip', name: 'Sulur tulip', width: 600, height: 306, file: true, credit: 'Freepik' },
   { id: 'sulur-kalung', name: 'Kalung sulur', width: 600, height: 202, file: true, credit: 'Freepik' },
+  { id: 'mandala-panah', name: 'Mandala panah', width: 600, height: 599, file: true, credit: 'Vecteezy' },
+  { id: 'mandala-bulu', name: 'Mandala bulu', width: 598, height: 600, file: true, credit: 'Vecteezy' },
+  { id: 'mandala-titik', name: 'Mandala titik', width: 600, height: 596, file: true, credit: 'Vecteezy' },
+  { id: 'mandala-cincin', name: 'Mandala cincin', width: 600, height: 600, file: true, credit: 'Vecteezy' },
+  { id: 'mandala-daun', name: 'Mandala daun', width: 600, height: 600, file: true, credit: 'Vecteezy' },
+  { id: 'mandala-tombak', name: 'Mandala tombak', width: 600, height: 600, file: true, credit: 'Vecteezy' },
+  { id: 'mandala-sinar', name: 'Mandala sinar', width: 600, height: 600, file: true, credit: 'Vecteezy' },
+  { id: 'mandala-suku', name: 'Mandala suku', width: 600, height: 600, file: true, credit: 'Vecteezy' },
+  { id: 'mandala-renda', name: 'Mandala renda', width: 599, height: 600, file: true, credit: 'Vecteezy' },
+  { id: 'mandala-roda', name: 'Mandala roda', width: 583, height: 600, file: true, credit: 'Vecteezy' },
+  { id: 'retro-sinar', name: 'Sinar retro', width: 450, height: 600, file: true, credit: 'Vecteezy' },
+  { id: 'retro-gelombang', name: 'Gelombang groovy', width: 600, height: 390, file: true, credit: 'Vecteezy' },
+  { id: 'batik-kembang', name: 'Kembang batik', width: 600, height: 148, file: true, credit: 'Vecteezy' },
 ];
 
 /** "#rrggbb" with its HSL lightness moved by `delta` percentage points (clamped). */
