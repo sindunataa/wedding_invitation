@@ -10,6 +10,9 @@ export const WIDGET_LABELS: Record<WidgetKind, string> = {
   story: 'Cerita kami',
   wishes: 'Ucapan & doa',
   rsvp: 'Konfirmasi kehadiran',
+  stream: 'Siaran langsung',
+  video: 'Video',
+  dresscode: 'Dress code',
 };
 
 export const WIDGET_ICONS: Record<WidgetKind, string> = {
@@ -21,6 +24,9 @@ export const WIDGET_ICONS: Record<WidgetKind, string> = {
   story: '❦',
   wishes: '✎',
   rsvp: '✓',
+  stream: '◉',
+  video: '▶',
+  dresscode: '◐',
 };
 
 /** Event choices for widgets, keyed like placeholders ("akad", "ngunduh_mantu"). */

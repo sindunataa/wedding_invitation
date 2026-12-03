@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { DesignElement, DesignSection, OrnamentInfo, SectionKind } from '@wedding/design-schema';
-import { DEFAULT_OPENING_BUTTON, type Opening, resolveFont } from '@wedding/design-schema';
+import { DEFAULT_OPENING_BUTTON, type Opening, type Presentation, presentationOf, resolveFont } from '@wedding/design-schema';
 import * as ops from '@wedding/editor';
 import { type AssetDto, buildPlaceholderData, type WeddingResponse } from '@wedding/types';
 
@@ -28,7 +28,7 @@ const zoom = ref<number | 'fit'>('fit');
 const leftTab = ref<'sections' | 'layers' | 'media' | 'ornaments'>('layers');
 
 // Widgets offered in the "Tambah" menu.
-const WIDGET_MENU = (['countdown', 'gallery', 'map', 'music', 'gift', 'story', 'wishes', 'rsvp'] as const).map((kind) => ({
+const WIDGET_MENU = (['countdown', 'gallery', 'map', 'music', 'gift', 'story', 'wishes', 'rsvp', 'stream', 'video', 'dresscode'] as const).map((kind) => ({
   kind,
   label: `${WIDGET_ICONS[kind]} ${WIDGET_LABELS[kind]}`,
 }));
@@ -104,8 +104,8 @@ const mediaHint = computed(() => {
   const s = selected.value;
   if (s?.type === 'widget' && s.widget.kind === 'gallery') return 'Klik foto untuk menambahkannya ke galeri yang dipilih.';
   if (s?.type === 'widget' && s.widget.kind === 'music') return 'Klik audio untuk memasangnya sebagai musik latar.';
-  if (s?.type === 'image') return 'Klik foto untuk mengganti gambar yang dipilih.';
-  return 'Klik foto untuk menambahkannya ke section; klik audio untuk membuat musik latar.';
+  if (s?.type === 'image') return 'Klik foto untuk mengganti gambar yang dipilih; klik video untuk latar section ini.';
+  return 'Klik foto untuk menambahkannya ke section; video menjadi latar section ini; audio menjadi musik latar.';
 });
 
 /**
@@ -115,6 +115,14 @@ const mediaHint = computed(() => {
 function pickMedia(asset: AssetDto) {
   if (!sectionId.value) return;
   const current = selected.value;
+  if (asset.kind === 'video') {
+    const id = sectionId.value;
+    editor.update((d) => {
+      const s = ops.findSection(d, id);
+      if (s) s.background.video = asset.ref;
+    });
+    return;
+  }
   if (asset.kind === 'audio') {
     if (current?.type === 'widget' && current.widget.kind === 'music') {
       editor.update((d) => ops.updateElement(d, current.id, (el) => {
@@ -262,6 +270,14 @@ const openingSettings = computed<Opening>(() => ({
 
 function updateOpening(opening: Opening, key: string) {
   editor.update((d) => (d.opening = { enabled: opening.enabled, buttonText: opening.buttonText }), { coalesce: key });
+}
+
+const presentationSettings = computed<Presentation>(() => presentationOf(doc.value ?? {}));
+function updatePresentation(p: Presentation, key: string) {
+  editor.update(
+    (d) => (d.presentation = { mode: p.mode, desktop: p.desktop, menu: p.menu, ...(p.sideMedia ? { sideMedia: p.sideMedia } : {}) }),
+    { coalesce: key },
+  );
 }
 
 function updateSection(mutate: (s: DesignSection) => void, key: string) {
@@ -577,7 +593,9 @@ const zoomOptions = [
         :section="section"
         :assets="media.assets.value"
         :opening="openingSettings"
+        :presentation="presentationSettings"
         @update-opening="updateOpening"
+        @update-presentation="updatePresentation"
         @update-element="updateSelected"
         @update-section="updateSection"
         @remove="removeSelected"

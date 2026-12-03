@@ -1,4 +1,4 @@
-import type { DesignSectionInput, Theme } from '@wedding/design-schema';
+import type { DesignSectionInput, PresentationInput, Theme } from '@wedding/design-schema';
 
 export const TEMPLATE_CATEGORIES = [
   { id: 'jawa', label: 'Jawa' },
@@ -11,6 +11,7 @@ export const TEMPLATE_CATEGORIES = [
   { id: 'islami', label: 'Islami' },
   { id: 'boho', label: 'Boho & mandala' },
   { id: 'retro', label: 'Retro & groovy' },
+  { id: 'sinematik', label: 'Sinematik & foto' },
 ] as const;
 export type TemplateCategory = (typeof TEMPLATE_CATEGORIES)[number]['id'];
 
@@ -33,4 +34,6 @@ export interface TemplateDefinition {
   tags: string[];
   variants: TemplateVariant[];
   sections: DesignSectionInput[];
+  /** How the template is meant to be viewed (e.g. slides + split desktop); default scroll, centred. */
+  presentation?: PresentationInput;
 }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { assetRefSchema } from './primitives';
 import { sectionSchema } from './section';
 import { themeSchema } from './theme';
 
@@ -14,6 +15,25 @@ export const openingSchema = z.object({
   buttonText: z.string().max(40).default(DEFAULT_OPENING_BUTTON),
 });
 export type Opening = z.infer<typeof openingSchema>;
+
+export const PRESENTATION_MODES = ['scroll', 'slides'] as const;
+export const DESKTOP_LAYOUTS = ['center', 'split'] as const;
+
+/**
+ * How guests move through the invitation: scrolling, or one section per screen ("slides", snapping
+ * page by page). On wide screens the invitation sits in the centre, or on the right of a large
+ * photo or video panel ("split").
+ */
+export const presentationSchema = z.object({
+  mode: z.enum(PRESENTATION_MODES).default('scroll'),
+  desktop: z.enum(DESKTOP_LAYOUTS).default('center'),
+  /** Photo or video for the split layout's panel; missing = the cover's background. */
+  sideMedia: assetRefSchema.optional(),
+  /** A floating menu to jump between sections. */
+  menu: z.boolean().default(true),
+});
+export type Presentation = z.infer<typeof presentationSchema>;
+export type PresentationInput = z.input<typeof presentationSchema>;
 
 export const designDocumentSchema = z
   .object({
@@ -35,6 +55,8 @@ export const designDocumentSchema = z
       .optional(),
     /** Opening screen settings; missing = shown, with the default button text (see openingOf). */
     opening: openingSchema.optional(),
+    /** Scroll or slides, centre or split desktop layout; missing = scroll + centre. */
+    presentation: presentationSchema.optional(),
   })
   .superRefine((doc, ctx) => {
     // Ids must be unique across the whole document so the editor can address any node by id.
@@ -92,6 +114,16 @@ export function parseDesign(input: unknown): ParseDesignResult {
       path: issue.path.map(String).join('.'),
       message: issue.message,
     })),
+  };
+}
+
+/** Presentation settings with their defaults (designs saved before they existed scroll, centred). */
+export function presentationOf(doc: Pick<DesignDocument, 'presentation'>): Presentation {
+  return {
+    mode: doc.presentation?.mode ?? 'scroll',
+    desktop: doc.presentation?.desktop ?? 'center',
+    sideMedia: doc.presentation?.sideMedia,
+    menu: doc.presentation?.menu ?? true,
   };
 }
 

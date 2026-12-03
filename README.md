@@ -148,6 +148,24 @@ Buka dari tab **Desain** → **Buka editor** (`/editor/{id}`).
 - Sesi login hanya dimuat oleh halaman yang membutuhkannya; halaman undangan tidak memanggil
   `/auth/me`.
 
+## Video latar, mode slide, dan desktop terbelah
+
+- **Video latar section** (`background.video`, `asset:<id>` berjenis video): diunggah lewat tab Media
+  (MP4/MOV/WebM, maks. 40 MB, disimpan apa adanya tanpa transcoding). API membedakan video dari musik
+  dalam kontainer yang sama lewat trek gambarnya (kotak `hdlr` bertipe `vide` di MP4/MOV, kode codec
+  `V_VP8/V_VP9/V_AV1` di WebM). Di undangan, video diputar tanpa suara, berulang, `playsinline`, dan
+  hanya saat section-nya terlihat (IntersectionObserver); foto latar jadi poster. Editor: pilih di
+  panel section ("Latar foto / video") atau klik video di tab Media; ada juga lapisan gelap
+  (warna + kepekatan). Kanvas editor menampilkan warna/foto saja; video tampil di pratinjau.
+- **Tampilan undangan** (`presentation` di dokumen, diatur di section sampul):
+  - `mode: 'slides'`: tiap section minimal satu layar (desainnya di tengah, latarnya penuh) dan
+    halaman berhenti per section (CSS scroll-snap `y mandatory` + `scroll-snap-stop: always`);
+    section yang lebih tinggi dari layar tetap bisa di-scroll. Penghitung "3 / 12" di bawah.
+  - `desktop: 'split'` (lebar ≥ 960px): panel foto/video besar di kiri (sticky) dengan nama dan
+    tanggal, undangan 480px di kanan. Media panel: `sideMedia`, atau latar sampul, atau gradasi tema.
+  - Template boleh punya `presentation` bawaan (Sinema: slide + terbelah). Saat ganti template,
+    pengaturan ikut template baru kecuali mempelai sudah mengubahnya sendiri.
+
 ## Kehadiran (check-in QR)
 
 - Setiap tamu punya `checkin_code` (12 karakter, terpisah dari token link pribadi). Undangan pribadi
@@ -189,6 +207,7 @@ Buka dari tab **Desain** → **Buka editor** (`/editor/{id}`).
 
 | Template | Kategori | Variasi | Ciri |
 | --- | --- | --- | --- |
+| Sinema | Sinematik & foto | Senja, Laut, Hitam Putih, Krem | Foto layar penuh berselubung gelap (slot foto dari Media atau video latar), mode slide + desktop terbelah sebagai bawaan, Cormorant + Allura |
 | Bohemia | Boho & mandala | Terakota, Sage, Arang, Blush | Mandala tribal mengintip dari tepi dan menjadi lingkaran di balik foto, Josefin + Parisienne |
 | Gelora | Retro & groovy | Senja, Mint, Disko Malam, Kopi Susu | Sinar matahari bertekstur, gelombang groovy, label kapsul, kartu berbayang, Fraunces + Dancing Script |
 | Wastra | Etnik & tradisi | Sogan Merah, Nila, Hijau Tua, Kunyit | Pita batik bunga di kepala/kaki halaman dan kartu, pinggiran ganda seperti tepi kain |
@@ -233,6 +252,13 @@ Buka dari tab **Desain** → **Buka editor** (`/editor/{id}`).
   berdasarkan kedekatan garis (grid) menjadi ornamen terpisah. Slot warna boleh bergeser terang:
   `{{flower+18}}` / `{{flower-12}}` (poin lightness HSL) sehingga bayangan dan kilau logam tetap
   ada di setiap tema; ornamen emas memakai gradasi lima titik dari satu slot.
+- **Widget siaran langsung, video, dan dress code**: siaran langsung (link https YouTube, Instagram,
+  Zoom, Google Meet, ...; platform dikenali otomatis, menampilkan tanggal dan jam acara pilihan),
+  video YouTube/Vimeo (poster dulu; pemutar `youtube-nocookie.com` baru dimuat saat tamu menekan
+  putar, `videoEmbed`), dan dress code (1–8 contoh warna, token tema atau hex).
+- **Menu navigasi mengambang** (`presentation.menu`, aktif secara default): tombol di kiri atas kolom
+  undangan membuka daftar section (nama section, atau jenisnya) dan melompat ke section itu; section
+  yang sedang tampil disorot. Diatur di editor pada kotak "Tampilan undangan" section sampul.
 - **Tambah ke Kalender** (widget hitung mundur, aktif secara default): tombol di bawah jam yang
   membuka Google Calendar berisi nama acara, jam (zona waktu undangan), tempat, dan link undangan;
   teks tombol bisa diubah atau tombol dimatikan di editor.

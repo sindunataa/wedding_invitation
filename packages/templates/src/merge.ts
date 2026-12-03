@@ -1,4 +1,4 @@
-import type { DesignDocument, DesignElement, DesignSection } from '@wedding/design-schema';
+import { type DesignDocument, type DesignElement, type DesignSection, type Presentation, presentationOf } from '@wedding/design-schema';
 import { buildTemplateDocument, findVariant, TEMPLATES } from './registry';
 import type { TemplateDefinition } from './types';
 
@@ -77,6 +77,13 @@ export function applyTemplateTo(
   const next = buildTemplateDocument(template, variant.id);
   // The couple's opening screen choice is a setting, not template content.
   if (current?.opening) next.opening = clone(current.opening);
+  // Presentation follows the new template, unless the couple changed it from their old template's.
+  if (current?.presentation) {
+    const before = detectTemplate(current);
+    const own = JSON.stringify(presentationOf(current));
+    const templateDefault = JSON.stringify(presentationOf({ presentation: before?.presentation as Presentation | undefined }));
+    if (own !== templateDefault) next.presentation = clone(current.presentation);
+  }
   if (!keepContent || !current) {
     return { document: next, kept: { sections: 0, widgets: 0 }, themeOnly: false };
   }

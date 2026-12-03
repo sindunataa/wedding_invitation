@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  collectAssetIds,
   createEmptyDesign,
   DEFAULT_THEME,
   designDocumentSchema,
   openingOf,
   parseDesign,
+  presentationOf,
   SAMPLE_DESIGN,
+  widgetSchema,
 } from '../src';
 
 /** Deep copy of the sample so each test can mutate freely. */
@@ -180,5 +183,54 @@ describe('opening screen', () => {
 
   it('rejects overly long button texts', () => {
     expect(issuePaths({ ...sample(), opening: { enabled: true, buttonText: 'x'.repeat(41) } })).toContain('opening.buttonText');
+  });
+});
+
+describe('presentation and video backgrounds', () => {
+  const A = 'asset:7b6f3f0e-2c1a-4d7e-9f3b-1a2b3c4d5e6f';
+  const B = 'asset:8c7a4b1f-3d2b-4e8f-8a4c-2b3c4d5e6f70';
+
+  it('defaults to scrolling, centred (also for designs saved before the setting)', () => {
+    expect(presentationOf(sample())).toEqual({ mode: 'scroll', desktop: 'center', sideMedia: undefined, menu: true });
+    const parsed = designDocumentSchema.parse({ ...sample(), presentation: { mode: 'slides' } });
+    expect(presentationOf(parsed)).toEqual({ mode: 'slides', desktop: 'center', sideMedia: undefined, menu: true });
+    expect(presentationOf(designDocumentSchema.parse({ ...sample(), presentation: { menu: false } })).menu).toBe(false);
+  });
+
+  it('validates the mode, the layout and the side media reference', () => {
+    expect(issuePaths({ ...sample(), presentation: { mode: 'carousel' } })).toContain('presentation.mode');
+    expect(issuePaths({ ...sample(), presentation: { desktop: 'left' } })).toContain('presentation.desktop');
+    expect(issuePaths({ ...sample(), presentation: { sideMedia: 'ornament:foto' } })).toContain('presentation.sideMedia');
+    expect(issuePaths({ ...sample(), presentation: { sideMedia: 'http://contoh.id/video.mp4' } })).toContain('presentation.sideMedia');
+  });
+
+  it('accepts a background video and counts it, and the side media, as used assets', () => {
+    const doc = sample();
+    doc.sections[0].background = { video: A, image: B, imageFit: 'cover' };
+    doc.presentation = { mode: 'slides', desktop: 'split', sideMedia: A };
+    const parsed = designDocumentSchema.parse(doc);
+    expect(parsed.sections[0]!.background.video).toBe(A);
+    expect(collectAssetIds(parsed)).toEqual(expect.arrayContaining([A.slice(6), B.slice(6)]));
+    expect(issuePaths({ ...sample(), sections: [{ ...sample().sections[0], background: { video: 'ornament:foto' } }] })).toContain('sections.0.background.video');
+  });
+});
+
+describe('stream, video and dress code widgets', () => {
+  it('start with sensible content', () => {
+    expect(widgetSchema.parse({ kind: 'stream' })).toMatchObject({ kind: 'stream', url: '', event: 'akad', buttonText: 'Tonton Siaran Langsung' });
+    expect(widgetSchema.parse({ kind: 'video' })).toEqual({ kind: 'video', url: '', caption: '' });
+    expect(widgetSchema.parse({ kind: 'dresscode' })).toMatchObject({ colors: ['$primary', '$secondary', '$accent'] });
+  });
+
+  it('only take https links', () => {
+    expect(widgetSchema.safeParse({ kind: 'stream', url: 'https://youtube.com/live/abc' }).success).toBe(true);
+    expect(widgetSchema.safeParse({ kind: 'stream', url: 'http://contoh.id' }).success).toBe(false);
+    expect(widgetSchema.safeParse({ kind: 'video', url: 'javascript:alert(1)' }).success).toBe(false);
+  });
+
+  it('take 1 to 8 colours, tokens or hex', () => {
+    expect(widgetSchema.safeParse({ kind: 'dresscode', colors: ['#8a5a3b', '$accent'] }).success).toBe(true);
+    expect(widgetSchema.safeParse({ kind: 'dresscode', colors: [] }).success).toBe(false);
+    expect(widgetSchema.safeParse({ kind: 'dresscode', colors: Array(9).fill('#000000') }).success).toBe(false);
   });
 });

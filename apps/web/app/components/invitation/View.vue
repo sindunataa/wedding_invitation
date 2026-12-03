@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type DesignDocument, googleFontHref, openingOf, usedFontFamilies } from '@wedding/design-schema';
+import { type DesignDocument, googleFontHref, openingOf, presentationOf, resolveColor, usedFontFamilies, visibleSections } from '@wedding/design-schema';
 import { type AssetUrlMap, buildPlaceholderData, type PublicGuestDto, type PublicWeddingInfo } from '@wedding/types';
 
 /**
@@ -59,10 +59,100 @@ function onZoomed(event: TransitionEvent) {
 
 /** Behind the column on wide screens: the theme's secondary colour, or the app's brand tone. */
 const backdrop = computed(() => props.design?.theme.colors.secondary ?? '#f3ece0');
+
+// ------------------------------------------------------------------ presentation
+
+const presentation = computed(() => (props.design ? presentationOf(props.design) : null));
+const slides = computed(() => presentation.value?.mode === 'slides');
+const split = computed(() => presentation.value?.desktop === 'split');
+
+/**
+ * The split layout's panel: the chosen photo/video, else the cover's background video or image,
+ * else a gradient of the theme colours.
+ */
+const side = computed(() => {
+  const d = props.design;
+  if (!d || !split.value) return null;
+  const cover = visibleSections(d)[0];
+  const asset = (ref?: string) => (ref?.startsWith('asset:') ? props.assets?.[ref.slice(6)] : undefined);
+  const chosen = asset(presentation.value?.sideMedia);
+  const video = chosen?.kind === 'video' ? chosen : asset(cover?.background.video);
+  const image = chosen?.kind === 'image' ? chosen : asset(cover?.background.image);
+  const c = d.theme.colors;
+  return {
+    video: video?.kind === 'video' ? video.url : null,
+    image: image?.kind === 'image' ? image.url : null,
+    fallback: `linear-gradient(160deg, ${c.primary}, ${resolveColor(cover?.background.color ?? '$background', d.theme)})`,
+    script: `"${d.theme.fonts.script}", cursive`,
+    heading: `"${d.theme.fonts.heading}", serif`,
+  };
+});
+/**
+ * The panel only shows from 960 px. Its video is mounted only there too: a hidden <video autoplay>
+ * would still download and play on phones.
+ */
+const wide = ref(false);
+let wideQuery: MediaQueryList | undefined;
+const onWide = () => (wide.value = !!wideQuery?.matches);
+onMounted(() => {
+  wideQuery = window.matchMedia('(min-width: 960px)');
+  onWide();
+  wideQuery.addEventListener('change', onWide);
+});
+onBeforeUnmount(() => wideQuery?.removeEventListener('change', onWide));
+
+const dateLabel = computed(() => (data.value.events as Record<string, { date?: string }> | undefined)?.akad?.date ?? '');
+
+/** Sections the floating menu lists (the visible ones, in order). */
+const menuSections = computed(() => (props.design ? visibleSections(props.design) : []));
+
+/** Slides: the page snaps section by section; a small counter shows where the guest is. */
+const current = ref(1);
+const total = ref(0);
+let sectionObserver: IntersectionObserver | undefined;
+function watchSlides() {
+  sectionObserver?.disconnect();
+  if (!slides.value || !page.value || typeof IntersectionObserver === 'undefined') return;
+  const all = [...page.value.querySelectorAll<HTMLElement>('.inv-section')];
+  total.value = all.length;
+  sectionObserver = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) if (e.isIntersecting) current.value = all.indexOf(e.target as HTMLElement) + 1;
+    },
+    { threshold: 0.55 },
+  );
+  all.forEach((s) => sectionObserver!.observe(s));
+}
+watch(
+  () => slides.value && stage.value === 'open',
+  (on) => {
+    document.documentElement.classList.toggle('inv-slides', on);
+    if (on) nextTick(watchSlides);
+  },
+);
+onMounted(() => {
+  if (slides.value && stage.value === 'open') {
+    document.documentElement.classList.add('inv-slides');
+    nextTick(watchSlides);
+  }
+});
+onBeforeUnmount(() => {
+  sectionObserver?.disconnect();
+  document.documentElement.classList.remove('inv-slides');
+});
 </script>
 
 <template>
-  <main class="min-h-screen" :style="{ backgroundColor: backdrop }">
+  <main class="min-h-screen" :class="{ 'inv-split': split }" :style="{ backgroundColor: backdrop }">
+    <aside v-if="side" class="inv-side" aria-hidden="true" :style="{ background: side.fallback }">
+      <video v-if="side.video && wide" class="inv-side-media" :src="side.video" :poster="side.image ?? undefined" autoplay muted loop playsinline />
+      <img v-else-if="side.image" class="inv-side-media" :src="side.image" alt="" loading="lazy" />
+      <div class="inv-side-shade" />
+      <div class="inv-side-names">
+        <p :style="{ fontFamily: side.script }">{{ wedding.couple.groom.nickname }} <span>&amp;</span> {{ wedding.couple.bride.nickname }}</p>
+        <p v-if="dateLabel" class="inv-side-date" :style="{ fontFamily: side.heading }">{{ dateLabel }}</p>
+      </div>
+    </aside>
     <div
       ref="page"
       class="inv-page mx-auto w-full max-w-[480px] shadow-xl"
@@ -77,9 +167,11 @@ const backdrop = computed(() => props.design?.theme.colors.secondary ?? '#f3ece0
         :wedding="wedding"
         :guest-link="guestLink ?? undefined"
         :paused="stage === 'gate'"
+        :slides="slides"
       />
       <InvitationSimplePage v-else :wedding="wedding" />
     </div>
+    <p v-if="slides && stage === 'open' && total > 1" class="inv-slide-count" aria-hidden="true">{{ current }} / {{ total }}</p>
     <InvitationOpening
       v-if="design && opening && stage !== 'open'"
       :document="design"
@@ -89,6 +181,7 @@ const backdrop = computed(() => props.design?.theme.colors.secondary ?? '#f3ece0
       @open="onOpen"
       @done="stage = 'open'"
     />
+    <InvitationNavMenu v-if="design && presentation?.menu && stage === 'open' && menuSections.length > 2" :sections="menuSections" :theme="design.theme" />
     <InvitationCheckinPass
       v-if="guestLink && stage === 'open'"
       :guest="guestLink.guest"
@@ -113,5 +206,93 @@ const backdrop = computed(() => props.design?.theme.colors.secondary ?? '#f3ece0
   .inv-page {
     transition: none;
   }
+}
+
+/* Slides: one section per swipe or wheel step; tall sections can still be scrolled through. */
+html.inv-slides {
+  scroll-snap-type: y mandatory;
+}
+html.inv-slides .inv-section {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.inv-slide-count {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  z-index: 30;
+  translate: -50% 0;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.35);
+  color: #fff;
+  font: 600 12px/1.4 system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  backdrop-filter: blur(6px);
+}
+
+/* Split desktop layout: a large photo/video panel on the left, the invitation on the right. */
+.inv-side {
+  display: none;
+}
+@media (min-width: 960px) {
+  .inv-split {
+    display: flex;
+    align-items: flex-start;
+  }
+  .inv-split .inv-side {
+    position: sticky;
+    top: 0;
+    display: block;
+    flex: 1;
+    height: 100vh;
+    overflow: hidden;
+  }
+  .inv-split .inv-page {
+    flex: none;
+    width: 480px;
+    margin: 0;
+  }
+  .inv-split .inv-slide-count {
+    left: auto;
+    right: 240px;
+    translate: 50% 0;
+  }
+}
+.inv-side-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.inv-side-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0) 55%);
+}
+.inv-side-names {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8vh;
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 2px 18px rgb(0 0 0 / 0.35);
+}
+.inv-side-names p {
+  margin: 0;
+  font-size: clamp(40px, 4.6vw, 84px);
+  line-height: 1.1;
+}
+.inv-side-names span {
+  font-size: 0.6em;
+}
+.inv-side-names .inv-side-date {
+  margin-top: 0.6em;
+  font-size: clamp(13px, 1.1vw, 18px);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
 }
 </style>

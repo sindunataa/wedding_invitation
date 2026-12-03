@@ -12,7 +12,7 @@ import {
   type WidgetElement,
 } from '@wedding/design-schema';
 import { fitImage, fromCenterBox, type Geometry, scaledFontSize } from '@wedding/editor';
-import { type AssetUrlMap, resolveImageSrc } from '@wedding/types';
+import { type AssetUrlMap, resolveImageSrc, streamPlatform, videoEmbed } from '@wedding/types';
 import type { Canvas, FabricObject, Rect, Textbox } from 'fabric';
 import type { Ref } from 'vue';
 
@@ -78,6 +78,12 @@ function widgetDetail(el: WidgetElement): string {
       return [w.allowMaybe && 'Hadir / Tidak / Ragu', w.askPax && 'jumlah orang'].filter(Boolean).join(' · ') || 'Hadir / Tidak';
     case 'wishes':
       return [w.allowAudio && `VN ${w.maxAudioSeconds} dtk`, w.allowVideo && `video ${w.maxVideoSeconds} dtk`].filter(Boolean).join(' · ') || 'Teks saja';
+    case 'stream':
+      return w.url ? `${streamPlatform(w.url) ?? 'Link'} · acara ${w.event}` : 'Tempel link siaran';
+    case 'video':
+      return w.url ? (videoEmbed(w.url) ? `${videoEmbed(w.url)!.provider === 'youtube' ? 'YouTube' : 'Vimeo'}${w.caption ? ` · ${w.caption}` : ''}` : 'Link belum dikenali') : 'Tempel link YouTube/Vimeo';
+    case 'dresscode':
+      return `${w.colors.length} warna`;
   }
 }
 

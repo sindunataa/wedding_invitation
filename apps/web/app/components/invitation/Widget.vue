@@ -65,6 +65,9 @@ const vars = computed(() => {
       :guest-name="guestName"
       :interactive="interactive"
     />
+    <InvitationWidgetStream v-else-if="el.widget.kind === 'stream'" :widget="el.widget" :wedding="wedding" :interactive="interactive" />
+    <InvitationWidgetVideo v-else-if="el.widget.kind === 'video'" :widget="el.widget" :interactive="interactive" />
+    <InvitationWidgetDresscode v-else-if="el.widget.kind === 'dresscode'" :widget="el.widget" :theme="theme" />
     <InvitationWidgetRsvp
       v-else-if="el.widget.kind === 'rsvp'"
       :widget="el.widget"

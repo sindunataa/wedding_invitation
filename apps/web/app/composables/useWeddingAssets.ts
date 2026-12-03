@@ -43,11 +43,12 @@ export function useWeddingAssets(weddingId: MaybeRefOrGetter<string>) {
   function precheck(file: File): string | null {
     const audio = (ASSET_LIMITS.acceptedAudioTypes as readonly string[]).includes(file.type);
     const image = (ASSET_LIMITS.acceptedMimeTypes as readonly string[]).includes(file.type);
+    const video = (ASSET_LIMITS.acceptedVideoTypes as readonly string[]).includes(file.type);
     // Some systems report no type at all; then the server decides from the content.
-    if (file.type && !audio && !image) {
-      return 'Format belum didukung (foto: JPG, PNG, WebP, AVIF, GIF; musik: MP3, M4A, OGG, WAV).';
+    if (file.type && !audio && !image && !video) {
+      return 'Format belum didukung (foto: JPG, PNG, WebP, AVIF, GIF; musik: MP3, M4A, OGG, WAV; video: MP4, MOV, WebM).';
     }
-    const max = audio ? ASSET_LIMITS.maxAudioBytes : ASSET_LIMITS.maxUploadBytes;
+    const max = video ? ASSET_LIMITS.maxVideoBytes : audio ? ASSET_LIMITS.maxAudioBytes : ASSET_LIMITS.maxUploadBytes;
     if (file.size > max) {
       return `Lebih dari ${max / 1024 / 1024} MB.`;
     }

@@ -32,7 +32,7 @@ function onDrop(event: DragEvent) {
 }
 
 const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
-const accept = [...ASSET_LIMITS.acceptedMimeTypes, ...ASSET_LIMITS.acceptedAudioTypes, '.mp3', '.m4a'].join(',');
+const accept = [...ASSET_LIMITS.acceptedMimeTypes, ...ASSET_LIMITS.acceptedAudioTypes, ...ASSET_LIMITS.acceptedVideoTypes, '.mp3', '.m4a', '.mov'].join(',');
 </script>
 
 <template>
@@ -44,12 +44,13 @@ const accept = [...ASSET_LIMITS.acceptedMimeTypes, ...ASSET_LIMITS.acceptedAudio
       @dragleave.prevent="dragging = false"
       @drop.prevent="onDrop"
     >
-      <p class="text-brand-700">Tarik foto ke sini atau</p>
-      <UiButton variant="secondary" class="mt-2" @click="input?.click()">Pilih foto</UiButton>
+      <p class="text-brand-700">Tarik foto, musik, atau video ke sini atau</p>
+      <UiButton variant="secondary" class="mt-2" @click="input?.click()">Pilih file</UiButton>
       <input ref="input" type="file" class="hidden" multiple :accept="accept" @change="onFiles(($event.target as HTMLInputElement).files)" />
       <p class="mt-2 text-xs text-brand-500">
         Foto JPG/PNG/WebP/AVIF/GIF (maks. {{ ASSET_LIMITS.maxUploadBytes / 1024 / 1024 }} MB) · musik MP3/M4A/OGG
-        (maks. {{ ASSET_LIMITS.maxAudioBytes / 1024 / 1024 }} MB)
+        (maks. {{ ASSET_LIMITS.maxAudioBytes / 1024 / 1024 }} MB) · video latar MP4/MOV/WebM (maks.
+        {{ ASSET_LIMITS.maxVideoBytes / 1024 / 1024 }} MB)
       </p>
     </div>
 
@@ -68,7 +69,7 @@ const accept = [...ASSET_LIMITS.acceptedMimeTypes, ...ASSET_LIMITS.acceptedAudio
     </ul>
 
     <p v-if="loadError" class="text-sm text-rose-600">{{ loadError }}</p>
-    <p v-else-if="!assets.length" class="text-sm text-brand-500">Belum ada foto.</p>
+    <p v-else-if="!assets.length" class="text-sm text-brand-500">Belum ada file.</p>
     <p v-else class="text-xs text-brand-500">{{ hint }}</p>
 
     <ul class="grid grid-cols-2 gap-2">
@@ -80,6 +81,10 @@ const accept = [...ASSET_LIMITS.acceptedMimeTypes, ...ASSET_LIMITS.acceptedAudio
           @click="emit('pick', asset)"
         >
           <img v-if="asset.thumbUrl" :src="asset.thumbUrl" :alt="asset.originalName" class="h-full w-full object-cover" loading="lazy" />
+          <span v-else-if="asset.kind === 'video'" class="relative block h-full w-full bg-black">
+            <video :src="`${asset.url}#t=0.5`" class="h-full w-full object-cover" muted playsinline preload="metadata" />
+            <span class="absolute bottom-1 left-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">▶ Video</span>
+          </span>
           <span v-else class="flex h-full flex-col items-center justify-center gap-1 p-2 text-center">
             <span class="text-2xl text-brand-700" aria-hidden="true">♪</span>
             <span class="line-clamp-2 text-xs break-all text-brand-700">{{ asset.originalName }}</span>

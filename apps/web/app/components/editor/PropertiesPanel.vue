@@ -6,6 +6,7 @@ import {
   type DesignSection,
   type FontValue,
   type Opening,
+  type Presentation,
   SECTION_KINDS,
   type SectionKind,
   type Theme,
@@ -20,6 +21,8 @@ const props = defineProps<{
   assets: AssetDto[];
   /** Opening screen settings (edited on the cover section). */
   opening?: Opening;
+  /** Scroll/slides and desktop layout (edited on the cover section). */
+  presentation?: Presentation;
 }>();
 const emit = defineEmits<{
   /** `key` groups quick successive edits into one undo step. */
@@ -28,7 +31,19 @@ const emit = defineEmits<{
   remove: [];
   duplicate: [];
   updateOpening: [opening: Opening, key: string];
+  updatePresentation: [presentation: Presentation, key: string];
 }>();
+
+function setPresentation(key: string, patch: Partial<Presentation>) {
+  if (props.presentation) emit('updatePresentation', { ...props.presentation, ...patch }, `presentation:${key}`);
+}
+
+const imageAssets = computed(() => props.assets.filter((a) => a.kind === 'image'));
+const videoAssets = computed(() => props.assets.filter((a) => a.kind === 'video'));
+const mediaAssets = computed(() => props.assets.filter((a) => a.kind === 'image' || a.kind === 'video'));
+const assetSelect = 'w-full rounded-md border border-brand-100 bg-white px-2 py-1.5 text-sm';
+/** "" → undefined, so clearing a select removes the reference. */
+const asRef = (value: string) => (value ? (value as `asset:${string}`) : undefined);
 
 function setOpening(key: string, patch: Partial<Opening>) {
   if (props.opening) emit('updateOpening', { ...props.opening, ...patch }, `opening:${key}`);
@@ -495,6 +510,62 @@ function applyImageUrl() {
       allow-none
       @update:model-value="(v) => setSection('background', (s) => (s.background.color = v))"
     />
+    <div class="space-y-2 rounded-lg border border-brand-100 p-3">
+      <h3 class="text-sm font-semibold text-brand-900">Latar foto / video</h3>
+      <div class="space-y-1">
+        <label for="prop-bg-image" class="block text-xs font-medium text-brand-700">Foto latar</label>
+        <select
+          id="prop-bg-image"
+          :value="section.background.image ?? ''"
+          :class="assetSelect"
+          @change="setSection('bg-image', (s) => (s.background.image = asRef(($event.target as HTMLSelectElement).value)))"
+        >
+          <option value="">Tanpa foto</option>
+          <option v-for="a in imageAssets" :key="a.id" :value="a.ref">{{ a.originalName }}</option>
+        </select>
+      </div>
+      <div class="space-y-1">
+        <label for="prop-bg-video" class="block text-xs font-medium text-brand-700">Video latar</label>
+        <select
+          id="prop-bg-video"
+          :value="section.background.video ?? ''"
+          :class="assetSelect"
+          @change="setSection('bg-video', (s) => (s.background.video = asRef(($event.target as HTMLSelectElement).value)))"
+        >
+          <option value="">Tanpa video</option>
+          <option v-for="a in videoAssets" :key="a.id" :value="a.ref">{{ a.originalName }}</option>
+        </select>
+        <p class="text-xs text-brand-500">
+          Unggah video di tab Media (MP4/MOV/WebM, maks. 40 MB; 720p cukup). Video diputar tanpa suara dan berulang;
+          foto latar tampil sampai video siap. Di kanvas editor hanya foto/warna yang terlihat; video tampil di pratinjau.
+        </p>
+      </div>
+      <label class="flex items-center gap-2 text-sm text-brand-900">
+        <input
+          type="checkbox"
+          :checked="!!section.background.overlay"
+          @change="setSection('bg-overlay', (s) => (s.background.overlay = ($event.target as HTMLInputElement).checked ? { color: '#000000', opacity: 0.4 } : undefined))"
+        />
+        Lapisan gelap agar teks terbaca
+      </label>
+      <template v-if="section.background.overlay">
+        <EditorColorField
+          label="Warna lapisan"
+          :model-value="section.background.overlay.color"
+          :theme="theme"
+          @update:model-value="(v) => v && setSection('bg-overlay-color', (s) => { if (s.background.overlay) s.background.overlay.color = v })"
+        />
+        <EditorNumberField
+          label="Kepekatan lapisan"
+          suffix="%"
+          :model-value="Math.round(section.background.overlay.opacity * 100)"
+          :min="0"
+          :max="100"
+          :step="5"
+          @update:model-value="(v) => setSection('bg-overlay-opacity', (s) => { if (s.background.overlay) s.background.overlay.opacity = Math.min(1, Math.max(0, v / 100)) })"
+        />
+      </template>
+    </div>
     <label class="flex items-center gap-2 text-sm text-brand-900">
       <input
         type="checkbox"
@@ -523,6 +594,35 @@ function applyImageUrl() {
         Tamu melihat sampul ini dulu dengan ornamen bergerak; setelah tombol diklik, ornamen terbang dan undangan
         terbuka dengan efek zoom (musik ikut mulai).
       </p>
+    </div>
+    <div v-if="section.kind === 'cover' && presentation" class="space-y-2 rounded-lg border border-brand-100 p-3">
+      <h3 class="text-sm font-semibold text-brand-900">Tampilan undangan</h3>
+      <fieldset class="space-y-1">
+        <legend class="text-xs font-medium text-brand-700">Cara tamu berpindah section</legend>
+        <label class="flex items-center gap-2 text-sm"><input type="radio" name="pres-mode" :checked="presentation.mode === 'scroll'" @change="setPresentation('mode', { mode: 'scroll' })" /> Scroll biasa</label>
+        <label class="flex items-center gap-2 text-sm"><input type="radio" name="pres-mode" :checked="presentation.mode === 'slides'" @change="setPresentation('mode', { mode: 'slides' })" /> Slide: satu section satu layar</label>
+      </fieldset>
+      <fieldset class="space-y-1">
+        <legend class="text-xs font-medium text-brand-700">Di layar lebar (laptop/PC)</legend>
+        <label class="flex items-center gap-2 text-sm"><input type="radio" name="pres-desktop" :checked="presentation.desktop === 'center'" @change="setPresentation('desktop', { desktop: 'center' })" /> Undangan di tengah</label>
+        <label class="flex items-center gap-2 text-sm"><input type="radio" name="pres-desktop" :checked="presentation.desktop === 'split'" @change="setPresentation('desktop', { desktop: 'split' })" /> Terbelah: foto/video besar di kiri</label>
+      </fieldset>
+      <div v-if="presentation.desktop === 'split'" class="space-y-1">
+        <label for="prop-side-media" class="block text-xs font-medium text-brand-700">Foto/video panel kiri</label>
+        <select
+          id="prop-side-media"
+          :value="presentation.sideMedia ?? ''"
+          :class="assetSelect"
+          @change="setPresentation('side', { sideMedia: asRef(($event.target as HTMLSelectElement).value) })"
+        >
+          <option value="">Sama dengan latar sampul</option>
+          <option v-for="a in mediaAssets" :key="a.id" :value="a.ref">{{ a.kind === 'video' ? '▶ ' : '' }}{{ a.originalName }}</option>
+        </select>
+      </div>
+      <label class="flex items-center gap-2 text-sm">
+        <input type="checkbox" :checked="presentation.menu" @change="setPresentation('menu', { menu: ($event.target as HTMLInputElement).checked })" />
+        Menu navigasi (lompat ke section)
+      </label>
     </div>
     <p class="text-xs text-brand-500">Klik elemen di kanvas atau di daftar layer untuk mengubahnya.</p>
   </div>

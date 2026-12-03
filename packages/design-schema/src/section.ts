@@ -26,6 +26,11 @@ export const sectionBackgroundSchema = z.object({
   color: colorValueSchema.optional(),
   image: assetRefSchema.optional(),
   imageFit: z.enum(['cover', 'contain', 'repeat']).default('cover'),
+  /**
+   * Uploaded video playing behind the section (muted, looping, only while on screen). The image,
+   * when set, is shown until the video plays and wherever video cannot play.
+   */
+  video: assetRefSchema.optional(),
   overlay: z
     .object({
       color: colorValueSchema,

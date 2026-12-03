@@ -15,9 +15,12 @@ export const ASSET_LIMITS = {
   /** Audio (background music) is stored as uploaded. */
   maxAudioBytes: 12 * 1024 * 1024,
   acceptedAudioTypes: ['audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/ogg', 'audio/wav', 'audio/webm', 'audio/flac'] as const,
+  /** Background video (sections, the desktop side panel) is stored as uploaded, without sound needs. */
+  maxVideoBytes: 40 * 1024 * 1024,
+  acceptedVideoTypes: ['video/mp4', 'video/webm', 'video/quicktime'] as const,
 } as const;
 
-export type AssetKind = 'image' | 'audio';
+export type AssetKind = 'image' | 'audio' | 'video';
 
 export interface AssetDto {
   id: string;
@@ -27,7 +30,7 @@ export interface AssetDto {
   url: string;
   /** Images only. */
   thumbUrl: string | null;
-  /** Images only (0 for audio). */
+  /** Images only (0 for audio and video). */
   width: number;
   height: number;
   mimeType: string;
@@ -40,7 +43,7 @@ export interface AssetDto {
 export interface AssetUrlDto {
   url: string;
   kind: AssetKind;
-  /** 0 for audio. */
+  /** 0 for audio and video. */
   width: number;
   height: number;
 }

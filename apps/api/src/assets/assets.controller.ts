@@ -28,11 +28,11 @@ export class AssetsController {
     return this.assets.list(id, auth.user.id);
   }
 
-  /** multipart/form-data with one image in the field "file". */
+  /** multipart/form-data with one file (photo, music or background video) in the field "file". */
   @Post()
   @UseInterceptors(
     FileInterceptor('file', {
-      limits: { fileSize: Math.max(ASSET_LIMITS.maxUploadBytes, ASSET_LIMITS.maxAudioBytes), files: 1, fields: 5 },
+      limits: { fileSize: Math.max(ASSET_LIMITS.maxUploadBytes, ASSET_LIMITS.maxAudioBytes, ASSET_LIMITS.maxVideoBytes), files: 1, fields: 5 },
     }),
   )
   async upload(

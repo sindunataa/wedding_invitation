@@ -62,3 +62,4 @@ export * from './asset';
 export * from './wish';
 export * from './guest';
 export * from './checkin';
+export * from './embed';

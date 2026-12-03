@@ -69,8 +69,10 @@ export function collectAssetIds(doc: DesignDocument): string[] {
   const add = (src: string | undefined) => {
     if (src?.startsWith('asset:')) ids.add(src.slice('asset:'.length));
   };
+  add(doc.presentation?.sideMedia);
   for (const section of doc.sections) {
     add(section.background.image);
+    add(section.background.video);
     for (const element of section.elements) {
       if (element.type === 'image') add(element.src);
       if (element.type === 'widget') {

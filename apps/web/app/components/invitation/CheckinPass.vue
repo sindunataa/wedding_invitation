@@ -84,6 +84,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.22);
   cursor: pointer;
 }
+/* In the split desktop layout the invitation column sits on the right. */
+@media (min-width: 960px) {
+  .inv-split .checkin-fab {
+    left: max(16px, calc(100vw - 480px + 16px));
+  }
+}
 .checkin-fab svg {
   width: 1.3em;
   height: 1.3em;

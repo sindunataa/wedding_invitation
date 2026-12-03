@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import type { ColorValue, FontValue, Theme, WidgetElement } from '@wedding/design-schema';
-import { type AssetDto, whatsappNumber } from '@wedding/types';
+import { type AssetDto, streamPlatform, videoEmbed, whatsappNumber } from '@wedding/types';
 
 /** Settings of one widget. Every change goes through `update` (with a key for undo grouping). */
 const props = defineProps<{ el: WidgetElement; theme: Theme; assets: AssetDto[] }>();
 const emit = defineEmits<{ update: [mutate: (el: WidgetElement) => void, key: string] }>();
 
 const w = computed(() => props.el.widget);
+// Typed views of the newer widgets (narrowing in long template blocks is unreliable in vue-tsc).
+const stream = computed(() => (w.value.kind === 'stream' ? w.value : null));
+const video = computed(() => (w.value.kind === 'video' ? w.value : null));
+const dress = computed(() => (w.value.kind === 'dresscode' ? w.value : null));
+const isHttps = (v: string) => /^https:\/\/\S+$/.test(v);
 const set = (key: string, mutate: (el: WidgetElement) => void) => emit('update', mutate, `widget:${key}`);
 const byRef = computed(() => new Map(props.assets.map((a) => [a.ref as string, a])));
 
@@ -22,14 +27,14 @@ const label = 'block text-xs font-medium text-brand-700';
 
 <template>
   <section class="space-y-4">
-    <!-- countdown / map: which event -->
-    <div v-if="w.kind === 'countdown' || w.kind === 'map'" class="space-y-1">
+    <!-- countdown / map / stream: which event -->
+    <div v-if="w.kind === 'countdown' || w.kind === 'map' || w.kind === 'stream'" class="space-y-1">
       <label :class="label" for="w-event">Acara</label>
       <select
         id="w-event"
         :value="w.event"
         :class="input"
-        @change="set('event', (e) => { if (e.widget.kind === 'countdown' || e.widget.kind === 'map') e.widget.event = ($event.target as HTMLSelectElement).value })"
+        @change="set('event', (e) => { if (e.widget.kind === 'countdown' || e.widget.kind === 'map' || e.widget.kind === 'stream') e.widget.event = ($event.target as HTMLSelectElement).value })"
       >
         <option v-for="o in WIDGET_EVENT_OPTIONS" :key="o.value" :value="o.value">{{ o.label }}</option>
       </select>
@@ -156,6 +161,62 @@ const label = 'block text-xs font-medium text-brand-700';
       <label class="flex items-center gap-2 text-sm"><input type="checkbox" :checked="w.allowVideo" @change="set('allowVideo', (e) => { if (e.widget.kind === 'wishes') e.widget.allowVideo = ($event.target as HTMLInputElement).checked })" /> ◉ Izinkan video bulat</label>
       <EditorNumberField v-if="w.allowVideo" label="Durasi maks. video" suffix="detik" :model-value="w.maxVideoSeconds" :min="5" :max="60" :step="5" @update:model-value="(v) => set('maxVideo', (e) => { if (e.widget.kind === 'wishes') e.widget.maxVideoSeconds = Math.round(v) })" />
       <p class="text-xs text-brand-500">Ucapan yang masuk bisa disembunyikan atau dihapus di tab Ucapan pada halaman kelola undangan.</p>
+    </template>
+
+    <!-- live stream -->
+    <template v-if="stream">
+      <UiTextField
+        :model-value="stream!.url"
+        label="Link siaran (YouTube, Instagram, Zoom, Google Meet…)"
+        placeholder="https://"
+        :error="stream!.url && !isHttps(stream!.url) ? 'Link harus diawali https://' : undefined"
+        @update:model-value="(v: string) => set('url', (e) => { if (e.widget.kind === 'stream') e.widget.url = v.trim().slice(0, 500) })"
+      />
+      <p v-if="stream!.url && streamPlatform(stream!.url)" class="text-xs text-brand-500">Terdeteksi: {{ streamPlatform(stream!.url) }}</p>
+      <UiTextField :model-value="stream!.buttonText" label="Teks tombol" @update:model-value="(v: string) => set('streamButton', (e) => { if (e.widget.kind === 'stream') e.widget.buttonText = v.slice(0, 40) })" />
+      <UiTextField :model-value="stream!.note" label="Keterangan" @update:model-value="(v: string) => set('streamNote', (e) => { if (e.widget.kind === 'stream') e.widget.note = v.slice(0, 240) })" />
+    </template>
+
+    <!-- video -->
+    <template v-if="video">
+      <UiTextField
+        :model-value="video!.url"
+        label="Link YouTube atau Vimeo"
+        placeholder="https://youtu.be/…"
+        :error="video!.url && !videoEmbed(video!.url) ? 'Link belum dikenali. Pakai link YouTube atau Vimeo.' : undefined"
+        @update:model-value="(v: string) => set('videoUrl', (e) => { if (e.widget.kind === 'video') e.widget.url = v.trim().slice(0, 500) })"
+      />
+      <UiTextField :model-value="video!.caption" label="Keterangan di bawah video (opsional)" @update:model-value="(v: string) => set('videoCaption', (e) => { if (e.widget.kind === 'video') e.widget.caption = v.slice(0, 120) })" />
+      <p class="text-xs text-brand-500">Video baru dimuat saat tamu menekan putar, jadi undangan tetap ringan.</p>
+    </template>
+
+    <!-- dress code -->
+    <template v-if="dress">
+      <UiTextField :model-value="dress.note" label="Keterangan" @update:model-value="(v: string) => set('dressNote', (e) => { if (e.widget.kind === 'dresscode') e.widget.note = v.slice(0, 240) })" />
+      <div class="space-y-2">
+        <p :class="label">Warna</p>
+        <div v-for="(c, i) in dress.colors" :key="i" class="flex items-end gap-2">
+          <div class="flex-1">
+            <EditorColorField :label="`Warna ${i + 1}`" :model-value="c" :theme="theme" @update:model-value="(v?: ColorValue) => v && set(`dressColor${i}`, (e) => { if (e.widget.kind === 'dresscode') e.widget.colors[i] = v })" />
+          </div>
+          <button
+            type="button"
+            class="mb-1 rounded px-2 py-1 text-xs text-red-700 hover:bg-red-50 disabled:opacity-40"
+            :disabled="dress.colors.length <= 1"
+            @click="set('dressRemove', (e) => { if (e.widget.kind === 'dresscode' && e.widget.colors.length > 1) e.widget.colors.splice(i, 1) })"
+          >
+            Hapus
+          </button>
+        </div>
+        <button
+          v-if="dress.colors.length < 8"
+          type="button"
+          class="text-sm font-semibold text-brand-700 hover:underline"
+          @click="set('dressAdd', (e) => { if (e.widget.kind === 'dresscode' && e.widget.colors.length < 8) e.widget.colors.push('$muted') })"
+        >
+          + Tambah warna
+        </button>
+      </div>
     </template>
 
     <!-- rsvp -->

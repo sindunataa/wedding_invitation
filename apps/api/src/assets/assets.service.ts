@@ -16,7 +16,7 @@ import { STORAGE, type Storage } from '../storage/storage';
 import { WeddingsService } from '../weddings/weddings.service';
 import { AssetsRepository } from './assets.repository';
 import { InvalidImageError, processImage } from './image-processor';
-import { audioExtension, sniffMedia } from './media-sniffer';
+import { audioExtension, hasVideoTrack, sniffMedia } from './media-sniffer';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -54,8 +54,11 @@ export class AssetsService {
       throw new UnprocessableEntityException(`Maksimal ${ASSET_LIMITS.maxWeddingAssets} file per undangan. Hapus yang tidak dipakai.`);
     }
 
-    // Audio (background music) is stored as uploaded; its container decides the type.
+    // Audio (background music) and video (backgrounds) are stored as uploaded; the content decides.
     const media = sniffMedia(file.buffer);
+    if (media && hasVideoTrack(file.buffer, media)) {
+      return this.storeVideo(weddingId, ownerId, file, usage.bytes, media.mime, media.ext);
+    }
     if (media) {
       return this.storeAudio(weddingId, ownerId, file, usage.bytes, media.mime, audioExtension(media));
     }
@@ -149,6 +152,46 @@ export class AssetsService {
           kind: 'audio',
           originalName: file.originalName.slice(0, 200) || 'audio',
           mimeType: storedMime,
+          width: 0,
+          height: 0,
+          sizeBytes: file.size,
+          storageKey,
+          thumbKey: null,
+        }),
+      );
+    } catch (err) {
+      await this.storage.delete([storageKey]).catch(() => undefined);
+      throw err;
+    }
+  }
+
+  /** Background video: kept as uploaded (no transcoding), played muted by the invitation. */
+  private async storeVideo(
+    weddingId: string,
+    ownerId: string,
+    file: UploadedImage,
+    usedBytes: number,
+    mime: string,
+    ext: string,
+  ): Promise<AssetDto> {
+    if (file.size > ASSET_LIMITS.maxVideoBytes) {
+      throw new PayloadTooLargeException(`Ukuran video maksimal ${ASSET_LIMITS.maxVideoBytes / 1024 / 1024} MB. Perkecil resolusinya (720p cukup untuk latar).`);
+    }
+    if (usedBytes + file.size > ASSET_LIMITS.maxWeddingBytes) {
+      throw new UnprocessableEntityException('Kuota penyimpanan undangan ini penuh. Hapus file yang tidak dipakai.');
+    }
+    const id = randomUUID();
+    const storageKey = `weddings/${weddingId}/assets/${id}.${ext}`;
+    await this.storage.put(storageKey, file.buffer, mime);
+    try {
+      return this.toDto(
+        await this.repo.create({
+          id,
+          weddingId,
+          ownerId,
+          kind: 'video',
+          originalName: file.originalName.slice(0, 200) || 'video',
+          mimeType: mime,
           width: 0,
           height: 0,
           sizeBytes: file.size,

@@ -12,7 +12,7 @@ const props = defineProps<{
 const images = computed(() =>
   props.widget.images
     .map((ref) => ({ ref, url: resolveAssetUrl(ref, props.assets), kind: props.assets[ref.slice(6)]?.kind }))
-    .filter((img): img is { ref: string; url: string; kind: 'image' } => !!img.url && img.kind !== 'audio'),
+    .filter((img): img is { ref: string; url: string; kind: 'image' } => !!img.url && img.kind === 'image'),
 );
 
 // ---- lightbox

@@ -94,6 +94,19 @@ describe('applyTemplateTo', () => {
     valid(document);
   });
 
+  it("follows each template's presentation unless the couple changed it", () => {
+    const sinema = findTemplate('sinema')!;
+    const laras = findTemplate('laras')!;
+    const cinematic = applyTemplateTo(decorated(), sinema, 'senja').document;
+    expect(cinematic.presentation).toEqual({ mode: 'slides', desktop: 'split', menu: true });
+    // Untouched: switching on gives the next template's default (Laras scrolls, centred).
+    expect(applyTemplateTo(cinematic, laras, 'marun').document.presentation).toBeUndefined();
+    // Changed by the couple: kept.
+    const chosen = { ...cinematic, presentation: { mode: 'scroll' as const, desktop: 'split' as const, menu: true } };
+    expect(applyTemplateTo(chosen, laras, 'marun').document.presentation).toEqual({ mode: 'scroll', desktop: 'split', menu: true });
+    valid(applyTemplateTo(chosen, laras, 'marun').document);
+  });
+
   it('keeps the opening screen setting across templates', () => {
     const doc = decorated();
     doc.opening = { enabled: false, buttonText: 'Silakan masuk' };

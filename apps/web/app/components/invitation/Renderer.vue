@@ -42,8 +42,13 @@ const props = withDefaults(
     animate?: boolean;
     /** Holds back entrance animations and parallax (behind the opening screen) until it turns false. */
     paused?: boolean;
+    /**
+     * Slides mode: every section fills at least one screen (its design centred, its background
+     * stretched to the edges) and the page snaps section by section.
+     */
+    slides?: boolean;
   }>(),
-  { assets: () => ({}), wedding: undefined, guestLink: undefined, animate: true, paused: false },
+  { assets: () => ({}), wedding: undefined, guestLink: undefined, animate: true, paused: false, slides: false },
 );
 
 /** Fabric's line height is fontSize × lineHeight × 1.13; CSS needs the same factor to match. */
@@ -59,11 +64,19 @@ const sections = computed(() => visibleSections(props.document));
 const u = (units: number) => cqw(units, width.value);
 const color = (value: ColorValue | undefined) => (value ? resolveColor(value, theme.value) : undefined);
 
+/** The section's background video URL (uploaded videos only). */
+function videoOf(section: DesignSection): string | null {
+  const ref = section.background.video;
+  const asset = ref?.startsWith('asset:') ? props.assets[ref.slice('asset:'.length)] : undefined;
+  return asset?.kind === 'video' ? asset.url : null;
+}
+
 function sectionStyle(section: DesignSection) {
   const bg = section.background;
   const image = resolveAssetUrl(bg.image, props.assets);
   return {
-    height: u(section.height),
+    // In slides mode the section grows to the screen and centres its design box (see .inv-box).
+    ...(props.slides ? { minHeight: '100svh' } : { height: u(section.height) }),
     backgroundColor: color(bg.color) ?? theme.value.colors.background,
     backgroundImage: image ? `url("${image}")` : undefined,
     backgroundSize: bg.imageFit === 'repeat' ? 'auto' : bg.imageFit,
@@ -271,70 +284,111 @@ async function start() {
   }
 }
 onBeforeUnmount(() => cleanup?.());
+
+/**
+ * Background videos play only while their section is on screen (battery, data, and phones limit
+ * how many videos may play at once). Thumbnails (animate=false) never play.
+ */
+let videoObserver: IntersectionObserver | undefined;
+function watchVideos() {
+  videoObserver?.disconnect();
+  if (!props.animate || !root.value || typeof IntersectionObserver === 'undefined') return;
+  const videos = [...root.value.querySelectorAll<HTMLVideoElement>('.inv-bg-video')];
+  if (!videos.length) return;
+  videoObserver = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        const v = e.target as HTMLVideoElement;
+        if (e.isIntersecting) void v.play().catch(() => undefined);
+        else v.pause();
+      }
+    },
+    { threshold: 0.15 },
+  );
+  videos.forEach((v) => videoObserver!.observe(v));
+}
+onMounted(() => nextTick(watchVideos));
+watch(() => sections.value.map((s) => s.background.video ?? '').join('|'), () => nextTick(watchVideos));
+onBeforeUnmount(() => videoObserver?.disconnect());
 </script>
 
 <template>
-  <div ref="root" class="inv-root" :data-animate="animate ? '' : undefined">
+  <div ref="root" class="inv-root" :data-animate="animate ? '' : undefined" :data-slides="slides ? '' : undefined">
     <section
       v-for="section in sections"
       :key="section.id"
       class="inv-section"
       :data-kind="section.kind"
+      :data-section="section.id"
       :style="sectionStyle(section)"
     >
+      <video
+        v-if="videoOf(section)"
+        class="inv-bg-video"
+        :src="videoOf(section)!"
+        :poster="resolveAssetUrl(section.background.image, assets) ?? undefined"
+        muted
+        loop
+        playsinline
+        disablepictureinpicture
+        :preload="animate ? 'auto' : 'metadata'"
+        aria-hidden="true"
+      />
       <div
         v-if="section.background.overlay"
         class="inv-overlay"
         :style="{ backgroundColor: color(section.background.overlay.color), opacity: section.background.overlay.opacity }"
         aria-hidden="true"
       />
-      <div
-        v-for="el in section.elements"
-        :key="el.id"
-        class="inv-el"
-        :data-type="el.type"
-        :data-ornament="el.type === 'image' ? (ornamentIdOf(el.src) ?? undefined) : undefined"
-        :style="boxStyle(el)"
-      >
-        <div class="inv-par" :data-parallax="animate && el.parallax ? el.parallax : undefined">
-          <div class="inv-rot" :style="rotStyle(el)">
-            <div
-              class="inv-anim"
-              :data-anim="animate && animated(el.animation) ? el.animation.type : undefined"
-              :data-duration="el.animation?.duration"
-              :data-delay="el.animation?.delay"
-              :data-easing="el.animation?.easing"
-            >
-              <p v-if="el.type === 'text'" class="inv-text" :style="textStyle(el)">
-                <template v-if="animate && el.animation?.type === 'letters'">
-                  <template v-for="(part, i) in words(text(el))" :key="i">
-                    <template v-if="part.space">{{ part.text }}</template>
-                    <span v-else class="inv-word"><span v-for="(ch, j) in part.chars" :key="j" class="inv-char">{{ ch }}</span></span>
+      <div class="inv-box" :style="{ height: u(section.height) }">
+        <div
+          v-for="el in section.elements"
+          :key="el.id"
+          class="inv-el"
+          :data-type="el.type"
+          :data-ornament="el.type === 'image' ? (ornamentIdOf(el.src) ?? undefined) : undefined"
+          :style="boxStyle(el)"
+        >
+          <div class="inv-par" :data-parallax="animate && el.parallax ? el.parallax : undefined">
+            <div class="inv-rot" :style="rotStyle(el)">
+              <div
+                class="inv-anim"
+                :data-anim="animate && animated(el.animation) ? el.animation.type : undefined"
+                :data-duration="el.animation?.duration"
+                :data-delay="el.animation?.delay"
+                :data-easing="el.animation?.easing"
+              >
+                <p v-if="el.type === 'text'" class="inv-text" :style="textStyle(el)">
+                  <template v-if="animate && el.animation?.type === 'letters'">
+                    <template v-for="(part, i) in words(text(el))" :key="i">
+                      <template v-if="part.space">{{ part.text }}</template>
+                      <span v-else class="inv-word"><span v-for="(ch, j) in part.chars" :key="j" class="inv-char">{{ ch }}</span></span>
+                    </template>
                   </template>
-                </template>
-                <template v-else>{{ text(el) }}</template>
-              </p>
-              <img
-                v-else-if="el.type === 'image' && imageSrc(el)"
-                class="inv-img"
-                :src="imageSrc(el)!"
-                :alt="el.alt"
-                loading="lazy"
-                decoding="async"
-                :style="{ objectFit: el.fit, borderRadius: u(Math.min(el.borderRadius, el.width / 2, el.height / 2)) }"
-              />
-              <div v-else-if="el.type === 'shape'" class="inv-shape" :style="shapeStyle(el)" aria-hidden="true" />
-              <InvitationWidget
-                v-else-if="el.type === 'widget'"
-                :el="el"
-                :theme="theme"
-                :canvas-width="width"
-                :wedding="wedding"
-                :assets="assets"
-                :interactive="animate"
-                :guest-name="guestName"
-                :guest-link="guestLink"
-              />
+                  <template v-else>{{ text(el) }}</template>
+                </p>
+                <img
+                  v-else-if="el.type === 'image' && imageSrc(el)"
+                  class="inv-img"
+                  :src="imageSrc(el)!"
+                  :alt="el.alt"
+                  loading="lazy"
+                  decoding="async"
+                  :style="{ objectFit: el.fit, borderRadius: u(Math.min(el.borderRadius, el.width / 2, el.height / 2)) }"
+                />
+                <div v-else-if="el.type === 'shape'" class="inv-shape" :style="shapeStyle(el)" aria-hidden="true" />
+                <InvitationWidget
+                  v-else-if="el.type === 'widget'"
+                  :el="el"
+                  :theme="theme"
+                  :canvas-width="width"
+                  :wedding="wedding"
+                  :assets="assets"
+                  :interactive="animate"
+                  :guest-name="guestName"
+                  :guest-link="guestLink"
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -355,6 +409,23 @@ onBeforeUnmount(() => cleanup?.());
 .inv-overlay {
   position: absolute;
   inset: 0;
+}
+.inv-bg-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+/* The section's design, at its own height; in slides mode centred in a screen-tall section. */
+.inv-box {
+  position: relative;
+  width: 100%;
+}
+.inv-root[data-slides] .inv-section {
+  display: flex;
+  align-items: center;
 }
 .inv-el {
   position: absolute;

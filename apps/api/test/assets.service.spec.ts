@@ -186,6 +186,41 @@ describe('AssetsService audio', () => {
   });
 });
 
+describe('AssetsService video', () => {
+  /** An MP4/MOV skeleton: ftyp box, then a handler box of the given type (all the sniffer reads). */
+  const mp4 = (brand: string, handler: 'vide' | 'soun') =>
+    Buffer.concat([
+      Buffer.from(`\x00\x00\x00\x18ftyp${brand}\x00\x00\x00\x00isom`, 'latin1'),
+      Buffer.from(`\x00\x00\x00\x21hdlr\x00\x00\x00\x00\x00\x00\x00\x00${handler}`, 'latin1'),
+      Buffer.alloc(2048),
+    ]);
+
+  it('stores background video as uploaded and tells it apart from music in an MP4 container', async () => {
+    const { service } = setup();
+    const video = await service.upload(WEDDING, OWNER, file(mp4('isom', 'vide'), 'pantai.mp4'));
+    expect(video).toMatchObject({ kind: 'video', mimeType: 'video/mp4', thumbUrl: null });
+    expect(video.url).toMatch(/\.mp4$/);
+    const music = await service.upload(WEDDING, OWNER, file(mp4('isom', 'soun'), 'lagu.mp4'));
+    expect(music).toMatchObject({ kind: 'audio', mimeType: 'audio/mp4' });
+    const iphone = await service.upload(WEDDING, OWNER, file(mp4('qt  ', 'vide'), 'IMG_0001.MOV'));
+    expect(iphone).toMatchObject({ kind: 'video', mimeType: 'video/quicktime' });
+    expect(iphone.url).toMatch(/\.mov$/);
+    expect((await service.urlMap(WEDDING, [video.id]))[video.id]?.kind).toBe('video');
+  });
+
+  it('recognises WebM video by its codec', async () => {
+    const { service } = setup();
+    const webm = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.from('....V_VP9....', 'latin1'), Buffer.alloc(512)]);
+    expect(await service.upload(WEDDING, OWNER, file(webm, 'latar.webm'))).toMatchObject({ kind: 'video', mimeType: 'video/webm' });
+  });
+
+  it('limits video size separately', async () => {
+    const { service } = setup();
+    const big = { buffer: mp4('isom', 'vide'), originalName: 'besar.mp4', size: ASSET_LIMITS.maxVideoBytes + 1 };
+    await expect(service.upload(WEDDING, OWNER, big)).rejects.toBeInstanceOf(PayloadTooLargeException);
+  });
+});
+
 describe('LocalStorage', () => {
   it('refuses keys that escape the folder', async () => {
     const storage = new LocalStorage(dir, 'http://x/files');

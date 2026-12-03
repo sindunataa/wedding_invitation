@@ -96,12 +96,19 @@ export const shapeElementSchema = z.object({
  * Interactive blocks of an invitation (countdown, gallery, ...). The canvas shows a placeholder;
  * the public renderer draws the real thing with the wedding's data.
  */
-export const WIDGET_KINDS = ['countdown', 'gallery', 'map', 'music', 'gift', 'story', 'wishes', 'rsvp'] as const;
+export const WIDGET_KINDS = ['countdown', 'gallery', 'map', 'music', 'gift', 'story', 'wishes', 'rsvp', 'stream', 'video', 'dresscode'] as const;
 export type WidgetKind = (typeof WIDGET_KINDS)[number];
 
 /** Which event a widget is about, as its placeholder key ("akad", "resepsi", "ngunduh_mantu"). */
 const eventKeySchema = z.string().regex(/^[a-z_]{1,30}$/).default('akad');
 const shortText = (max: number, fallback: string) => z.string().max(max).default(fallback);
+/** An https link the couple pastes (live stream, YouTube...); empty until they do. */
+const linkSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .regex(/^(https:\/\/\S+)?$/, 'Link harus diawali https://')
+  .default('');
 
 export const widgetStyleSchema = z.object({
   fontFamily: fontValueSchema.default('$body'),
@@ -189,6 +196,27 @@ export const widgetSchema = z.discriminatedUnion('kind', [
       .max(24)
       .regex(/^[0-9+()\s-]*$/, 'Nomor WhatsApp hanya boleh berisi angka')
       .default(''),
+  }),
+  z.object({
+    kind: z.literal('stream'),
+    /** YouTube Live, Instagram, Zoom, Google Meet, ... */
+    url: linkSchema,
+    /** Which event is streamed (its date and time are shown). */
+    event: eventKeySchema,
+    buttonText: shortText(40, 'Tonton Siaran Langsung'),
+    note: shortText(240, 'Bagi yang berhalangan hadir, saksikan momen bahagia kami secara langsung.'),
+  }),
+  z.object({
+    kind: z.literal('video'),
+    /** YouTube or Vimeo link (watch, share or embed form). */
+    url: linkSchema,
+    caption: shortText(120, ''),
+  }),
+  z.object({
+    kind: z.literal('dresscode'),
+    /** Theme tokens or hex colours shown as swatches. */
+    colors: z.array(colorValueSchema).min(1).max(8).default(['$primary', '$secondary', '$accent']),
+    note: shortText(240, 'Kami mengundang Anda mengenakan pakaian dengan warna-warna berikut.'),
   }),
 ]);
 

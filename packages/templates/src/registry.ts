@@ -8,13 +8,14 @@ import { kencana } from './kencana';
 import { laras } from './laras';
 import { minimalis } from './minimalis';
 import { sakinah } from './sakinah';
+import { sinema } from './sinema';
 import { tamanSari } from './taman-sari';
 import { tipografi } from './tipografi';
 import { wastra } from './wastra';
 import type { TemplateCategory, TemplateDefinition, TemplateVariant } from './types';
 
 /** Every built-in template, in gallery order. */
-export const TEMPLATES: readonly TemplateDefinition[] = [bohemia, gelora, wastra, sakinah, kencana, inai, tamanSari, laras, jawa, brutalism, minimalis, tipografi];
+export const TEMPLATES: readonly TemplateDefinition[] = [sinema, bohemia, gelora, wastra, sakinah, kencana, inai, tamanSari, laras, jawa, brutalism, minimalis, tipografi];
 
 export function findTemplate(id: string): TemplateDefinition | undefined {
   return TEMPLATES.find((t) => t.id === id);
@@ -40,6 +41,7 @@ export function buildTemplateDocument(template: TemplateDefinition, variantId?: 
         canvas: { width: 1080 },
         theme: variant.theme,
         sections: template.sections,
+        ...(template.presentation ? { presentation: template.presentation } : {}),
         source: { templateId: template.id, variantId: variant.id },
       }),
     ),
