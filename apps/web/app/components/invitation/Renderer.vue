@@ -53,9 +53,27 @@ const props = withDefaults(
      * scrolling for reduced-motion visitors, thumbnails, or when GSAP fails to load.
      */
     horizontal?: boolean;
+    /**
+     * Full-screen desktop layout: from 960 px, section backgrounds and elements marked `bleed`
+     * reach the screen edges. The column itself must sit in the middle of the screen.
+     */
+    bleed?: boolean;
+    /** Play videos (backgrounds, videos in photo slots); defaults to `animate`. */
+    videos?: boolean;
   }>(),
-  { assets: () => ({}), wedding: undefined, guestLink: undefined, animate: true, paused: false, slides: false, horizontal: false },
+  {
+    assets: () => ({}),
+    wedding: undefined,
+    guestLink: undefined,
+    animate: true,
+    paused: false,
+    slides: false,
+    horizontal: false,
+    bleed: false,
+    videos: undefined,
+  },
 );
+const playVideos = computed(() => props.videos ?? props.animate);
 
 /** Sections fill the screen with their design centred (slides and sideways modes). */
 const screenFit = computed(() => props.slides || props.horizontal);
@@ -102,7 +120,15 @@ const boxStyle = (el: DesignElement) => ({
   width: u(el.width),
   height: u(el.height),
   opacity: el.opacity,
+  // Full-screen layout: the margins kept from the screen edges (see .inv-el--bleed).
+  ...(props.bleed && el.bleed ? { '--bleed-l': u(el.x), '--bleed-r': u(width.value - el.x - el.width) } : {}),
 });
+
+/** The section's colour and image again, on a layer as wide as the screen (full-screen layout). */
+function bleedStyle(section: DesignSection) {
+  const { backgroundColor, backgroundImage, backgroundSize, backgroundRepeat, backgroundPosition } = sectionStyle(section);
+  return { backgroundColor, backgroundImage, backgroundSize, backgroundRepeat, backgroundPosition };
+}
 const rotStyle = (el: DesignElement) => (el.rotation ? { transform: `rotate(${el.rotation}deg)` } : undefined);
 const animated = (a: Animation | undefined): a is Animation => !!a && a.type !== 'none';
 
@@ -164,6 +190,12 @@ function shapeStyle(el: ShapeElement) {
 
 function imageSrc(el: ImageElement): string | null {
   return resolveImageSrc(el.src, props.assets, theme.value);
+}
+
+/** A photo slot filled with an uploaded video: it plays muted and looping like a moving photo. */
+function videoSrc(el: ImageElement): string | null {
+  const asset = el.src.startsWith('asset:') ? props.assets[el.src.slice('asset:'.length)] : undefined;
+  return asset?.kind === 'video' ? asset.url : null;
 }
 
 // ------------------------------------------------------------ GSAP: entrances, parallax, idle ornaments
@@ -441,8 +473,8 @@ onBeforeUnmount(() => cleanup?.());
 let videoObserver: IntersectionObserver | undefined;
 function watchVideos() {
   videoObserver?.disconnect();
-  if (!props.animate || !root.value || typeof IntersectionObserver === 'undefined') return;
-  const videos = [...root.value.querySelectorAll<HTMLVideoElement>('.inv-bg-video')];
+  if (!playVideos.value || !root.value || typeof IntersectionObserver === 'undefined') return;
+  const videos = [...root.value.querySelectorAll<HTMLVideoElement>('.inv-bg-video, .inv-el-video')];
   if (!videos.length) return;
   videoObserver = new IntersectionObserver(
     (entries) => {
@@ -457,7 +489,13 @@ function watchVideos() {
   videos.forEach((v) => videoObserver!.observe(v));
 }
 onMounted(() => nextTick(watchVideos));
-watch(() => sections.value.map((s) => s.background.video ?? '').join('|'), () => nextTick(watchVideos));
+watch(
+  () =>
+    sections.value
+      .flatMap((s) => [s.background.video ?? '', ...s.elements.map((e) => (e.type === 'image' && videoSrc(e)) || '')])
+      .join('|'),
+  () => nextTick(watchVideos),
+);
 onBeforeUnmount(() => videoObserver?.disconnect());
 </script>
 
@@ -468,6 +506,7 @@ onBeforeUnmount(() => videoObserver?.disconnect());
     :data-animate="animate ? '' : undefined"
     :data-slides="screenFit ? '' : undefined"
     :data-horizontal="sideways ? '' : undefined"
+    :data-bleed="bleed && !sideways ? '' : undefined"
   >
     <!-- Plain blocks except in sideways mode: a tall runway (.inv-hscroll) holding a screen-sized
          window (.inv-hview, sticky) on a row of sections (.inv-htrack). -->
@@ -483,6 +522,7 @@ onBeforeUnmount(() => videoObserver?.disconnect());
             :data-section="section.id"
             :style="sectionStyle(section)"
           >
+            <div v-if="bleed" class="inv-bleed-bg" :style="bleedStyle(section)" aria-hidden="true" />
             <video
               v-if="videoOf(section)"
               class="inv-bg-video"
@@ -492,7 +532,7 @@ onBeforeUnmount(() => videoObserver?.disconnect());
               loop
               playsinline
               disablepictureinpicture
-              :preload="animate ? 'auto' : 'metadata'"
+              :preload="playVideos ? 'auto' : 'metadata'"
               aria-hidden="true"
             />
             <div
@@ -506,6 +546,7 @@ onBeforeUnmount(() => videoObserver?.disconnect());
                 v-for="el in section.elements"
                 :key="el.id"
                 class="inv-el"
+                :class="{ 'inv-el--bleed': bleed && el.bleed }"
                 :data-type="el.type"
                 :data-ornament="el.type === 'image' ? (ornamentIdOf(el.src) ?? undefined) : undefined"
                 :style="boxStyle(el)"
@@ -538,6 +579,19 @@ onBeforeUnmount(() => videoObserver?.disconnect());
                         </template>
                         <template v-else>{{ text(el) }}</template>
                       </p>
+                      <video
+                        v-else-if="el.type === 'image' && videoSrc(el)"
+                        class="inv-img inv-el-video"
+                        :src="`${videoSrc(el)}#t=0.1`"
+                        muted
+                        loop
+                        playsinline
+                        disablepictureinpicture
+                        :preload="playVideos ? 'auto' : 'metadata'"
+                        :aria-label="el.alt || undefined"
+                        :aria-hidden="el.alt ? undefined : 'true'"
+                        :style="{ objectFit: el.fit, borderRadius: u(Math.min(el.borderRadius, el.width / 2, el.height / 2)) }"
+                      />
                       <img
                         v-else-if="el.type === 'image' && imageSrc(el)"
                         class="inv-img"
@@ -591,6 +645,36 @@ onBeforeUnmount(() => videoObserver?.disconnect());
   height: 100%;
   object-fit: cover;
   pointer-events: none;
+}
+/*
+ * Full-screen desktop layout: the column stays in the middle of the screen; the section's colour and
+ * image (on .inv-bleed-bg), its video and overlay, and elements marked bleed reach the screen edges.
+ * Sections still clip top and bottom. The page clips the sideways overflow (see .inv-full).
+ */
+.inv-bleed-bg {
+  display: none;
+}
+@media (min-width: 960px) {
+  /* 1 px overlap top and bottom, or rounding leaves hairline gaps between sections outside the column. */
+  .inv-root[data-bleed] .inv-section {
+    overflow: visible;
+    clip-path: inset(-1px -100vw);
+  }
+  .inv-root[data-bleed] .inv-bleed-bg,
+  .inv-root[data-bleed] .inv-bg-video,
+  .inv-root[data-bleed] .inv-overlay {
+    display: block;
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    left: calc(50% - 50vw);
+    width: 100vw;
+    height: auto;
+  }
+  .inv-root[data-bleed] .inv-el--bleed {
+    left: calc(50% - 50vw + var(--bleed-l, 0px)) !important;
+    width: calc(100vw - var(--bleed-l, 0px) - var(--bleed-r, 0px)) !important;
+  }
 }
 /* The section's design, at its own height; in slides mode centred in a screen-tall section. */
 .inv-box {

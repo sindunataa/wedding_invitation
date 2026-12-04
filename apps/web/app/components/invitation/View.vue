@@ -70,6 +70,11 @@ const horizontal = computed(() => presentation.value?.mode === 'horizontal');
 /** Either mode shows one section per screen, with the "3 / 9" counter. */
 const stepped = computed(() => slides.value || horizontal.value);
 const split = computed(() => presentation.value?.desktop === 'split');
+/**
+ * Full-screen desktop layout: the column grows to the screen's height (a 1920-tall section fills
+ * one screen) and backgrounds reach the edges. Sideways mode keeps its own track, so not there.
+ */
+const full = computed(() => presentation.value?.desktop === 'full' && !horizontal.value);
 
 /**
  * The split layout's panel: the chosen photo/video, else the cover's background video or image,
@@ -148,7 +153,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="min-h-screen" :class="{ 'inv-split': split }" :style="{ backgroundColor: backdrop }">
+  <main class="min-h-screen" :class="{ 'inv-split': split, 'inv-full': full }" :style="{ backgroundColor: backdrop }">
     <aside v-if="side" class="inv-side" aria-hidden="true" :style="{ background: side.fallback }">
       <video v-if="side.video && wide" class="inv-side-media" :src="side.video" :poster="side.image ?? undefined" autoplay muted loop playsinline />
       <img v-else-if="side.image" class="inv-side-media" :src="side.image" alt="" loading="lazy" />
@@ -174,6 +179,7 @@ onBeforeUnmount(() => {
         :paused="stage === 'gate'"
         :slides="slides"
         :horizontal="horizontal"
+        :bleed="full"
       />
       <InvitationSimplePage v-else :wedding="wedding" />
     </div>
@@ -184,6 +190,7 @@ onBeforeUnmount(() => {
       :data="data"
       :assets="assets ?? {}"
       :button-text="opening.buttonText"
+      :full="full"
       @open="onOpen"
       @done="stage = 'open'"
     />
@@ -243,6 +250,20 @@ html.inv-slides .inv-section {
   font: 600 12px/1.4 system-ui, sans-serif;
   letter-spacing: 0.08em;
   backdrop-filter: blur(6px);
+}
+
+/*
+ * Full-screen desktop layout (see InvitationRenderer's bleed): no frame or shadow; the column is as
+ * wide as a canvas-wide, screen-tall section (1080 x 1920 -> 56.25 % of the screen height).
+ */
+@media (min-width: 960px) {
+  .inv-full {
+    overflow-x: clip;
+  }
+  .inv-full .inv-page {
+    max-width: max(480px, 56.25svh);
+    box-shadow: none;
+  }
 }
 
 /* Split desktop layout: a large photo/video panel on the left, the invitation on the right. */

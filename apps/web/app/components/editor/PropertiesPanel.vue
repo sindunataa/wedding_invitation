@@ -473,6 +473,18 @@ function applyImageUrl() {
         Animasi dan parallax diputar di halaman undangan, tidak di kanvas. Parallax positif bergerak lebih
         lambat dari halaman, negatif lebih cepat.
       </p>
+      <label class="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          class="mt-1"
+          :checked="!!el.bleed"
+          @change="set('bleed', (e) => (e.bleed = ($event.target as HTMLInputElement).checked || undefined))"
+        />
+        <span>
+          Melebar ke tepi layar
+          <span class="block text-xs text-brand-500">Hanya di laptop/PC dengan tampilan "Layar penuh", misalnya foto latar atau teks berjalan.</span>
+        </span>
+      </label>
     </section>
   </div>
 
@@ -608,6 +620,7 @@ function applyImageUrl() {
         <legend class="text-xs font-medium text-brand-700">Di layar lebar (laptop/PC)</legend>
         <label class="flex items-center gap-2 text-sm"><input type="radio" name="pres-desktop" :checked="presentation.desktop === 'center'" @change="setPresentation('desktop', { desktop: 'center' })" /> Undangan di tengah</label>
         <label class="flex items-center gap-2 text-sm"><input type="radio" name="pres-desktop" :checked="presentation.desktop === 'split'" @change="setPresentation('desktop', { desktop: 'split' })" /> Terbelah: foto/video besar di kiri</label>
+        <label class="flex items-center gap-2 text-sm"><input type="radio" name="pres-desktop" :checked="presentation.desktop === 'full'" @change="setPresentation('desktop', { desktop: 'full' })" /> Layar penuh: latar selebar layar</label>
       </fieldset>
       <div v-if="presentation.desktop === 'split'" class="space-y-1">
         <label for="prop-side-media" class="block text-xs font-medium text-brand-700">Foto/video panel kiri</label>

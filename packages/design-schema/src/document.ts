@@ -17,13 +17,14 @@ export const openingSchema = z.object({
 export type Opening = z.infer<typeof openingSchema>;
 
 export const PRESENTATION_MODES = ['scroll', 'slides', 'horizontal'] as const;
-export const DESKTOP_LAYOUTS = ['center', 'split'] as const;
+export const DESKTOP_LAYOUTS = ['center', 'split', 'full'] as const;
 
 /**
  * How guests move through the invitation: scrolling, one section per screen ("slides", snapping
  * page by page), or "horizontal": guests still scroll down, but the sections slide in from the
- * right (a section taller than the screen scrolls down first). On wide screens the invitation sits in the centre, or on the right of a large
- * photo or video panel ("split").
+ * right (a section taller than the screen scrolls down first). On wide screens the invitation sits in the centre, on the right of a large
+ * photo or video panel ("split"), or fills the screen ("full"): section backgrounds and elements marked
+ * `bleed` reach the screen edges while the rest stays in a column as tall as the screen.
  */
 export const presentationSchema = z.object({
   mode: z.enum(PRESENTATION_MODES).default('scroll'),
@@ -56,7 +57,7 @@ export const designDocumentSchema = z
       .optional(),
     /** Opening screen settings; missing = shown, with the default button text (see openingOf). */
     opening: openingSchema.optional(),
-    /** Scroll or slides, centre or split desktop layout; missing = scroll + centre. */
+    /** Scroll, slides or sideways; centre, split or full-screen desktop layout; missing = scroll + centre. */
     presentation: presentationSchema.optional(),
   })
   .superRefine((doc, ctx) => {

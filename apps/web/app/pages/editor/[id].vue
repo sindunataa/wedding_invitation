@@ -131,17 +131,26 @@ const mediaHint = computed(() => {
   const s = selected.value;
   if (s?.type === 'widget' && s.widget.kind === 'gallery') return 'Klik foto untuk menambahkannya ke galeri yang dipilih.';
   if (s?.type === 'widget' && s.widget.kind === 'music') return 'Klik audio untuk memasangnya sebagai musik latar.';
-  if (s?.type === 'image') return 'Klik foto untuk mengganti gambar yang dipilih; klik video untuk latar section ini.';
+  if (s?.type === 'image') return 'Klik foto atau video untuk mengisi slot gambar yang dipilih (video berputar tanpa suara).';
   return 'Klik foto untuk menambahkannya ke section; video menjadi latar section ini; audio menjadi musik latar.';
 });
 
 /**
  * A click in the media panel. Audio goes to the selected music widget (or a new one); photos go
- * to the selected gallery, replace the selected image, or become a new image.
+ * to the selected gallery, replace the selected image, or become a new image. A video fills the
+ * selected image (a moving photo, e.g. a backdrop), else becomes the section's background.
  */
 function pickMedia(asset: AssetDto) {
   if (!sectionId.value) return;
   const current = selected.value;
+  if (asset.kind === 'video' && current?.type === 'image') {
+    editor.update((d) =>
+      ops.updateElement(d, current.id, (el) => {
+        if (el.type === 'image') el.src = asset.ref;
+      }),
+    );
+    return;
+  }
   if (asset.kind === 'video') {
     const id = sectionId.value;
     editor.update((d) => {

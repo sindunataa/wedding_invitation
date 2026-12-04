@@ -163,6 +163,14 @@ const look = computed(() => ({
     left: max(12px, calc(50vw - 240px + 12px));
   }
 }
+/* Full-screen layout: at the screen's top right, like a site menu. */
+@media (min-width: 960px) {
+  .inv-full .inv-nav {
+    top: 24px;
+    left: auto;
+    right: 28px;
+  }
+}
 .inv-nav__toggle {
   display: flex;
   align-items: center;

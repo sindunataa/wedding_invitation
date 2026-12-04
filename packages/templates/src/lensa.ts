@@ -6,7 +6,8 @@ import type { TemplateDefinition } from './types';
 /**
  * Lensa: a film-photography journal. Pages of deep black and pale grey take turns; a classic serif
  * sets names and big lines, upright mixed with italic, next to a small neat sans for everything else.
- * On the opening page the names run across the photo without end. Small prints are scattered around a quote, headings carry a slash ("Kisah / Perjalanan"), the
+ * On the opening page the names run across the photo without end. On laptops it fills the screen:
+ * backdrops (photos or videos) and the running names reach the edges. Small prints are scattered around a quote, headings carry a slash ("Kisah / Perjalanan"), the
  * events read as a two-column list with long arrows, the gallery is a numbered archive of prints, and
  * the last page says thank you with a small photo set between the two words.
  *
@@ -28,20 +29,23 @@ const rise = (delay = 0) => anim('slide-up', 1300, delay);
 const focus = (delay = 0) => anim('blur-in', 1700, delay);
 const drift = (delay = 0) => anim('slide-left', 2200, delay, 'ease-in-out');
 
-/** A full-page photo under a veil of the page colour. */
+/**
+ * A full-page photo under a veil of the page colour; the slot also takes a video (it then plays
+ * muted and looping). On laptops both reach the screen edges.
+ */
 function backdrop(id: string, height: number, veil: number): DesignElementInput[] {
   return [
-    photo(`${id}-foto`, { x: 0, y: 0, w: 1080, h: height }, 0, { animation: anim('zoom-out', 3000), name: 'Foto latar (ganti dari tab Media)' }),
-    rect(`${id}-veil`, { x: 0, y: 0, w: 1080, h: height }, { fill: '$background', opacity: veil }),
+    photo(`${id}-foto`, { x: 0, y: 0, w: 1080, h: height }, 0, { animation: anim('zoom-out', 3000), name: 'Foto/video latar (ganti dari tab Media)', bleed: true }),
+    rect(`${id}-veil`, { x: 0, y: 0, w: 1080, h: height }, { fill: '$background', opacity: veil, bleed: true }),
   ];
 }
 
-/** The running line at the top of a page: two small caps labels at the edges. */
+/** The running line at the top of a page: two small caps labels at the edges, below the menu button. */
 function masthead(id: string, left: string, right: string, color: '$text' | '$background' = '$text'): DesignElementInput[] {
   const style = { ...caps, fontSize: 22, fontWeight: 600, letterSpacing: 0, color } as const;
   return [
-    text(`${id}-mh-l`, { x: 70, y: 90, w: 470 }, left, { ...style, textAlign: 'left' }, { animation: fade(0) }),
-    text(`${id}-mh-r`, { x: 540, y: 90, w: 470 }, right, { ...style, textAlign: 'right' }, { animation: fade(100) }),
+    text(`${id}-mh-l`, { x: 70, y: 160, w: 470 }, left, { ...style, textAlign: 'left' }, { animation: fade(0), bleed: true }),
+    text(`${id}-mh-r`, { x: 540, y: 160, w: 470 }, right, { ...style, textAlign: 'right' }, { animation: fade(100), bleed: true }),
   ];
 }
 
@@ -108,7 +112,7 @@ export const lensa: TemplateDefinition = {
   description:
     'Jurnal foto film: halaman hitam dan abu-abu berselang, serif klasik tegak berpadu miring, kolase cetakan foto kecil, daftar acara dua kolom berpanah, dan galeri arsip bernomor.',
   tags: ['sinematik', 'film', 'foto', 'editorial', 'serif', 'hitam', 'monokrom', 'modern', 'minimalis'],
-  presentation: { mode: 'scroll', desktop: 'split' },
+  presentation: { mode: 'scroll', desktop: 'full' },
   variants: [
     {
       id: 'arang',
@@ -160,7 +164,7 @@ export const lensa: TemplateDefinition = {
     section('opening', 'opening', 1920, [
       ...backdrop('ln-opening', 1920, 0.5),
       ...masthead('ln-opening', 'Pernikahan', '{{events.akad.date}}'),
-      text('ln-opening-run', { x: 0, y: 250, w: 1080, h: 280 }, '{{couple.groom.nickname}} – {{couple.bride.nickname}} *', { ...italic, fontSize: 220, letterSpacing: -3, textAlign: 'left', lineHeight: 1.1 }, { animation: anim('marquee', 9000), name: 'Nama berjalan' }),
+      text('ln-opening-run', { x: 0, y: 250, w: 1080, h: 280 }, '{{couple.groom.nickname}} – {{couple.bride.nickname}} *', { ...italic, fontSize: 220, letterSpacing: -3, textAlign: 'left', lineHeight: 1.1 }, { animation: anim('marquee', 9000), name: 'Nama berjalan', bleed: true }),
       text('ln-opening-verse', { x: 90, y: 640, w: 820, h: 360 }, `“${QUOTE}”`, { ...sans, fontSize: 32, textAlign: 'left' }, { animation: rise(500) }),
       text('ln-opening-source', { x: 90, y: 1030, w: 900 }, '— QS. Ar-Rum: 21', { ...sans, fontSize: 26, color: '$muted', textAlign: 'left' }, { animation: fade(700) }),
     ]),

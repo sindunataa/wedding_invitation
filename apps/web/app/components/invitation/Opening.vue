@@ -15,6 +15,8 @@ const props = defineProps<{
   data: PlaceholderData;
   assets: AssetUrlMap;
   buttonText: string;
+  /** Full-screen desktop layout: the cover fills the screen (as tall as it, backdrops to the edges). */
+  full?: boolean;
 }>();
 const emit = defineEmits<{ open: []; done: [] }>();
 
@@ -29,7 +31,7 @@ const ratio = computed(() => (cover.value?.height ?? 1920) / props.document.canv
 const theme = computed(() => props.document.theme);
 const backdrop = computed(() => resolveColor(cover.value?.background.color ?? '$background', theme.value));
 const stageStyle = computed(() => ({
-  width: `min(100vw, 480px, calc(100vh / ${ratio.value}), calc(100svh / ${ratio.value}))`,
+  width: `min(100vw, ${props.full ? '' : '480px, '}calc(100vh / ${ratio.value}), calc(100svh / ${ratio.value}))`,
 }));
 const buttonStyle = computed(() => ({
   backgroundColor: theme.value.colors.primary,
@@ -162,7 +164,15 @@ function open() {
     :aria-label="buttonText"
   >
     <div ref="stage" class="inv-gate-stage" :style="stageStyle">
-      <InvitationRenderer v-if="coverDoc" :document="coverDoc" :data="data" :assets="assets" :animate="false" />
+      <InvitationRenderer
+        v-if="coverDoc"
+        :document="coverDoc"
+        :data="data"
+        :assets="assets"
+        :animate="false"
+        :videos="true"
+        :bleed="full"
+      />
       <button ref="button" type="button" class="inv-gate-button" :style="buttonStyle" :disabled="opening" @click="open">
         <svg viewBox="0 0 24 24" aria-hidden="true" class="inv-gate-icon">
           <path d="M3 6.5h18v11H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />

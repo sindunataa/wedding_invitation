@@ -23,6 +23,8 @@ export interface Extra {
   opacity?: number;
   animation?: Animation;
   parallax?: number;
+  /** Reaches the screen edges in the full-screen desktop layout (see the element schema). */
+  bleed?: boolean;
 }
 
 export function anim(

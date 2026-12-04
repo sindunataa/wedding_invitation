@@ -265,6 +265,46 @@ export function useFabricSection(options: FabricSectionOptions) {
     return doc ? resolveImageSrc(el.src, options.assets.value, doc.theme) : null;
   }
 
+  /** An uploaded video in a photo slot: the canvas shows an early frame of it as a still. */
+  function isVideo(el: ImageElement): boolean {
+    return el.src.startsWith('asset:') && options.assets.value[el.src.slice('asset:'.length)]?.kind === 'video';
+  }
+
+  function requestVideoFrame(url: string) {
+    if (images.has(url) || loadingImages.has(url)) return;
+    loadingImages.add(url);
+    const video = document.createElement('video');
+    const done = (img: HTMLImageElement | null) => {
+      loadingImages.delete(url);
+      images.set(url, img);
+      video.removeAttribute('src');
+      video.load();
+      sync();
+    };
+    video.crossOrigin = 'anonymous';
+    video.muted = true;
+    video.preload = 'auto';
+    video.onloadeddata = () => {
+      video.currentTime = Math.min(0.1, (video.duration || 0) / 2);
+    };
+    video.onseeked = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d')!.drawImage(video, 0, 0);
+        const img = new Image();
+        img.onload = () => done(img);
+        img.onerror = () => done(null);
+        img.src = canvas.toDataURL('image/jpeg', 0.8);
+      } catch {
+        done(null); // a video served without CORS cannot be read back
+      }
+    };
+    video.onerror = () => done(null);
+    video.src = url;
+  }
+
   function requestImage(url: string) {
     if (images.has(url) || loadingImages.has(url)) return;
     loadingImages.add(url);
@@ -288,7 +328,7 @@ export function useFabricSection(options: FabricSectionOptions) {
     const radius = Math.min(el.borderRadius, el.width / 2, el.height / 2);
     const url = imageUrl(el);
     const img = url ? images.get(url) : null;
-    if (url && img === undefined) requestImage(url);
+    if (url && img === undefined) (isVideo(el) ? requestVideoFrame : requestImage)(url);
 
     let fill: string | InstanceType<FabricModule['Pattern']> = IMAGE_PLACEHOLDER_FILL;
     if (img) {

@@ -24,6 +24,13 @@ const elementBase = {
    * behind), negative faster. 0 or missing = none. The editor canvas ignores it.
    */
   parallax: z.number().min(-1).max(1).optional(),
+  /**
+   * Full-screen desktop layout only: on wide screens the element reaches out to the screen edges,
+   * its distance from the canvas edges becoming its distance from the screen edges (a backdrop photo
+   * fills the screen, a label at the left margin moves to the screen's left). Ignored on phones, in
+   * other layouts and by the editor canvas.
+   */
+  bleed: z.boolean().optional(),
 };
 
 export const textStyleSchema = z.object({
