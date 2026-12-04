@@ -30,16 +30,22 @@ export function useAuth() {
     }
   }
 
-  /** Loads the session once per visit (on the server during SSR, reused by the client). */
-  async function ensureLoaded(): Promise<void> {
-    if (loaded.value) return;
+  /**
+   * Loads the session once per visit (on the server during SSR, reused by the client). Returns false
+   * when the API could not answer (down, restarting, failing): the session is then unknown, not
+   * missing, and the next call asks again. Public pages may carry on as a guest; pages that need
+   * login must not treat it as logged out (see the auth middleware).
+   */
+  async function ensureLoaded(): Promise<boolean> {
+    if (loaded.value) return true;
     try {
       await refresh();
     } catch (err) {
-      // API down: carry on as a guest; pages that need login will redirect.
       console.error('[auth] could not load the session', err);
+      return false;
     }
     loaded.value = true;
+    return true;
   }
 
   async function login(body: LoginRequest): Promise<void> {
