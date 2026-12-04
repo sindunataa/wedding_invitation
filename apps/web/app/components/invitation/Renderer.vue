@@ -351,6 +351,9 @@ async function start() {
               stagger: chars.length ? Math.min(0.08, (duration * 0.5) / chars.length) : 0,
               scrollTrigger: trigger,
             });
+          } else if (type === 'marquee') {
+            // The running itself is a CSS loop; its duration is one pass, so the entrance is a plain fade.
+            gsap.from(node, { opacity: 0, duration: 1.2, delay, ease, scrollTrigger: trigger });
           } else {
             gsap.from(node, { ...fromState(type, unit), duration, delay, ease, scrollTrigger: trigger });
           }
@@ -516,7 +519,17 @@ onBeforeUnmount(() => videoObserver?.disconnect());
                       :data-delay="el.animation?.delay"
                       :data-easing="el.animation?.easing"
                     >
-                      <p v-if="el.type === 'text'" class="inv-text" :style="textStyle(el)">
+                      <p
+                        v-if="el.type === 'text' && el.animation?.type === 'marquee'"
+                        class="inv-text inv-marquee"
+                        :style="textStyle(el)"
+                        :aria-label="text(el)"
+                      >
+                        <span class="inv-marquee__track" :style="{ animationDuration: `${el.animation.duration}ms` }" aria-hidden="true">
+                          <span v-for="n in 4" :key="n">{{ text(el) }}</span>
+                        </span>
+                      </p>
+                      <p v-else-if="el.type === 'text'" class="inv-text" :style="textStyle(el)">
                         <template v-if="animate && el.animation?.type === 'letters'">
                           <template v-for="(part, i) in words(text(el))" :key="i">
                             <template v-if="part.space">{{ part.text }}</template>
@@ -640,6 +653,33 @@ onBeforeUnmount(() => videoObserver?.disconnect());
 .inv-word {
   display: inline-block;
   white-space: nowrap;
+}
+/* "marquee": four copies of the line in a row; moving one copy's width loops without a seam. */
+.inv-marquee {
+  white-space: nowrap;
+  overflow-x: clip;
+  overflow-clip-margin: 0;
+}
+.inv-marquee__track {
+  display: inline-flex;
+  white-space: pre;
+}
+.inv-marquee__track > span {
+  padding-inline-end: 0.3em;
+}
+.inv-root[data-animate] .inv-marquee__track {
+  animation: inv-marquee linear infinite;
+  will-change: transform;
+}
+@keyframes inv-marquee {
+  to {
+    transform: translateX(-25%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inv-root[data-animate] .inv-marquee__track {
+    animation: none;
+  }
 }
 .inv-char {
   display: inline-block;

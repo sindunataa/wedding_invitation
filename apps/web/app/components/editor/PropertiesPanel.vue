@@ -71,6 +71,7 @@ const ANIMATION_LABELS: Record<(typeof ANIMATION_TYPES)[number], string> = {
   'blur-in': 'Fokus dari blur',
   'wipe-up': 'Tirai dari bawah',
   letters: 'Huruf satu per satu (teks)',
+  marquee: 'Teks berjalan terus (teks)',
 };
 const SECTION_LABELS: Record<SectionKind, string> = {
   cover: 'Sampul',

@@ -239,6 +239,19 @@ const columnsOf = computed(() => [
       </div>
     </div>
 
+    <!-- film archive: loose two-column prints, numbered -->
+    <div v-else-if="layout === 'film'" class="w-film" :style="{ rowGap: gap }">
+      <figure v-for="(img, i) in images" :key="img.ref" class="w-film__item" :class="[`is-${i % 4}`, { 'is-framed': i % 5 === 1 || i % 5 === 3 }]">
+        <button type="button" class="w-gallery-item" :aria-label="`Foto ${i + 1}`" @click="show(i)">
+          <img :src="img.url" alt="" loading="lazy" decoding="async" :style="{ borderRadius: radius }" />
+        </button>
+        <figcaption aria-hidden="true">
+          <span>{{ pad(i + 1) }} /</span>
+          <svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8" /></svg>
+        </figcaption>
+      </figure>
+    </div>
+
     <!-- grid -->
     <div v-else class="w-gallery-grid" :style="{ gridTemplateColumns: `repeat(${widget.columns}, 1fr)`, gap }">
       <button v-for="(img, i) in images" :key="img.ref" type="button" class="w-gallery-item" :aria-label="`Foto ${i + 1}`" @click="show(i)">
@@ -494,6 +507,69 @@ const columnsOf = computed(() => [
 }
 .w-stagger .w-gallery-item img {
   height: auto;
+}
+
+/* ---- film archive: two loose columns, prints of a few sizes, numbered underneath */
+.w-film {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 9%;
+  align-items: start;
+}
+.w-film__item {
+  margin: 0;
+}
+.w-film__item.is-0 {
+  grid-column: 1;
+}
+.w-film__item.is-1 {
+  grid-column: 2;
+  width: 64%;
+  justify-self: end;
+}
+.w-film__item.is-2 {
+  grid-column: 1;
+  width: 72%;
+  margin-top: 10%;
+}
+.w-film__item.is-3 {
+  grid-column: 2;
+}
+.w-film .w-gallery-item img {
+  height: auto;
+  aspect-ratio: 4 / 5;
+}
+.w-film__item.is-1 .w-gallery-item img {
+  aspect-ratio: 3 / 4;
+}
+.w-film__item.is-2 .w-gallery-item img {
+  aspect-ratio: 1;
+}
+/* A print in a paper frame. */
+.w-film__item.is-framed .w-gallery-item img {
+  box-sizing: border-box;
+  padding: 4%;
+  background: #f4f0e6;
+}
+.w-film figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.5em;
+  color: var(--w-color);
+  font-size: 0.5em;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  opacity: 0.75;
+}
+.w-film figcaption svg {
+  width: 1.3em;
+  height: 1.3em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* ---- lightbox */

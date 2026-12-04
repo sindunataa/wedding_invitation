@@ -79,6 +79,8 @@ export const ANIMATION_TYPES = [
   'wipe-up',
   /** Text only: characters appear one after another. */
   'letters',
+  /** Text only: one line that keeps running sideways without end; duration is one pass of the text. */
+  'marquee',
 ] as const;
 
 export const animationSchema = z.object({

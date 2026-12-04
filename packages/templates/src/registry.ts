@@ -8,6 +8,7 @@ import { jawa } from './jawa';
 import { kencana } from './kencana';
 import { kisah } from './kisah';
 import { laras } from './laras';
+import { lensa } from './lensa';
 import { minimalis } from './minimalis';
 import { rebah } from './rebah';
 import { sakinah } from './sakinah';
@@ -20,7 +21,7 @@ import { wastra } from './wastra';
 import type { TemplateCategory, TemplateDefinition, TemplateVariant } from './types';
 
 /** Every built-in template, in gallery order. */
-export const TEMPLATES: readonly TemplateDefinition[] = [tajuk, bingkai, titik, kisah, rebah, sinema, bohemia, gelora, wastra, sakinah, kencana, inai, tamanSari, laras, jawa, brutalism, minimalis, tipografi];
+export const TEMPLATES: readonly TemplateDefinition[] = [tajuk, bingkai, titik, kisah, rebah, lensa, sinema, bohemia, gelora, wastra, sakinah, kencana, inai, tamanSari, laras, jawa, brutalism, minimalis, tipografi];
 
 export function findTemplate(id: string): TemplateDefinition | undefined {
   return TEMPLATES.find((t) => t.id === id);

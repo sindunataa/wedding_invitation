@@ -84,7 +84,7 @@ export function storySection(look: BlockLook, index: 0 | 1 = 1): DesignSectionIn
 }
 
 /** Gallery box height per layout: the flowing layouts get room for about six photos. */
-const GALLERY_HEIGHT: Record<GalleryLayout, number> = { grid: 1000, slide: 1180, carousel: 1000, bento: 1290, mosaic: 1300, stagger: 1500, stack: 1180 };
+const GALLERY_HEIGHT: Record<GalleryLayout, number> = { grid: 1000, slide: 1180, carousel: 1000, bento: 1290, mosaic: 1300, stagger: 1500, stack: 1180, film: 1900 };
 
 export function gallerySection(look: BlockLook, index: 0 | 1 = 0, radius = 16, layout: GalleryLayout = 'grid'): DesignSectionInput {
   const height = GALLERY_HEIGHT[layout];

@@ -219,6 +219,7 @@ Buka dari tab **Desain** → **Buka editor** (`/editor/{id}`).
 | Titik | Editorial minimalis | Bukit, Langit, Pasir, Arang | Satu kata Outfit tebal huruf kecil bertitik per halaman ("nikah.", "akad.", "doa."), garis tepi tipis, header tiga kolom, lingkaran garis, kotak warna tema; mode geser |
 | Kisah | Editorial minimalis | Laut Film, Danau, Senja, Kabut | Foto bernuansa film dengan grain, Instrument Serif berpadu satu kata Yellowtail, judul bertumpuk dengan garis kilau, label bergaris, tag pil; mode geser + desktop terbelah |
 | Rebah | Editorial minimalis | Senja Kabur, Malam, Ladang, Pagi | Sampul dan penutup seperti poster mendatar yang diputar 90°: Great Vibes berpadu Inter Tight tebal huruf kecil, label di sepanjang tepi; kata besar berdiri di tepi kiri halaman dalam; mode geser |
+| Lensa | Sinematik & foto | Arang, Kabut, Sepia, Malam | Jurnal foto film: halaman hitam dan abu-abu berselang, Playfair Display tegak berpadu miring + Inter Tight, kolase cetakan foto di sekitar kutipan, nama berjalan di atas foto, daftar acara dua kolom berpanah, galeri arsip bernomor (tata letak `film`), penutup "Terima [foto] kasih" |
 | Sinema | Sinematik & foto | Senja, Laut, Hitam Putih, Krem | Foto layar penuh berselubung gelap (slot foto dari Media atau video latar), mode slide + desktop terbelah sebagai bawaan, Cormorant + Allura |
 | Bohemia | Boho & mandala | Terakota, Sage, Arang, Blush | Mandala tribal mengintip dari tepi dan menjadi lingkaran di balik foto, Josefin + Parisienne |
 | Gelora | Retro & groovy | Senja, Mint, Disko Malam, Kopi Susu | Sinar matahari bertekstur, gelombang groovy, label kapsul, kartu berbayang, Fraunces + Dancing Script |
@@ -324,7 +325,7 @@ sebagai kotak penanda; di undangan dirender lengkap dengan data acara.
 | Widget | Isi |
 | --- | --- |
 | Hitung mundur | Hari/jam/menit/detik ke acara pilihan (zona waktu undangan) |
-| Galeri foto | Grid 1–4 kolom atau geser, lightbox (Esc/panah), foto dari Media |
+| Galeri foto | Tata letak: grid 1–4 kolom, satu per satu (slide), deret geser, bento, mozaik, zig-zag, tumpuk 3D, arsip film bernomor; ganti otomatis untuk slide/tumpuk; lightbox (Esc/panah), foto dari Media |
 | Peta lokasi | Peta Google dari tempat acara + tombol buka Maps (link Maps acara bila ada) |
 | Musik latar | Audio dari Media, tombol bulat melayang; mulai saat tamu menyentuh layar |
 | Amplop digital | Rekening/e-wallet + alamat, tombol salin |

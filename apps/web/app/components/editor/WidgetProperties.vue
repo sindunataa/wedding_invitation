@@ -31,6 +31,7 @@ const GALLERY_OPTIONS: Array<{ value: GalleryLayout; label: string; hint: string
   { value: 'mosaic', label: 'Mozaik editorial', hint: 'Petak foto potret tiga kolom, sebagian melebar dua petak.' },
   { value: 'stagger', label: 'Zig-zag dua kolom', hint: 'Dua kolom foto potret, kolom kanan lebih turun.' },
   { value: 'stack', label: 'Tumpuk 3D', hint: 'Kartu foto bertumpuk miring; ketuk kartu atas/bawah untuk berpindah.' },
+  { value: 'film', label: 'Arsip film bernomor', hint: 'Cetakan foto dua kolom tak beraturan, bernomor 01 /, sebagian berbingkai kertas.' },
 ];
 
 const input = 'w-full rounded-md border border-brand-100 bg-white px-2 py-1.5 text-sm outline-none focus:border-brand-500';

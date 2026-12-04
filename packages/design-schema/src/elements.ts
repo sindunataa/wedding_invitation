@@ -126,9 +126,10 @@ export const widgetStyleSchema = z.object({
  * How a gallery lays out its photos: grid (squares in columns), slide (one photo at a time, swipe or
  * arrows), carousel (a row of photos peeking in from the side), bento (a big photo among smaller
  * ones), mosaic (editorial grid of portrait tiles with wide ones), stagger (two columns, the right
- * one set lower) and stack (cards stacked in 3D, the one in the middle in focus).
+ * one set lower), stack (cards stacked in 3D, the one in the middle in focus) and film (an archive of
+ * prints in two loose columns, numbered "01 /" underneath, some in a paper frame).
  */
-export const GALLERY_LAYOUTS = ['grid', 'slide', 'carousel', 'bento', 'mosaic', 'stagger', 'stack'] as const;
+export const GALLERY_LAYOUTS = ['grid', 'slide', 'carousel', 'bento', 'mosaic', 'stagger', 'stack', 'film'] as const;
 export type GalleryLayout = (typeof GALLERY_LAYOUTS)[number];
 
 export const widgetSchema = z.discriminatedUnion('kind', [
