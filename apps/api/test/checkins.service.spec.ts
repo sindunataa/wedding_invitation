@@ -1,7 +1,7 @@
 import { NotFoundException, UnauthorizedException, UnprocessableEntityException } from '@nestjs/common';
 import { checkinInputSchema, type PublicWeddingInfo, USHER_TOKEN, walkInInputSchema } from '@wedding/types';
 import { randomUUID } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CheckinEvents, type WeddingCheckinEvent } from '../src/checkins/checkin-events';
 import { accessExpiry, CheckinsService, scanTime } from '../src/checkins/checkins.service';
 import { parseCookies } from '../src/checkins/live.gateway';
@@ -184,7 +184,13 @@ function setup() {
   events.checkins$.subscribe((e) => published.push(e));
   events.revoked$.subscribe((id) => revoked.push(id));
   const designs = { findDocument: async () => ({ theme: { colors: { primary: '#111111' }, fonts: { heading: 'Fraunces' } } }) };
-  const service = new CheckinsService(repo as never, weddings as never, passwords as never, events, designs as never);
+  const plans = {
+    checkin: true,
+    assertFeature: vi.fn(async () => {
+      if (!plans.checkin) throw new Error('Buku tamu digital (check-in) tersedia mulai paket Eksklusif.');
+    }),
+  };
+  const service = new CheckinsService(repo as never, weddings as never, passwords as never, events, designs as never, plans as never);
   const addGuest = (name: string, extra: Partial<GuestRecord> = {}) => {
     const g: GuestRecord = {
       id: randomUUID(), weddingId: WEDDING, name, phone: null, groupName: null, maxPax: 2, token: randomUUID().slice(0, 10),
@@ -193,7 +199,7 @@ function setup() {
     repo.guests.push(g);
     return g;
   };
-  return { repo, service, addGuest, published, revoked };
+  return { repo, service, addGuest, published, revoked, plans };
 }
 
 const input = (v: unknown) => checkinInputSchema.parse(v);
@@ -256,6 +262,15 @@ describe('check-in', () => {
     expect(again.alreadyCheckedIn).toBe(true);
     expect(again.checkin.pax).toBe(3);
     expect(again.summary.checkedIn).toBe(1);
+  });
+
+  it('needs the Eksklusif plan for links and check-ins', async () => {
+    const { service, addGuest, actor, plans } = await usher();
+    plans.checkin = false;
+    const g = addGuest('Budi');
+    await expect(service.checkIn(WEDDING, actor, input({ code: g.checkinCode }), NOW)).rejects.toThrow('mulai paket Eksklusif');
+    await expect(service.createAccess(WEDDING, OWNER, { label: 'Meja 2' }, NOW)).rejects.toThrow('mulai paket Eksklusif');
+    await expect(service.createScreenLink(WEDDING, OWNER)).rejects.toThrow('mulai paket Eksklusif');
   });
 
   it('treats a code of another wedding as unknown', async () => {

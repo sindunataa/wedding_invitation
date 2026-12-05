@@ -18,12 +18,15 @@ import {
   type OrderDto,
   type OrderStatus,
   planActiveUntil,
+  planIssues,
   quoteOrder,
+  requiredPlan,
 } from '@wedding/types';
 import { randomBytes } from 'node:crypto';
 import type { Env } from '../config/env';
 import { isUniqueViolation } from '../database/errors';
 import type { OrderRecord, UserRecord } from '../database/schema';
+import { PlansService } from '../plans/plans.service';
 import { BillingRepository } from './billing.repository';
 import { type GatewayTransaction, PAYMENT_GATEWAY, type PaymentGateway } from './payment-gateway';
 
@@ -63,6 +66,7 @@ export class BillingService {
     private readonly repo: BillingRepository,
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
     @Inject(ConfigService) private readonly config: ConfigService<Env, true>,
+    private readonly plans: PlansService,
   ) {}
 
   async getBilling(weddingId: string, ownerId: string): Promise<BillingResponse> {
@@ -72,8 +76,11 @@ export class BillingService {
     if (pending) await this.syncQuietly(pending);
     const wedding = (await this.repo.findWedding(weddingId))!;
     const { ownerId: _owner, lastEventDate, ...billing } = wedding;
+    const usage = await this.plans.usage(weddingId);
     return {
       billing: { ...billing, activeUntil: planActiveUntil(billing.plan, lastEventDate, billing.extraYears) },
+      requiredPlan: requiredPlan(usage),
+      issues: billing.plan ? planIssues(usage, billing.plan) : [],
       orders: (await this.repo.listOrders(weddingId)).map(toOrderDto),
     };
   }

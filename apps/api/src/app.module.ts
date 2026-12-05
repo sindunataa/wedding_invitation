@@ -11,6 +11,7 @@ import { AssetsModule } from './assets/assets.module';
 import { DesignsModule } from './designs/designs.module';
 import { GuestsModule } from './guests/guests.module';
 import { HealthModule } from './health/health.module';
+import { PlansModule } from './plans/plans.module';
 import { WishesModule } from './wishes/wishes.module';
 import { StorageModule } from './storage/storage.module';
 import { UsersModule } from './users/users.module';
@@ -31,6 +32,7 @@ import { WeddingsModule } from './weddings/weddings.module';
     // In-memory store: fine for one instance, move to Redis when the API is scaled out.
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
     DatabaseModule,
+    PlansModule,
     StorageModule,
     HealthModule,
     UsersModule,

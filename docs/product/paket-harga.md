@@ -17,11 +17,10 @@ Masa aktif dihitung dari tanggal acara, bukan tanggal bayar. Harga promo peluncu
 dipakai (mis. Premium coret Rp 249rb jadi Rp 199rb).
 
 - **Basic:** semua template dan editor; RSVP, ucapan, hitung mundur, peta; daftar tamu dengan
-  link pribadi per tamu (tamu tanpa batas); galeri maks. 10 foto; musik dari pustaka; tanpa
-  watermark.
-- **Premium:** Basic + video latar / video di slot foto; upload lagu sendiri; galeri maks.
-  40 foto; amplop digital; ucapan suara/video; kirim link per tamu via WhatsApp; ekspor CSV tamu
-  dan RSVP.
+  link pribadi per tamu (tamu tanpa batas); galeri maks. 10 foto; musik latar (upload lagu
+  sendiri; belum ada pustaka lagu); tanpa watermark.
+- **Premium:** Basic + video latar / video di slot foto; galeri maks. 40 foto; amplop digital;
+  ucapan suara/video; kirim link per tamu via WhatsApp; ekspor CSV tamu dan RSVP.
 - **Eksklusif:** Premium + buku tamu digital di lokasi (QR check-in, meja penerima tamu, layar
   sambutan, catatan souvenir dan angpao, ekspor kehadiran); galeri tanpa batas; bantuan
   prioritas.
@@ -53,8 +52,21 @@ aplikasi. Yang perlu dibuat hanya pembatasnya per paket.
   Cloudflare R2); hitung ulang setelah tempat simpan produksi dipilih.
 - Biaya payment gateway ditanggung penjual (sudah masuk harga).
 
+## Pembatas per paket (sudah berjalan)
+
+Daftar di `PLAN_LIMITS` (`@wedding/types`), dicek di API (`PlansService`):
+
+- **Desain** (video, jumlah foto galeri, amplop digital terisi) dicek saat publikasi dan setiap kali
+  desain undangan yang sudah dipublikasikan diubah (simpan, pulihkan versi, ganti template). Draf
+  bebas memakai semua fitur, jadi calon pembeli bisa mencoba dulu; tab Paket menunjukkan paket
+  terkecil yang cocok dengan desainnya.
+- **Ucapan suara/video**: di bawah Premium form ucapan hanya menampilkan tulisan, dan API menolak
+  rekaman.
+- **Buku tamu digital** (link penerima tamu, layar sambutan, check-in): hanya Eksklusif.
+- **Kirim WhatsApp dan ekspor CSV**: dikunci di tampilan (fitur di browser), mulai Premium.
+
 ## Belum ada di aplikasi
 
-Pembatas fitur per paket (foto, video, lagu, WhatsApp, check-in), batas waktu aktif dan mode arsip,
-unduh arsip, kunci nama/tanggal setelah bayar (kolom jatah koreksi sudah ada), watermark
-pratinjau, undangan akad/resepsi terpisah, domain sendiri.
+Batas waktu aktif dan mode arsip, unduh arsip, kunci nama/tanggal setelah bayar (kolom jatah
+koreksi sudah ada), watermark pratinjau, pustaka lagu, undangan akad/resepsi terpisah, domain
+sendiri.

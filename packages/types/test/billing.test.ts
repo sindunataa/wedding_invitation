@@ -1,5 +1,17 @@
+import { designDocumentSchema, SAMPLE_DESIGN } from '@wedding/design-schema';
 import { describe, expect, it } from 'vitest';
-import { checkoutSchema, formatRupiah, planActiveUntil, quoteOrder, type WeddingBilling } from '../src';
+import {
+  checkoutSchema,
+  designUsage,
+  formatRupiah,
+  planActiveUntil,
+  planAllows,
+  planFor,
+  planIssues,
+  quoteOrder,
+  requiredPlan,
+  type WeddingBilling,
+} from '../src';
 
 const unpaid: WeddingBilling = { plan: null, keepForever: false, extraYears: 0, identityCorrectionsLeft: 1 };
 const basic: WeddingBilling = { ...unpaid, plan: 'basic' };
@@ -67,5 +79,54 @@ describe('planActiveUntil', () => {
 describe('formatRupiah', () => {
   it('uses Indonesian thousands separators', () => {
     expect(formatRupiah(199_000)).toBe('Rp 199.000');
+  });
+});
+
+describe('plan limits', () => {
+  const doc = (elements: unknown[], background: Record<string, unknown> = {}) =>
+    designDocumentSchema.parse({
+      version: 1,
+      canvas: { width: 1080 },
+      theme: SAMPLE_DESIGN.theme,
+      sections: [{ id: 's1', kind: 'cover', height: 1920, background, elements }],
+    });
+  const isVideo = (ref: string) => ref === 'asset:vid';
+  const gallery = (n: number) => ({
+    id: 'g', type: 'widget', x: 0, y: 0, width: 1080, height: 800,
+    widget: { kind: 'gallery', images: Array.from({ length: n }, (_, i) => `asset:p${i}`) },
+  });
+  const gift = { id: 'gift', type: 'widget', x: 0, y: 0, width: 1080, height: 600, widget: { kind: 'gift', accounts: [{ provider: 'BCA', number: '1', holder: 'A' }] } };
+
+  it('counts videos, gallery photos and a filled gift widget', () => {
+    const usage = designUsage(
+      doc([{ id: 'i', type: 'image', x: 0, y: 0, width: 100, height: 100, src: 'asset:vid' }, gallery(12), gift], { video: 'asset:vid' }),
+      isVideo,
+    );
+    expect(usage).toEqual({ videos: 2, galleryPhotos: 12, gift: true });
+  });
+
+  it('ignores hidden elements and an empty gift widget', () => {
+    const emptyGift = { ...gift, widget: { kind: 'gift', accounts: [] } };
+    expect(designUsage(doc([{ ...gallery(50), hidden: true }, emptyGift]), isVideo)).toEqual({ videos: 0, galleryPhotos: 0, gift: false });
+  });
+
+  it('lists what a plan does not cover and finds the smallest plan', () => {
+    const usage = { videos: 1, galleryPhotos: 12, gift: true };
+    expect(planIssues(usage, 'basic')).toEqual([
+      'Video latar atau video di slot foto butuh paket Premium (paket Basic hanya foto)',
+      'Galeri berisi 12 foto, paket Basic maksimal 10',
+      'Amplop digital butuh paket Premium',
+    ]);
+    expect(planIssues(usage, 'premium')).toEqual([]);
+    expect(requiredPlan(usage)).toBe('premium');
+    expect(requiredPlan({ videos: 0, galleryPhotos: 41, gift: false })).toBe('exclusive');
+    expect(requiredPlan({ videos: 0, galleryPhotos: 3, gift: false })).toBe('basic');
+  });
+
+  it('knows which plan unlocks a feature', () => {
+    expect(planFor('checkin')).toBe('exclusive');
+    expect(planAllows('premium', 'mediaWishes')).toBe(true);
+    expect(planAllows('basic', 'guestTools')).toBe(false);
+    expect(planAllows(null, 'video')).toBe(false);
   });
 });

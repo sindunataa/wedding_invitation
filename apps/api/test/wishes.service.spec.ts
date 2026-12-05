@@ -66,7 +66,7 @@ function designWith(widget: Record<string, unknown> | null, hiddenSection = fals
   return doc;
 }
 
-function setup(widget: Record<string, unknown> | null = {}, options: { hiddenSection?: boolean } = {}) {
+function setup(widget: Record<string, unknown> | null = {}, options: { hiddenSection?: boolean; mediaAllowed?: boolean } = {}) {
   const repo = new FakeWishesRepository();
   const storage = {
     files: new Map<string, { body: Buffer; type: string }>(),
@@ -88,7 +88,8 @@ function setup(widget: Record<string, unknown> | null = {}, options: { hiddenSec
     }),
   };
   const designs = { findDocument: vi.fn(async () => designWith(widget, options.hiddenSection)) };
-  return { repo, storage, service: new WishesService(repo as any, weddings as any, designs as any, storage as any) };
+  const plans = { allows: vi.fn(async () => options.mediaAllowed ?? true) };
+  return { repo, storage, service: new WishesService(repo as any, weddings as any, designs as any, storage as any, plans as any) };
 }
 
 const input = (over: Record<string, unknown>) => createWishSchema.parse({ guestName: 'Sindu', ...over });
@@ -119,6 +120,14 @@ describe('WishesService (guests)', () => {
     await expect(setup({}, { hiddenSection: true }).service.create('rizky-aisyah', input({ message: 'hai' }))).rejects.toBeInstanceOf(
       ForbiddenException,
     );
+  });
+
+  it('refuses voice/video wishes below the Premium plan', async () => {
+    const { service, repo } = setup({}, { mediaAllowed: false });
+    await expect(service.create('rizky-aisyah', input({ mediaKind: 'audio', durationMs: '12000' }), webm())).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(repo.rows).toHaveLength(0);
   });
 
   it('stores a voice note recorded as WebM as audio', async () => {

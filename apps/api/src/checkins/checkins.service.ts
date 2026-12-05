@@ -44,6 +44,7 @@ import { isUniqueViolation } from '../database/errors';
 import type { CheckinSettingsRecord, UsherAccessRecord } from '../database/schema';
 import { DesignsService } from '../designs/designs.service';
 import { generateCheckinCode, generateGuestToken } from '../guests/guest-token';
+import { PlansService } from '../plans/plans.service';
 import { WeddingsService } from '../weddings/weddings.service';
 import { CheckinEvents } from './checkin-events';
 import { type CheckinRow, CheckinsRepository, type GuestForCheckin } from './checkins.repository';
@@ -66,6 +67,7 @@ export class CheckinsService {
     private readonly passwords: PasswordService,
     private readonly events: CheckinEvents,
     private readonly designs: DesignsService,
+    private readonly plans: PlansService,
   ) {}
 
   // ------------------------------------------------------------------ desk settings & welcome screen (couple)
@@ -86,6 +88,7 @@ export class CheckinsService {
   /** A new welcome screen link (the previous one stops working at once). */
   async createScreenLink(weddingId: string, ownerId: string): Promise<string> {
     await this.weddings.assertOwned(weddingId, ownerId);
+    await this.plans.assertFeature(weddingId, 'checkin');
     const token = generateToken();
     await this.repo.saveSettings(weddingId, { screenTokenHash: hashToken(token) });
     this.events.screenClosed(weddingId);
@@ -152,6 +155,7 @@ export class CheckinsService {
 
   async createAccess(weddingId: string, ownerId: string, input: UsherAccessInput, now = new Date()): Promise<CreateUsherAccessResponse> {
     await this.weddings.assertOwned(weddingId, ownerId);
+    await this.plans.assertFeature(weddingId, 'checkin');
     const info = await this.weddings.getInfoById(weddingId);
     const expiresAt = accessExpiry(info, input.validUntil, now);
     if (expiresAt <= now) {
@@ -251,6 +255,7 @@ export class CheckinsService {
    * (`alreadyCheckedIn`), so a double scan never counts twice.
    */
   async checkIn(weddingId: string, actor: CheckinActor, input: CheckinInput, now = new Date()): Promise<CheckinResultResponse> {
+    await this.plans.assertFeature(weddingId, 'checkin');
     let guest: GuestForCheckin | undefined;
     let method: CheckinMethod;
     if (input.code) {
@@ -283,6 +288,7 @@ export class CheckinsService {
   }
 
   async walkIn(weddingId: string, actor: CheckinActor, input: WalkInInput, now = new Date()): Promise<CheckinResultResponse> {
+    await this.plans.assertFeature(weddingId, 'checkin');
     // The offline queue may resend a walk-in whose first attempt did arrive: apply it once.
     const before = input.clientRef ? await this.repo.findGuestIdByClientRef(input.clientRef) : undefined;
     if (before && before.weddingId === weddingId) return this.result(weddingId, before.guestId, true);

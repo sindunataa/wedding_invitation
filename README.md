@@ -388,6 +388,10 @@ Media kini juga menerima audio (MP3/M4A/OGG/WAV, maks. 12 MB), dikenali dari isi
   ditanyakan ulang ke Midtrans dan nominalnya dicocokkan. Halaman Paket juga menanyakan status
   sendiri, jadi di dev pembayaran Sandbox tetap tercatat walau webhook tidak sampai ke PC.
 - Setiap webhook disimpan di `payment_notifications`.
+- **Pembatas paket** (`PLAN_LIMITS`, `PlansService`): video, jumlah foto galeri, dan amplop
+  digital dicek saat publikasi dan saat desain undangan yang sudah terbit diubah (402 + daftar
+  alasan); ucapan suara/video mulai Premium; buku tamu digital hanya Eksklusif; kirim WhatsApp dan
+  ekspor CSV dikunci di tampilan mulai Premium. Draf bebas memakai semua fitur.
 - `.env`: `MIDTRANS_SERVER_KEY`, `MIDTRANS_IS_PRODUCTION`, `NUXT_PUBLIC_MIDTRANS_CLIENT_KEY`
   (kunci Sandbox lama berawalan `SB-`, yang baru tidak; API menolak start bila kunci `SB-` dipakai
   dengan `MIDTRANS_IS_PRODUCTION=true`). Popup dimuat dari host yang sama dengan halaman bayar

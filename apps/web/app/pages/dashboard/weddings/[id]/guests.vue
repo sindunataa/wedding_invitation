@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  planAllows,
   type BulkGuestsResponse,
   type GuestDto,
   guestInputSchema,
@@ -11,6 +12,9 @@ import {
 } from '@wedding/types';
 
 const wedding = useWedding();
+/** WhatsApp sending and CSV export come with Premium. */
+const guestTools = computed(() => planAllows(wedding.value.plan, 'guestTools'));
+const paketLink = computed(() => `/dashboard/weddings/${wedding.value.id}/paket`);
 const api = useApi();
 const config = useRuntimeConfig();
 const base = computed(() => `/weddings/${wedding.value.id}/guests`);
@@ -231,7 +235,15 @@ const input = 'w-full rounded-md border border-brand-100 bg-white px-2 py-1.5 te
         <h2 class="text-lg font-semibold text-brand-900">Tambah tamu</h2>
         <div class="flex gap-2">
           <UiButton variant="ghost" @click="importOpen = !importOpen">{{ importOpen ? 'Tutup impor' : 'Impor dari Excel' }}</UiButton>
-          <UiButton variant="secondary" :disabled="!guests.length" @click="exportCsv">Ekspor CSV</UiButton>
+          <UiButton v-if="guestTools" variant="secondary" :disabled="!guests.length" @click="exportCsv">Ekspor CSV</UiButton>
+          <NuxtLink
+            v-else
+            :to="paketLink"
+            class="rounded-lg border border-brand-200 px-4 py-2.5 text-sm font-semibold text-brand-500 hover:bg-brand-50"
+            title="Ekspor CSV tersedia mulai paket Premium"
+          >
+            Ekspor CSV · Premium
+          </NuxtLink>
         </div>
       </div>
       <form class="grid gap-2 sm:grid-cols-[2fr_1.5fr_1.2fr_0.7fr_auto] sm:items-start" novalidate @submit.prevent="addGuest">
@@ -341,9 +353,17 @@ const input = 'w-full rounded-md border border-brand-100 bg-white px-2 py-1.5 te
             <p v-if="g.rsvp?.note" class="text-sm text-brand-700">“{{ g.rsvp.note }}”</p>
             <div class="flex flex-wrap gap-2">
               <UiButton variant="secondary" @click="copy(linkOf(g), `link-${g.id}`)">{{ copied === `link-${g.id}` ? 'Tersalin ✓' : 'Salin link' }}</UiButton>
-              <a :href="waLink(g)" target="_blank" rel="noopener" class="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
+              <a v-if="guestTools" :href="waLink(g)" target="_blank" rel="noopener" class="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
                 Kirim WhatsApp
               </a>
+              <NuxtLink
+                v-else
+                :to="paketLink"
+                class="rounded-lg border border-emerald-200 px-3 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50"
+                title="Kirim lewat WhatsApp tersedia mulai paket Premium"
+              >
+                Kirim WhatsApp · Premium
+              </NuxtLink>
               <UiButton variant="ghost" @click="copy(messageFor(g), `msg-${g.id}`)">{{ copied === `msg-${g.id}` ? 'Pesan tersalin ✓' : 'Salin pesan' }}</UiButton>
               <UiButton variant="ghost" @click="startEdit(g)">Ubah</UiButton>
               <template v-if="confirmDelete === g.id">

@@ -1,8 +1,6 @@
 import {
   ConflictException,
   ForbiddenException,
-  HttpException,
-  HttpStatus,
   Inject,
   Injectable,
   NotFoundException,
@@ -21,6 +19,7 @@ import {
   type WeddingDetailDto,
   type WeddingSummaryDto,
 } from '@wedding/types';
+import { PlansService, planRequired } from '../plans/plans.service';
 import { STORAGE, type Storage } from '../storage/storage';
 import { toDetailDto, toPublicInfo, toSummaryDto } from './wedding.mapper';
 import { type WeddingAggregate, WeddingsRepository } from './weddings.repository';
@@ -56,6 +55,7 @@ export class WeddingsService {
   constructor(
     private readonly repo: WeddingsRepository,
     @Inject(STORAGE) private readonly storage: Storage,
+    private readonly plans: PlansService,
   ) {}
 
   async list(ownerId: string): Promise<WeddingSummaryDto[]> {
@@ -116,13 +116,9 @@ export class WeddingsService {
       throw notReady('Undangan belum siap dipublikasikan', issues);
     }
     if (!aggregate.wedding.plan) {
-      const body: ApiErrorResponse = {
-        statusCode: HttpStatus.PAYMENT_REQUIRED,
-        message: 'Pilih paket dulu sebelum mempublikasikan undangan',
-        error: 'Payment Required',
-      };
-      throw new HttpException(body, HttpStatus.PAYMENT_REQUIRED);
+      throw planRequired('Pilih paket dulu sebelum mempublikasikan undangan');
     }
+    await this.plans.assertDesignFits(id, aggregate.wedding.plan);
     if (aggregate.wedding.status !== 'published') {
       await this.repo.setStatus(id, 'published', new Date());
     }

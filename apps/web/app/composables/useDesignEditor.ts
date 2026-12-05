@@ -144,7 +144,8 @@ export function useDesignEditor(weddingId: MaybeRefOrGetter<string>) {
           status.value = 'conflict';
         } else {
           status.value = 'error';
-          errorMessage.value = apiErrorMessage(err);
+          // 402: the published invitation would go over its plan; say what exactly.
+          errorMessage.value = [apiErrorMessage(err), ...(apiStatus(err) === 402 ? apiErrorList(err) : [])].join(' · ');
         }
       } finally {
         inFlight = null;

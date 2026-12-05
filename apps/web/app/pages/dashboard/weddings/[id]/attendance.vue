@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  planAllows,
   CHECKIN_METHOD_LABELS,
   type CheckinDto,
   type CheckinListResponse,
@@ -18,6 +19,8 @@ import {
  * check-in list (the couple can also check guests in or undo a mistake here).
  */
 const wedding = useWedding();
+/** The guest book (ushers, QR check-in, welcome screen) comes with Eksklusif. */
+const checkinAllowed = computed(() => planAllows(wedding.value.plan, 'checkin'));
 const api = useApi();
 const config = useRuntimeConfig();
 const base = computed(() => `/weddings/${wedding.value.id}`);
@@ -270,6 +273,11 @@ const rsvpText = (c: CheckinDto) => (c.rsvp ? `${RSVP_LABELS[c.rsvp.status]}${c.
       </p>
     </div>
 
+    <UiAlert v-if="!checkinAllowed" tone="info">
+      Buku tamu digital (penerima tamu, QR check-in, layar sambutan) tersedia di paket
+      <strong>Eksklusif</strong>.
+      <NuxtLink :to="`/dashboard/weddings/${wedding.id}/paket`" class="font-semibold underline">Lihat paket</NuxtLink>
+    </UiAlert>
     <UiAlert v-if="actionError" tone="error">{{ actionError }}</UiAlert>
 
     <!-- summary -->

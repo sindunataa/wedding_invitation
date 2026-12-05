@@ -14,7 +14,7 @@ const info = {
   events: [],
 };
 
-function setup(design: unknown) {
+function setup(design: unknown, mediaWishes = true) {
   const weddings = {
     getPublished: vi.fn(async (slug: string) => {
       if (slug !== 'rizky-aisyah') throw new NotFoundException('Undangan tidak ditemukan');
@@ -23,7 +23,8 @@ function setup(design: unknown) {
   };
   const designs = { findDocument: vi.fn(async () => design) };
   const assets = { urlMap: vi.fn(async (_wid: string, ids: string[]) => Object.fromEntries(ids.map((id) => [id, { url: `https://cdn.test/${id}.webp`, width: 10, height: 10 }]))) };
-  return { controller: new PublicWeddingsController(weddings as any, designs as any, assets as any), designs, assets };
+  const plans = { allows: vi.fn(async () => mediaWishes) };
+  return { controller: new PublicWeddingsController(weddings as any, designs as any, assets as any, plans as any), designs, assets };
 }
 
 describe('PublicWeddingsController', () => {
@@ -43,6 +44,20 @@ describe('PublicWeddingsController', () => {
     const design = (await controller.get('rizky-aisyah')).wedding.design!;
     expect(design.sections.map((s) => s.id)).toEqual(['cover']);
     expect(design.sections[0]!.elements.map((e) => e.id)).toEqual(['cover-names', 'cover-divider', 'cover-guest']);
+  });
+
+  it('offers writing only in the wishes form below the Premium plan', async () => {
+    const doc = designDocumentSchema.parse({
+      ...SAMPLE_DESIGN,
+      sections: [{ id: 'w', kind: 'wishes', height: 1200, background: {}, elements: [
+        { id: 'form', type: 'widget', x: 0, y: 0, width: 1080, height: 900, widget: { kind: 'wishes' } },
+      ] }],
+    });
+    const widgetOf = (d: typeof doc) => (d.sections[0]!.elements[0] as { widget: Record<string, unknown> }).widget;
+    const basic = (await setup(doc, false).controller.get('rizky-aisyah')).wedding.design!;
+    expect(widgetOf(basic)).toMatchObject({ allowAudio: false, allowVideo: false });
+    const premium = (await setup(doc, true).controller.get('rizky-aisyah')).wedding.design!;
+    expect(widgetOf(premium)).toMatchObject({ allowAudio: true, allowVideo: true });
   });
 
   it('returns design null when the couple never opened the editor', async () => {

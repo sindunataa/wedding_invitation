@@ -96,7 +96,8 @@ function setup() {
       if (id !== WEDDING || ownerId !== OWNER) throw new NotFoundException('Undangan tidak ditemukan');
     }),
   };
-  return { repo, service: new DesignsService(repo as any, weddings as any) };
+  const plans = { assertPublishedDesignFits: vi.fn(async (_id: string, _doc: unknown) => undefined) };
+  return { repo, plans, service: new DesignsService(repo as any, weddings as any, plans as any) };
 }
 
 function edited(doc: DesignDocument, color: string): DesignDocument {
@@ -137,6 +138,14 @@ describe('DesignsService', () => {
     expect(repo.docs[0]!.document.theme.colors.primary).toBe('#112233');
     // Defaults were filled in by the schema.
     expect(repo.docs[0]!.document.sections[0]!.hidden).toBe(false);
+  });
+
+  it('keeps a published design within its plan', async () => {
+    const { service, plans } = setup();
+    const { revision } = await service.get(WEDDING, OWNER);
+    plans.assertPublishedDesignFits.mockRejectedValueOnce(new Error('over the plan'));
+    await expect(service.save(WEDDING, OWNER, { revision, document: SAMPLE_DESIGN })).rejects.toThrow('over the plan');
+    expect((await service.get(WEDDING, OWNER)).revision).toBe(revision);
   });
 
   it('rejects an invalid document with paths under "document."', async () => {

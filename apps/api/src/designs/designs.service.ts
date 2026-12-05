@@ -27,6 +27,7 @@ import {
   type SaveDesignResponse,
 } from '@wedding/types';
 import type { DesignDocumentRecord } from '../database/schema';
+import { PlansService } from '../plans/plans.service';
 import { WeddingsService } from '../weddings/weddings.service';
 import { toDesignDto, toVersionDto } from './design.mapper';
 import { DesignsRepository } from './designs.repository';
@@ -47,6 +48,7 @@ export class DesignsService {
   constructor(
     private readonly repo: DesignsRepository,
     private readonly weddings: WeddingsService,
+    private readonly plans: PlansService,
   ) {}
 
   /** The wedding's design; created from the starter design on first open. */
@@ -69,6 +71,7 @@ export class DesignsService {
       );
     }
 
+    await this.plans.assertPublishedDesignFits(weddingId, document);
     const current = await this.ensure(weddingId);
     const saved = await this.repo.saveIfRevision(
       current.id,
@@ -144,6 +147,7 @@ export class DesignsService {
     if (!parsed.success) {
       throw new UnprocessableEntityException('Versi ini tidak cocok dengan format desain saat ini');
     }
+    await this.plans.assertPublishedDesignFits(weddingId, parsed.data);
 
     await this.repo.createVersion({
       documentId: design.id,
@@ -176,6 +180,7 @@ export class DesignsService {
     const { document, themeOnly } = applyTemplateTo(design.document, template, variant.id, {
       keepContent: input.keepContent,
     });
+    await this.plans.assertPublishedDesignFits(weddingId, document);
     await this.repo.createVersion({
       documentId: design.id,
       revision: design.revision,

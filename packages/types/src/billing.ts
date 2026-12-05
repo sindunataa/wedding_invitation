@@ -1,3 +1,4 @@
+import { type DesignDocument, visibleSections } from '@wedding/design-schema';
 import { z } from 'zod';
 
 /**
@@ -29,7 +30,7 @@ export const PLANS: Record<WeddingPlan, PlanInfo> = {
       'RSVP, ucapan, hitung mundur, peta',
       'Link pribadi per tamu, tamu tanpa batas',
       'Galeri sampai 10 foto',
-      'Musik dari pustaka',
+      'Musik latar (upload lagu sendiri)',
       'Aktif sampai 1 bulan setelah acara',
     ],
   },
@@ -41,7 +42,6 @@ export const PLANS: Record<WeddingPlan, PlanInfo> = {
     features: [
       'Semua isi Basic',
       'Video latar dan video di slot foto',
-      'Upload lagu sendiri',
       'Galeri sampai 40 foto',
       'Amplop digital, ucapan suara/video',
       'Kirim link via WhatsApp, ekspor CSV',
@@ -63,6 +63,96 @@ export const PLANS: Record<WeddingPlan, PlanInfo> = {
     ],
   },
 };
+
+/** What each plan unlocks. Checked by the API (publish, saving a published design, features). */
+export interface PlanLimits {
+  /** Photos across all gallery widgets; null = no limit. */
+  maxGalleryPhotos: number | null;
+  /** Uploaded video as a section background, in a photo slot or the split-layout panel. */
+  video: boolean;
+  /** Amplop digital (gift widget with an account or an address). */
+  gift: boolean;
+  /** Guests may leave voice/video wishes. */
+  mediaWishes: boolean;
+  /** Send personal links via WhatsApp and export guests/RSVP as CSV. */
+  guestTools: boolean;
+  /** Buku tamu digital: ushers, QR check-in, welcome screen. */
+  checkin: boolean;
+}
+
+export const PLAN_LIMITS: Record<WeddingPlan, PlanLimits> = {
+  basic: { maxGalleryPhotos: 10, video: false, gift: false, mediaWishes: false, guestTools: false, checkin: false },
+  premium: { maxGalleryPhotos: 40, video: true, gift: true, mediaWishes: true, guestTools: true, checkin: false },
+  exclusive: { maxGalleryPhotos: null, video: true, gift: true, mediaWishes: true, guestTools: true, checkin: true },
+};
+
+export type PlanFeature = Exclude<keyof PlanLimits, 'maxGalleryPhotos'>;
+
+export const PLAN_FEATURE_LABELS: Record<PlanFeature, string> = {
+  video: 'Video latar',
+  gift: 'Amplop digital',
+  mediaWishes: 'Ucapan suara/video',
+  guestTools: 'Kirim WhatsApp dan ekspor CSV',
+  checkin: 'Buku tamu digital (check-in)',
+};
+
+/** The smallest plan that includes a feature. */
+export function planFor(feature: PlanFeature): WeddingPlan {
+  return WEDDING_PLANS.find((p) => PLAN_LIMITS[p][feature])!;
+}
+
+/** Whether a wedding with `plan` may use `feature` (no plan = nothing paid yet). */
+export function planAllows(plan: WeddingPlan | null, feature: PlanFeature): boolean {
+  return plan !== null && PLAN_LIMITS[plan][feature];
+}
+
+/** What a design uses that plans differ on. `isVideo` tells which `asset:` refs are videos. */
+export interface DesignUsage {
+  videos: number;
+  galleryPhotos: number;
+  gift: boolean;
+}
+
+export function designUsage(doc: DesignDocument, isVideo: (ref: string) => boolean): DesignUsage {
+  const usage: DesignUsage = { videos: 0, galleryPhotos: 0, gift: false };
+  const video = (ref: string | undefined) => {
+    if (ref && isVideo(ref)) usage.videos++;
+  };
+  if (doc.presentation?.desktop === 'split') video(doc.presentation.sideMedia);
+  for (const section of visibleSections(doc)) {
+    video(section.background.video);
+    for (const el of section.elements) {
+      if (el.hidden) continue;
+      if (el.type === 'image') video(el.src);
+      if (el.type !== 'widget') continue;
+      if (el.widget.kind === 'gallery') usage.galleryPhotos += el.widget.images.length;
+      if (el.widget.kind === 'gift' && (el.widget.accounts.length > 0 || el.widget.address.trim())) usage.gift = true;
+    }
+  }
+  return usage;
+}
+
+/** Why a design does not fit a plan (empty = it fits). */
+export function planIssues(usage: DesignUsage, plan: WeddingPlan): string[] {
+  const limits = PLAN_LIMITS[plan];
+  const name = PLANS[plan].name;
+  const issues: string[] = [];
+  if (usage.videos > 0 && !limits.video) {
+    issues.push(`Video latar atau video di slot foto butuh paket ${PLANS[planFor('video')].name} (paket ${name} hanya foto)`);
+  }
+  if (limits.maxGalleryPhotos !== null && usage.galleryPhotos > limits.maxGalleryPhotos) {
+    issues.push(`Galeri berisi ${usage.galleryPhotos} foto, paket ${name} maksimal ${limits.maxGalleryPhotos}`);
+  }
+  if (usage.gift && !limits.gift) {
+    issues.push(`Amplop digital butuh paket ${PLANS[planFor('gift')].name}`);
+  }
+  return issues;
+}
+
+/** The smallest plan the design fits in. */
+export function requiredPlan(usage: DesignUsage): WeddingPlan {
+  return WEDDING_PLANS.find((p) => planIssues(usage, p).length === 0) ?? 'exclusive';
+}
 
 /** Higher rank = bigger plan; upgrades only go up. */
 export const planRank = (plan: WeddingPlan | null): number => (plan ? WEDDING_PLANS.indexOf(plan) + 1 : 0);
@@ -200,6 +290,10 @@ export interface OrderDto {
 /** GET /weddings/:id/billing */
 export interface BillingResponse {
   billing: WeddingBilling & { activeUntil: string | null };
+  /** The smallest plan the current design fits in. */
+  requiredPlan: WeddingPlan;
+  /** What the current design uses beyond the active plan (empty without a plan). */
+  issues: string[];
   orders: OrderDto[];
 }
 

@@ -116,7 +116,8 @@ function setup() {
   const repo = new FakeBillingRepository();
   const gateway = new FakeGateway();
   const config = { get: () => 'http://localhost:3000' };
-  return { repo, gateway, service: new BillingService(repo as any, gateway, config as any) };
+  const plans = { usage: async () => ({ videos: 1, galleryPhotos: 3, gift: false }) };
+  return { repo, gateway, service: new BillingService(repo as any, gateway, config as any, plans as any) };
 }
 
 describe('BillingService', () => {
@@ -220,6 +221,11 @@ describe('BillingService', () => {
     repo.wedding.plan = 'premium';
     const res = await service.getBilling(WEDDING, OWNER);
     expect(res.billing).toMatchObject({ plan: 'premium', activeUntil: '2028-07-10' });
+    expect(res).toMatchObject({ requiredPlan: 'premium', issues: [] });
+    repo.wedding.plan = 'basic';
+    expect((await service.getBilling(WEDDING, OWNER)).issues).toEqual([
+      'Video latar atau video di slot foto butuh paket Premium (paket Basic hanya foto)',
+    ]);
     expect(res.billing).not.toHaveProperty('ownerId');
   });
 });

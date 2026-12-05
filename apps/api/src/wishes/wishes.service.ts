@@ -21,6 +21,7 @@ import { randomUUID } from 'node:crypto';
 import { audioExtension, sniffMedia } from '../assets/media-sniffer';
 import type { WishRecord } from '../database/schema';
 import { DesignsService } from '../designs/designs.service';
+import { PlansService } from '../plans/plans.service';
 import { STORAGE, type Storage } from '../storage/storage';
 import { WeddingsService } from '../weddings/weddings.service';
 import { WishesRepository } from './wishes.repository';
@@ -44,6 +45,7 @@ export class WishesService {
     private readonly weddings: WeddingsService,
     private readonly designs: DesignsService,
     @Inject(STORAGE) private readonly storage: Storage,
+    private readonly plans: PlansService,
   ) {}
 
   // ------------------------------------------------------------------ guests
@@ -84,6 +86,9 @@ export class WishesService {
     if (input.mediaKind === 'none') {
       if (!input.message) throw new BadRequestException('Tulis ucapan atau rekam pesan suara/video.');
     } else {
+      if (!(await this.plans.allows(weddingId, 'mediaWishes'))) {
+        throw new ForbiddenException('Ucapan suara/video tidak tersedia di undangan ini. Tulis ucapan saja.');
+      }
       media = await this.storeRecording(weddingId, id, input.mediaKind, input.durationMs, widget, file);
     }
 

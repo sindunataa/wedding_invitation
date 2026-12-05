@@ -33,6 +33,8 @@ const { data, refresh } = await useAsyncData(`billing:${wedding.value.id}`, () =
 );
 const billing = computed(() => data.value?.billing);
 const current = computed(() => billing.value?.plan ?? null);
+/** The smallest plan the current design fits in (video, gallery size, amplop digital). */
+const fits = computed(() => data.value?.requiredPlan ?? 'basic');
 
 const plan = ref<WeddingPlan | undefined>(undefined);
 const addons = ref<AddonId[]>([]);
@@ -161,6 +163,18 @@ const PAYMENT_LABELS: Record<string, string> = {
         <template v-else> · masa aktif dihitung dari tanggal acara</template>
         <template v-if="billing.keepForever"> · disimpan selamanya</template>
       </p>
+      <UiAlert v-if="data?.issues.length" tone="error">
+        Desain sekarang melebihi isi paket {{ PLANS[current!].name }}, jadi perubahan desain belum bisa disimpan:
+        <ul class="mt-2 list-disc pl-5">
+          <li v-for="issue in data.issues" :key="issue">{{ issue }}</li>
+        </ul>
+        <p class="mt-2">Upgrade paket di bawah, atau sesuaikan desainnya di editor.</p>
+      </UiAlert>
+      <p v-else-if="!current && fits !== 'basic'" class="text-sm text-brand-700">
+        Desain kamu sekarang memakai fitur paket <span class="font-semibold text-brand-900">{{ PLANS[fits].name }}</span>
+        (video latar, amplop digital, atau galeri yang lebih besar). Paket di bawahnya tetap bisa dipilih, tapi desain
+        perlu disesuaikan sebelum dipublikasikan.
+      </p>
       <p v-if="current === 'exclusive'" class="text-sm text-brand-500">
         Ini paket tertinggi. Kamu masih bisa menambah add-on di bawah.
       </p>
@@ -183,6 +197,12 @@ const PAYMENT_LABELS: Record<string, string> = {
         <div class="flex items-center justify-between gap-2">
           <span class="text-base font-semibold text-brand-900">{{ PLANS[id].name }}</span>
           <span v-if="current === id" class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">Aktif</span>
+          <span
+            v-else-if="id === fits && planRank(id) > planRank(current)"
+            class="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-semibold text-brand-700"
+          >
+            Cocok dengan desainmu
+          </span>
           <span v-else-if="id === 'premium' && !current" class="rounded-full bg-brand-100 px-2 py-0.5 text-xs font-semibold text-brand-700">
             Paling laris
           </span>
@@ -193,6 +213,9 @@ const PAYMENT_LABELS: Record<string, string> = {
             <span v-if="current" class="block text-xs font-normal text-brand-500">selisih upgrade dari {{ PLANS[current].name }}</span>
           </template>
           <template v-else>{{ formatRupiah(PLANS[id].price) }}</template>
+        </p>
+        <p v-if="planRank(id) > planRank(current) && planRank(id) < planRank(fits)" class="text-xs text-amber-700">
+          Desain perlu disesuaikan dulu untuk paket ini
         </p>
         <ul class="space-y-1.5 text-sm text-brand-700">
           <li v-for="f in PLANS[id].features" :key="f" class="flex gap-2">

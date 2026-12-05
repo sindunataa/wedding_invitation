@@ -121,7 +121,8 @@ const STRANGER = randomUUID();
 function setup() {
   const repo = new FakeWeddingsRepository();
   const storage = { deletePrefix: vi.fn(async () => undefined) };
-  return { repo, storage, service: new WeddingsService(repo as any, storage as any) };
+  const plans = { assertDesignFits: vi.fn(async (_id: string, _plan: string) => undefined) };
+  return { repo, storage, plans, service: new WeddingsService(repo as any, storage as any, plans as any) };
 }
 
 const create = (service: WeddingsService, slug = 'rizky-aisyah', owner = OWNER) =>
@@ -250,6 +251,15 @@ describe('WeddingsService', () => {
       const err = await service.publish(w.id, OWNER).catch((e: unknown) => e);
       expect((err as HttpException).getStatus()).toBe(402);
       expect((err as HttpException).getResponse()).toMatchObject({ message: 'Pilih paket dulu sebelum mempublikasikan undangan' });
+    });
+
+    it('checks the design against the paid plan', async () => {
+      const { service, repo, plans } = setup();
+      const w = await readyToPublish(service, repo);
+      plans.assertDesignFits.mockRejectedValueOnce(new Error('over the plan'));
+      await expect(service.publish(w.id, OWNER)).rejects.toThrow('over the plan');
+      expect(plans.assertDesignFits).toHaveBeenCalledWith(w.id, 'basic');
+      expect(repo.weddings.get(w.id)!.status).toBe('draft');
     });
 
     it('publishes, is visible publicly, and unpublishes', async () => {
