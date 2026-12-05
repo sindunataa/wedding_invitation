@@ -392,9 +392,12 @@ Media kini juga menerima audio (MP3/M4A/OGG/WAV, maks. 12 MB), dikenali dari isi
   digital dicek saat publikasi dan saat desain undangan yang sudah terbit diubah (402 + daftar
   alasan); ucapan suara/video mulai Premium; buku tamu digital hanya Eksklusif; kirim WhatsApp dan
   ekspor CSV dikunci di tampilan mulai Premium. Draf bebas memakai semua fitur.
-- `.env`: `MIDTRANS_SERVER_KEY`, `MIDTRANS_IS_PRODUCTION`, `NUXT_PUBLIC_MIDTRANS_CLIENT_KEY`
-  (kunci Sandbox lama berawalan `SB-`, yang baru tidak; API menolak start bila kunci `SB-` dipakai
-  dengan `MIDTRANS_IS_PRODUCTION=true`). Popup dimuat dari host yang sama dengan halaman bayar
+- `.env`: `MIDTRANS_SERVER_KEY`, `MIDTRANS_SIGNATURE_KEY`, `MIDTRANS_IS_PRODUCTION`,
+  `NUXT_PUBLIC_MIDTRANS_CLIENT_KEY`. Sejak 28 Okt 2026 webhook ditandatangani dengan **Signature
+  Secret Key** (Settings → Access Keys), yang berbeda dari Server Key begitu Server Key baru dibuat;
+  kalau kosong, API memakai Server Key.
+  Kunci Sandbox lama berawalan `SB-`, yang baru tidak; API menolak start bila kunci `SB-` dipakai
+  dengan `MIDTRANS_IS_PRODUCTION=true`. Popup dimuat dari host yang sama dengan halaman bayar
   dari API, jadi Sandbox/Production cukup diatur dari `MIDTRANS_IS_PRODUCTION`.
 - Webhook (Midtrans → Settings → Payment → Notification URL):
   `https://<domain-api>/api/v1/payments/midtrans/notification`. Di dev perlu tunnel (mis.

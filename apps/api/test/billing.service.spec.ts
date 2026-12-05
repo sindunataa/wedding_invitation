@@ -232,18 +232,25 @@ describe('BillingService', () => {
 
 describe('MidtransGateway', () => {
   const KEY = 'SB-Mid-server-test';
+  const keys = { serverKey: KEY, production: false };
+  const base = { order_id: 'UND-1', status_code: '200', gross_amount: '99000.00', transaction_status: 'settlement' };
+  const sign = (key: string) => createHash('sha512').update(`UND-120099000.00${key}`).digest('hex');
 
   it('checks the notification signature', () => {
-    const gateway = new MidtransGateway(KEY, false);
-    const base = { order_id: 'UND-1', status_code: '200', gross_amount: '99000.00', transaction_status: 'settlement' };
-    const signature_key = createHash('sha512').update(`UND-120099000.00${KEY}`).digest('hex');
-    expect(gateway.readNotification({ ...base, signature_key })).toEqual({
+    const gateway = new MidtransGateway(keys);
+    expect(gateway.readNotification({ ...base, signature_key: sign(KEY) })).toEqual({
       orderCode: 'UND-1',
       rawStatus: 'settlement',
       signatureOk: true,
     });
     expect(gateway.readNotification({ ...base, signature_key: 'x'.repeat(128) })!.signatureOk).toBe(false);
     expect(gateway.readNotification({ nope: true })).toBeNull();
+  });
+
+  it('checks the signature with the signature secret key once it differs from the server key', () => {
+    const gateway = new MidtransGateway({ ...keys, signatureKey: 'sig-secret' });
+    expect(gateway.readNotification({ ...base, signature_key: sign('sig-secret') })!.signatureOk).toBe(true);
+    expect(gateway.readNotification({ ...base, signature_key: sign(KEY) })!.signatureOk).toBe(false);
   });
 
   it('maps Midtrans statuses', () => {
@@ -258,7 +265,7 @@ describe('MidtransGateway', () => {
 
   it('sends a Snap request with Basic auth to the Sandbox host', async () => {
     const fetchFn = vi.fn(async () => new Response(JSON.stringify({ token: 't', redirect_url: 'https://r' }), { status: 201 }));
-    const gateway = new MidtransGateway(KEY, false, fetchFn as unknown as typeof fetch);
+    const gateway = new MidtransGateway(keys, fetchFn as unknown as typeof fetch);
     const session = await gateway.createCheckout({
       orderCode: 'UND-1',
       amount: 99_000,
@@ -280,7 +287,7 @@ describe('MidtransGateway', () => {
 
   it('treats an unknown transaction as not started', async () => {
     const fetchFn = vi.fn(async () => new Response(JSON.stringify({ status_code: '404' }), { status: 404 }));
-    const gateway = new MidtransGateway(KEY, false, fetchFn as unknown as typeof fetch);
+    const gateway = new MidtransGateway(keys, fetchFn as unknown as typeof fetch);
     await expect(gateway.getTransaction('UND-1')).resolves.toBeNull();
     await expect(gateway.expire('UND-1')).resolves.toBeUndefined();
   });

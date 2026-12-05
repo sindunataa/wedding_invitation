@@ -162,7 +162,7 @@ export class BillingService {
       payload: body,
     });
     if (!notification.signatureOk) {
-      this.logger.warn(`Notification with a bad signature for ${notification.orderCode}`);
+      this.logger.warn(`Notification with a bad signature for ${notification.orderCode} (is MIDTRANS_SIGNATURE_KEY set?)`);
       throw new ForbiddenException('Tanda tangan tidak valid');
     }
     const order = await this.repo.findByCode(notification.orderCode);

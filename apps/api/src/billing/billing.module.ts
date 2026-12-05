@@ -16,10 +16,11 @@ import { PAYMENT_GATEWAY, type PaymentGateway } from './payment-gateway';
       provide: PAYMENT_GATEWAY,
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>): PaymentGateway =>
-        new MidtransGateway(
-          config.get('MIDTRANS_SERVER_KEY', { infer: true }),
-          config.get('MIDTRANS_IS_PRODUCTION', { infer: true }),
-        ),
+        new MidtransGateway({
+          serverKey: config.get('MIDTRANS_SERVER_KEY', { infer: true }),
+          signatureKey: config.get('MIDTRANS_SIGNATURE_KEY', { infer: true }),
+          production: config.get('MIDTRANS_IS_PRODUCTION', { infer: true }),
+        }),
     },
   ],
 })

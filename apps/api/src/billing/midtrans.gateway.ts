@@ -58,16 +58,30 @@ interface MidtransStatusBody {
   signature_key?: string;
 }
 
+export interface MidtransKeys {
+  /** Authorizes API calls (Snap, status, expire). */
+  serverKey: string | undefined;
+  /**
+   * Signs notifications. Since 28 Oct 2026 Midtrans keeps it apart from the server key: equal until
+   * a new server key is generated, different after. Unset = the server key (accounts never rotated).
+   */
+  signatureKey?: string | undefined;
+  production: boolean;
+}
+
 export class MidtransGateway implements PaymentGateway {
   readonly name = 'midtrans';
   private readonly hosts: (typeof HOSTS)[keyof typeof HOSTS];
+  private readonly serverKey: string | undefined;
+  private readonly signatureKey: string | undefined;
 
   constructor(
-    private readonly serverKey: string | undefined,
-    production: boolean,
+    keys: MidtransKeys,
     private readonly fetchFn: typeof fetch = fetch,
   ) {
-    this.hosts = production ? HOSTS.production : HOSTS.sandbox;
+    this.serverKey = keys.serverKey;
+    this.signatureKey = keys.signatureKey ?? keys.serverKey;
+    this.hosts = keys.production ? HOSTS.production : HOSTS.sandbox;
   }
 
   get configured(): boolean {
@@ -134,11 +148,11 @@ export class MidtransGateway implements PaymentGateway {
     };
   }
 
-  /** SHA512(order_id + status_code + gross_amount + server key), as Midtrans signs notifications. */
+  /** SHA512(order_id + status_code + gross_amount + signature secret key), as Midtrans signs notifications. */
   private signatureOk(n: MidtransStatusBody): boolean {
-    if (!this.serverKey || !n.signature_key || !n.status_code || !n.gross_amount) return false;
+    if (!this.signatureKey || !n.signature_key || !n.status_code || !n.gross_amount) return false;
     const expected = createHash('sha512')
-      .update(`${n.order_id}${n.status_code}${n.gross_amount}${this.serverKey}`)
+      .update(`${n.order_id}${n.status_code}${n.gross_amount}${this.signatureKey}`)
       .digest('hex');
     const given = Buffer.from(n.signature_key, 'utf8');
     const want = Buffer.from(expected, 'utf8');

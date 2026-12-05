@@ -34,6 +34,8 @@ export const envSchema = z
 
   /** Midtrans (payments). Without a server key checkout answers 503; the rest of the app runs. */
   MIDTRANS_SERVER_KEY: optional(z.string().min(1)),
+  /** Signature Secret Key (Settings > Access Keys): checks webhooks. Unset = the server key. */
+  MIDTRANS_SIGNATURE_KEY: optional(z.string().min(1)),
   /** "true" = real money (app.midtrans.com); anything else = Sandbox. */
   MIDTRANS_IS_PRODUCTION: z
     .string()
