@@ -29,6 +29,7 @@ const tabs = computed(() => {
     { to: `${base}/guests`, label: 'Tamu' },
     { to: `${base}/wishes`, label: 'Ucapan' },
     { to: `${base}/attendance`, label: 'Kehadiran' },
+    { to: `${base}/paket`, label: 'Paket' },
     { to: `${base}/settings`, label: 'Pengaturan' },
   ];
 });

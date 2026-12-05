@@ -14,7 +14,16 @@ describe('validateEnv', () => {
       STORAGE_LOCAL_DIR: 'storage',
       ASSET_PUBLIC_URL: 'http://localhost:3001/files',
       S3_REGION: 'auto',
+      MIDTRANS_IS_PRODUCTION: false,
     });
+  });
+
+  it('refuses a Sandbox Midtrans key with production switched on', () => {
+    expect(() => validateEnv({ DATABASE_URL, MIDTRANS_SERVER_KEY: 'SB-Mid-server-x', MIDTRANS_IS_PRODUCTION: 'true' })).toThrowError(
+      /MIDTRANS_SERVER_KEY: is a Sandbox key/,
+    );
+    expect(validateEnv({ DATABASE_URL, MIDTRANS_SERVER_KEY: 'Mid-server-x' }).MIDTRANS_IS_PRODUCTION).toBe(false);
+    expect(validateEnv({ DATABASE_URL, MIDTRANS_SERVER_KEY: 'Mid-server-x', MIDTRANS_IS_PRODUCTION: 'true' }).MIDTRANS_IS_PRODUCTION).toBe(true);
   });
 
   it('requires the S3 settings only for the s3 driver', () => {

@@ -376,6 +376,33 @@ Media kini juga menerima audio (MP3/M4A/OGG/WAV, maks. 12 MB), dikenali dari isi
 | `POST /api/v1/public/weddings/:slug/guests/:token/open` | Catat dibuka |
 | `PUT /api/v1/public/weddings/:slug/guests/:token/rsvp` | Kirim/ubah RSVP |
 
+## Paket & pembayaran (Phase 10)
+
+- Harga, isi paket, dan add-on: [docs/product/paket-harga.md](docs/product/paket-harga.md); daftar
+  harganya di kode (`PLANS`, `ADDON_INFO` di `@wedding/types`), order menyalin harga saat dibuat.
+- Tab **Paket**: pilih Basic/Premium/Eksklusif (upgrade = bayar selisih) dan add-on, bayar lewat
+  popup **Midtrans Snap** (QRIS, VA, GoPay). Undangan baru bisa dipublikasikan setelah punya paket.
+- Satu tagihan aktif per undangan (24 jam). Pilihan yang sama membuka tagihan yang sama; pilihan
+  lain membatalkan yang lama di Midtrans dulu.
+- Status lunas hanya dari Midtrans: webhook dengan tanda tangan SHA-512 yang valid, lalu status
+  ditanyakan ulang ke Midtrans dan nominalnya dicocokkan. Halaman Paket juga menanyakan status
+  sendiri, jadi di dev pembayaran Sandbox tetap tercatat walau webhook tidak sampai ke PC.
+- Setiap webhook disimpan di `payment_notifications`.
+- `.env`: `MIDTRANS_SERVER_KEY`, `MIDTRANS_IS_PRODUCTION`, `NUXT_PUBLIC_MIDTRANS_CLIENT_KEY`
+  (kunci Sandbox lama berawalan `SB-`, yang baru tidak; API menolak start bila kunci `SB-` dipakai
+  dengan `MIDTRANS_IS_PRODUCTION=true`). Popup dimuat dari host yang sama dengan halaman bayar
+  dari API, jadi Sandbox/Production cukup diatur dari `MIDTRANS_IS_PRODUCTION`.
+- Webhook (Midtrans → Settings → Payment → Notification URL):
+  `https://<domain-api>/api/v1/payments/midtrans/notification`. Di dev perlu tunnel (mis.
+  `cloudflared tunnel --url http://localhost:3001`).
+
+| Endpoint | Fungsi |
+| --- | --- |
+| `GET /api/v1/weddings/:id/billing` | Paket aktif, masa aktif, riwayat pesanan |
+| `POST /api/v1/weddings/:id/checkout` | Buat tagihan (`{ plan?, addons[] }`) → Snap token |
+| `GET /api/v1/orders/:code` | Status pesanan (ditanyakan ulang ke Midtrans selama menunggu) |
+| `POST /api/v1/payments/midtrans/notification` | Webhook Midtrans (publik, dicek tanda tangannya) |
+
 ## Perintah
 
 | Perintah | Fungsi |

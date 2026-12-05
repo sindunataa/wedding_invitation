@@ -49,6 +49,7 @@ export function toSummaryDto(wedding: WeddingRecord, firstEventDate: string | nu
     status: wedding.status as WeddingStatus,
     publishedAt: wedding.publishedAt?.toISOString() ?? null,
     firstEventDate,
+    plan: wedding.plan ?? null,
     updatedAt: wedding.updatedAt.toISOString(),
   };
 }

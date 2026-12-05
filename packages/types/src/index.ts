@@ -63,3 +63,4 @@ export * from './wish';
 export * from './guest';
 export * from './checkin';
 export * from './embed';
+export * from './billing';

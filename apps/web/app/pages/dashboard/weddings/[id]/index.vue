@@ -91,6 +91,19 @@ const comingSoon = ['Galeri foto', 'Cerita', 'Musik', 'Amplop digital', 'Tamu & 
           </div>
         </template>
 
+        <template v-else-if="!wedding.plan">
+          <p class="text-sm text-brand-700">
+            Semua data wajib sudah lengkap. Pilih paket untuk mempublikasikan undangan di
+            <span class="font-semibold text-brand-900">{{ publicUrl }}</span>.
+          </p>
+          <NuxtLink
+            :to="`${base}/paket`"
+            class="inline-flex rounded-lg bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-900"
+          >
+            Pilih paket
+          </NuxtLink>
+        </template>
+
         <template v-else>
           <p class="text-sm text-brand-700">
             Semua data wajib sudah lengkap. Setelah dipublikasikan, undangan bisa dibuka di

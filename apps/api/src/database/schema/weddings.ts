@@ -1,4 +1,7 @@
+import { sql } from 'drizzle-orm';
 import {
+  boolean,
+  check,
   date,
   index,
   integer,
@@ -15,6 +18,7 @@ import { users } from './users';
 
 export const weddingStatus = pgEnum('wedding_status', ['draft', 'published']);
 export const partnerRole = pgEnum('partner_role', ['groom', 'bride']);
+export const weddingPlan = pgEnum('wedding_plan', ['basic', 'premium', 'exclusive']);
 
 export const weddings = pgTable(
   'weddings',
@@ -30,13 +34,26 @@ export const weddings = pgTable(
     /** IANA zone of the event times (Asia/Jakarta, Asia/Makassar, Asia/Jayapura). */
     timezone: text().notNull().default('Asia/Jakarta'),
     publishedAt: timestamp({ withTimezone: true }),
+    /** Paid plan; null = not paid yet (design and preview only, cannot be published). */
+    plan: weddingPlan(),
+    /** Add-on "Simpan Selamanya": after the active period the invitation becomes an archive. */
+    keepForever: boolean().notNull().default(false),
+    /** Bought "Perpanjang 1 tahun" add-ons, added to the plan's active period. */
+    extraYears: integer().notNull().default(0),
+    /** Changes left to the couple's names / event date once paid (1 free, more can be bought). */
+    identityCorrectionsLeft: integer().notNull().default(1),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (t) => [uniqueIndex('weddings_slug_unique').on(t.slug), index('weddings_owner_id_idx').on(t.ownerId)],
+  (t) => [
+    uniqueIndex('weddings_slug_unique').on(t.slug),
+    index('weddings_owner_id_idx').on(t.ownerId),
+    check('weddings_extra_years_check', sql`${t.extraYears} >= 0`),
+    check('weddings_identity_corrections_left_check', sql`${t.identityCorrectionsLeft} >= 0`),
+  ],
 );
 
 /** Exactly two rows per wedding: groom and bride. */

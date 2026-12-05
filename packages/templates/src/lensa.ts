@@ -148,12 +148,13 @@ export const lensa: TemplateDefinition = {
     },
   ],
   sections: [
-    // Cover: a photo, the couple's names in italic, the guest at the bottom.
+    // Cover: a photo, the couple's names in italic, the guest at the bottom. "Pernikahan" and the date
+    // share one line above the names, so longer nicknames can wrap to a second line freely.
     section('cover', 'cover', 1920, [
       ...backdrop('ln-cover', 1920, 0.35),
       text('ln-cover-of', { x: 90, y: 300, w: 900 }, 'Pernikahan', { ...sans, fontSize: 26, fontWeight: 500, textAlign: 'left' }, { animation: fade(200) }),
-      text('ln-cover-names', { x: 30, y: 350, w: 1020, h: 160 }, '{{couple.groom.nickname}} – {{couple.bride.nickname}}', { ...italic, fontSize: 124, letterSpacing: -2, textAlign: 'center' }, { animation: focus(400) }),
-      text('ln-cover-date', { x: 90, y: 530, w: 900 }, '{{events.akad.date}}', { ...sans, fontSize: 26, fontWeight: 500, letterSpacing: 1, textAlign: 'right' }, { animation: fade(700) }),
+      text('ln-cover-names', { x: 30, y: 350, w: 1020, h: 300 }, '{{couple.groom.nickname}} – {{couple.bride.nickname}}', { ...italic, fontSize: 124, letterSpacing: -2, textAlign: 'center' }, { animation: focus(400) }),
+      text('ln-cover-date', { x: 90, y: 300, w: 900 }, '{{events.akad.date}}', { ...sans, fontSize: 26, fontWeight: 500, letterSpacing: 1, textAlign: 'right' }, { animation: fade(700) }),
       text('ln-cover-dear', { x: 90, y: 1330, w: 900 }, 'Kepada Yth.,', { ...italic, fontSize: 44, textAlign: 'center' }, { animation: fade(900) }),
       text('ln-cover-guest', { x: 90, y: 1400, w: 900, h: 90 }, '{{guest.name}}', { ...serif, fontSize: 64, letterSpacing: -1, textAlign: 'center' }, { animation: focus(1000) }),
       text('ln-cover-note', { x: 140, y: 1510, w: 800 }, 'Mohon maaf apabila ada kesalahan penulisan nama dan gelar.', { ...sans, fontSize: 22, color: '$muted', textAlign: 'center' }, { animation: fade(1100) }),

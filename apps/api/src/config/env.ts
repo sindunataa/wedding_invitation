@@ -31,8 +31,25 @@ export const envSchema = z
   S3_BUCKET: optional(z.string().min(1)),
   S3_ACCESS_KEY_ID: optional(z.string().min(1)),
   S3_SECRET_ACCESS_KEY: optional(z.string().min(1)),
+
+  /** Midtrans (payments). Without a server key checkout answers 503; the rest of the app runs. */
+  MIDTRANS_SERVER_KEY: optional(z.string().min(1)),
+  /** "true" = real money (app.midtrans.com); anything else = Sandbox. */
+  MIDTRANS_IS_PRODUCTION: z
+    .string()
+    .optional()
+    .transform((v) => v?.trim().toLowerCase() === 'true'),
   })
   .superRefine((env, ctx) => {
+    // A Sandbox key with real money switched on would make every checkout fail. (The other way round
+    // cannot be checked: newer Sandbox keys no longer start with "SB-".)
+    if (env.MIDTRANS_IS_PRODUCTION && env.MIDTRANS_SERVER_KEY?.startsWith('SB-')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['MIDTRANS_SERVER_KEY'],
+        message: 'is a Sandbox key (SB-...) but MIDTRANS_IS_PRODUCTION=true',
+      });
+    }
     if (env.STORAGE_DRIVER !== 's3') return;
     for (const key of ['S3_ENDPOINT', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'] as const) {
       if (!env[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'required when STORAGE_DRIVER=s3' });

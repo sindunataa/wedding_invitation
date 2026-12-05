@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
+import { BillingModule } from './billing/billing.module';
 import { CheckinsModule } from './checkins/checkins.module';
 import { validateEnv } from './config/env';
 import { DatabaseModule } from './database/database.module';
@@ -42,6 +43,7 @@ import { WeddingsModule } from './weddings/weddings.module';
     WishesModule,
     GuestsModule,
     CheckinsModule,
+    BillingModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

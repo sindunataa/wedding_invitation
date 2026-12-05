@@ -1,6 +1,7 @@
 import type { DesignDocument } from '@wedding/design-schema';
 import { z } from 'zod';
 import type { AssetUrlMap } from './asset';
+import type { WeddingPlan } from './billing';
 
 // ---------------------------------------------------------------------------
 // Time zones: Indonesia has three, none with daylight saving, so a fixed offset is exact.
@@ -222,6 +223,8 @@ export interface WeddingSummaryDto {
   publishedAt: string | null;
   /** Earliest event date (YYYY-MM-DD), for sorting and display. */
   firstEventDate: string | null;
+  /** Paid plan; null = not paid yet (can be designed and previewed, not published). */
+  plan: WeddingPlan | null;
   updatedAt: string;
 }
 

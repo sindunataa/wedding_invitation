@@ -1,6 +1,8 @@
 import {
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Inject,
   Injectable,
   NotFoundException,
@@ -112,6 +114,14 @@ export class WeddingsService {
     const issues = getPublishIssues(toDetailDto(aggregate));
     if (issues.length > 0) {
       throw notReady('Undangan belum siap dipublikasikan', issues);
+    }
+    if (!aggregate.wedding.plan) {
+      const body: ApiErrorResponse = {
+        statusCode: HttpStatus.PAYMENT_REQUIRED,
+        message: 'Pilih paket dulu sebelum mempublikasikan undangan',
+        error: 'Payment Required',
+      };
+      throw new HttpException(body, HttpStatus.PAYMENT_REQUIRED);
     }
     if (aggregate.wedding.status !== 'published') {
       await this.repo.setStatus(id, 'published', new Date());

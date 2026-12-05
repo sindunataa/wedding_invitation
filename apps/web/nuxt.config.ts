@@ -16,6 +16,8 @@ export default defineNuxtConfig({
       // Where public invitations live (example.com/<slug>); NUXT_PUBLIC_SITE_URL in .env
       siteUrl: 'http://localhost:3000',
       appName: 'Undangan Studio',
+      // Midtrans Client Key (public, opens the payment popup); NUXT_PUBLIC_MIDTRANS_CLIENT_KEY in .env.
+      midtransClientKey: '',
     },
   },
 

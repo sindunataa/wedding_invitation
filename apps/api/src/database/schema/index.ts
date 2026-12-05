@@ -12,3 +12,4 @@ export * from './assets';
 export * from './wishes';
 export * from './guests';
 export * from './checkins';
+export * from './orders';

@@ -62,5 +62,6 @@ Lihat `decisions/`:
   diisi di sisi client agar tidak ikut ter-cache.
 - **Slug:** siapkan daftar kata terlarang (`login`, `api`, `dashboard`, `pricing`, ...).
 - **Versi desain:** snapshot berkala/manual, bukan setiap autosave.
-- **Belum ada di roadmap:** custom domain + SSL, payment gateway lokal (Midtrans/Xendit),
-  kirim undangan via WhatsApp.
+- **Paket & pembayaran:** lihat [../product/paket-harga.md](../product/paket-harga.md)
+  (Midtrans Snap, bayar per undangan).
+- **Belum ada di roadmap:** custom domain + SSL.

@@ -1,6 +1,7 @@
 import {
   ConflictException,
   ForbiddenException,
+  type HttpException,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -57,6 +58,10 @@ class FakeWeddingsRepository {
       status: 'draft',
       timezone: 'Asia/Jakarta',
       publishedAt: null,
+      plan: null,
+      keepForever: false,
+      extraYears: 0,
+      identityCorrectionsLeft: 1,
       createdAt: now,
       updatedAt: now,
     };
@@ -142,13 +147,14 @@ const akad: EventInput = {
   mapsUrl: null,
 };
 
-async function readyToPublish(service: WeddingsService) {
+async function readyToPublish(service: WeddingsService, repo: FakeWeddingsRepository, paid = true) {
   const w = await create(service);
   await service.updateCouple(w.id, OWNER, {
     groom: person('Rizky', 'Rizky Pratama'),
     bride: person('Aisyah', 'Aisyah Putri'),
   });
   await service.replaceEvents(w.id, OWNER, { events: [akad] });
+  if (paid) repo.weddings.get(w.id)!.plan = 'basic';
   return w;
 }
 
@@ -238,9 +244,17 @@ describe('WeddingsService', () => {
       });
     });
 
+    it('needs a paid plan', async () => {
+      const { service, repo } = setup();
+      const w = await readyToPublish(service, repo, false);
+      const err = await service.publish(w.id, OWNER).catch((e: unknown) => e);
+      expect((err as HttpException).getStatus()).toBe(402);
+      expect((err as HttpException).getResponse()).toMatchObject({ message: 'Pilih paket dulu sebelum mempublikasikan undangan' });
+    });
+
     it('publishes, is visible publicly, and unpublishes', async () => {
-      const { service } = setup();
-      const w = await readyToPublish(service);
+      const { service, repo } = setup();
+      const w = await readyToPublish(service, repo);
 
       await expect(service.getPublished('rizky-aisyah')).rejects.toBeInstanceOf(NotFoundException);
 
@@ -260,16 +274,16 @@ describe('WeddingsService', () => {
     });
 
     it('keeps the first publish date when published again', async () => {
-      const { service } = setup();
-      const w = await readyToPublish(service);
+      const { service, repo } = setup();
+      const w = await readyToPublish(service, repo);
       const first = await service.publish(w.id, OWNER);
       const again = await service.publish(w.id, OWNER);
       expect(again.publishedAt).toBe(first.publishedAt);
     });
 
     it('refuses edits that would empty a published wedding', async () => {
-      const { service } = setup();
-      const w = await readyToPublish(service);
+      const { service, repo } = setup();
+      const w = await readyToPublish(service, repo);
       await service.publish(w.id, OWNER);
       await expect(service.replaceEvents(w.id, OWNER, { events: [] })).rejects.toBeInstanceOf(
         UnprocessableEntityException,

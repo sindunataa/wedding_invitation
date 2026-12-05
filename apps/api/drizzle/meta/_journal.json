@@ -71,6 +71,13 @@
       "when": 1796226156963,
       "tag": "0009_checkin_desk",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796455542821,
+      "tag": "0010_payments",
+      "breakpoints": true
     }
   ]
 }
