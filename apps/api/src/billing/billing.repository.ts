@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { type OrderStatus, planRank, type WeddingBilling, type WeddingPlan } from '@wedding/types';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { type Database, DRIZZLE } from '../database/database.tokens';
-import { type OrderRecord, orders, paymentNotifications, weddingEvents, weddings } from '../database/schema';
+import { type OrderRecord, orders, paymentNotifications, users, weddingEvents, weddings } from '../database/schema';
 
 export interface WeddingBillingRow extends WeddingBilling {
   ownerId: string;
@@ -45,6 +45,20 @@ export class BillingRepository {
       .select()
       .from(orders)
       .where(and(eq(orders.weddingId, weddingId), eq(orders.status, 'pending')))
+      .limit(1);
+    return row;
+  }
+
+  /** What the receipt email needs: the order, its buyer and the wedding title. */
+  async findReceipt(
+    code: string,
+  ): Promise<{ order: OrderRecord; email: string; name: string; weddingTitle: string | null } | undefined> {
+    const [row] = await this.db
+      .select({ order: orders, email: users.email, name: users.name, weddingTitle: weddings.title })
+      .from(orders)
+      .innerJoin(users, eq(users.id, orders.userId))
+      .leftJoin(weddings, eq(weddings.id, orders.weddingId))
+      .where(eq(orders.code, code))
       .limit(1);
     return row;
   }

@@ -1,13 +1,15 @@
-import type {
-  EventKind,
-  PartnerRole,
-  PersonDto,
-  PublicWeddingInfo,
-  WeddingDetailDto,
-  WeddingEventDto,
-  WeddingStatus,
-  WeddingSummaryDto,
-  WeddingTimezone,
+import {
+  type EventKind,
+  invitationLifecycle,
+  type PartnerRole,
+  type PersonDto,
+  type PublicWeddingInfo,
+  todayIn,
+  type WeddingDetailDto,
+  type WeddingEventDto,
+  type WeddingStatus,
+  type WeddingSummaryDto,
+  type WeddingTimezone,
 } from '@wedding/types';
 import type { WeddingCoupleRecord, WeddingEventRecord, WeddingRecord } from '../database/schema';
 import type { WeddingAggregate } from './weddings.repository';
@@ -54,13 +56,26 @@ export function toSummaryDto(wedding: WeddingRecord, firstEventDate: string | nu
   };
 }
 
-export function toDetailDto({ wedding, couple, events }: WeddingAggregate): WeddingDetailDto {
+/** Active period and phase as of `now`, in the wedding's time zone. */
+export function lifecycleOf({ wedding, events }: WeddingAggregate, now = new Date()) {
+  const lastEventDate = events.map((e) => e.date).sort().at(-1) ?? null;
+  return invitationLifecycle(wedding, lastEventDate, todayIn(wedding.timezone, now));
+}
+
+export function toDetailDto(aggregate: WeddingAggregate): WeddingDetailDto {
+  const { wedding, couple, events } = aggregate;
   const firstEventDate = events.map((e) => e.date).sort()[0] ?? null;
   return {
     ...toSummaryDto(wedding, firstEventDate),
     timezone: wedding.timezone as WeddingTimezone,
     couple: { groom: toPersonDto(couple, 'groom'), bride: toPersonDto(couple, 'bride') },
     events: events.map(toEventDto),
+    identity: { locked: wedding.plan !== null, correctionsLeft: wedding.identityCorrectionsLeft },
+    lifecycle: lifecycleOf(aggregate),
+    previewLink:
+      wedding.previewToken && wedding.previewExpiresAt && wedding.previewExpiresAt > new Date()
+        ? { token: wedding.previewToken, expiresAt: wedding.previewExpiresAt.toISOString() }
+        : null,
     createdAt: wedding.createdAt.toISOString(),
   };
 }

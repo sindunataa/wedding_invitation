@@ -1,3 +1,4 @@
+import type { IdentitySnapshot } from '@wedding/types';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -5,6 +6,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -42,6 +44,14 @@ export const weddings = pgTable(
     extraYears: integer().notNull().default(0),
     /** Changes left to the couple's names / event date once paid (1 free, more can be bought). */
     identityCorrectionsLeft: integer().notNull().default(1),
+    /**
+     * Names and event dates as locked by the plan (see checkIdentity). Taken on the first edit
+     * after payment, from the data as it was paid for; null = not taken yet.
+     */
+    identityLock: jsonb().$type<IdentitySnapshot>(),
+    /** Shareable watermarked preview link (/pratinjau/<token>) and when it stops working. */
+    previewToken: text(),
+    previewExpiresAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true })
       .notNull()
@@ -50,6 +60,7 @@ export const weddings = pgTable(
   },
   (t) => [
     uniqueIndex('weddings_slug_unique').on(t.slug),
+    uniqueIndex('weddings_preview_token_unique').on(t.previewToken),
     index('weddings_owner_id_idx').on(t.ownerId),
     check('weddings_extra_years_check', sql`${t.extraYears} >= 0`),
     check('weddings_identity_corrections_left_check', sql`${t.identityCorrectionsLeft} >= 0`),

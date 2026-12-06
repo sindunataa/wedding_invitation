@@ -96,7 +96,7 @@ export class GuestsService {
   }
 
   async answer(slug: string, token: string, input: RsvpInput): Promise<RsvpDto> {
-    const guest = await this.guestByLink(slug, token);
+    const guest = await this.guestByLink(slug, token, 'write');
     const widget = await this.designs.findVisibleWidget(guest.weddingId, 'rsvp');
     if (!widget) {
       throw new ForbiddenException('Konfirmasi kehadiran belum dibuka di undangan ini.');
@@ -116,8 +116,8 @@ export class GuestsService {
 
   // ------------------------------------------------------------------ helpers
 
-  private async guestByLink(slug: string, token: string): Promise<GuestWithRsvp> {
-    const { weddingId } = await this.weddings.getPublished(slug);
+  private async guestByLink(slug: string, token: string, purpose: 'read' | 'write' = 'read'): Promise<GuestWithRsvp> {
+    const { weddingId } = await this.weddings.getPublished(slug, purpose);
     const guest = GUEST_TOKEN.test(token) ? await this.repo.findByToken(token) : undefined;
     // A token of another wedding is treated exactly like an unknown one.
     if (!guest || guest.weddingId !== weddingId) {

@@ -32,6 +32,23 @@ export const envSchema = z
   S3_ACCESS_KEY_ID: optional(z.string().min(1)),
   S3_SECRET_ACCESS_KEY: optional(z.string().min(1)),
 
+  /** Comma-separated emails that may open /admin (orders). Empty = nobody. */
+  ADMIN_EMAILS: z
+    .string()
+    .optional()
+    .transform((v) =>
+      (v ?? '')
+        .split(',')
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  /** Name in email subjects and bodies. */
+  APP_NAME: z.string().trim().min(1).default('Undangan Studio'),
+  /** Outgoing email, e.g. smtps://user:pass@smtp.example.com:465. Unset = emails go to the API log. */
+  SMTP_URL: optional(z.string().regex(/^smtps?:\/\//, 'must be an smtp:// or smtps:// URL')),
+  /** Sender of outgoing email. */
+  MAIL_FROM: z.string().trim().min(3).default('Undangan Studio <no-reply@localhost>'),
+
   /** Midtrans (payments). Without a server key checkout answers 503; the rest of the app runs. */
   MIDTRANS_SERVER_KEY: optional(z.string().min(1)),
   /** Signature Secret Key (Settings > Access Keys): checks webhooks. Unset = the server key. */

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-const config = useRuntimeConfig();
 const { loggedIn, ensureLoaded } = useAuth();
 await ensureLoaded();
 </script>
@@ -32,9 +31,8 @@ await ensureLoaded();
           Masuk
         </NuxtLink>
       </template>
+      <NuxtLink to="/harga" class="px-2 py-3 font-semibold text-brand-700 underline hover:text-brand-900">Lihat harga</NuxtLink>
     </div>
-    <p class="text-sm text-brand-500">
-      {{ config.public.appName }} · <NuxtLink to="/status" class="underline hover:text-brand-900">status sistem</NuxtLink>
-    </p>
+    <SiteFooter />
   </main>
 </template>

@@ -18,6 +18,9 @@ export default defineNuxtConfig({
       appName: 'Undangan Studio',
       // Midtrans Client Key (public, opens the payment popup); NUXT_PUBLIC_MIDTRANS_CLIENT_KEY in .env.
       midtransClientKey: '',
+      // Business details on /kontak and the legal pages (payment gateways require them):
+      // NUXT_PUBLIC_BUSINESS_NAME, _EMAIL, _WHATSAPP (62812...), _ADDRESS in .env.
+      business: { name: '', email: '', whatsapp: '', address: '' },
     },
   },
 

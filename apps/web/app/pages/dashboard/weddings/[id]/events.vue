@@ -30,7 +30,7 @@ function toForm(e: WeddingEventDto): EventForm {
 
 const events = ref<EventForm[]>(wedding.value.events.map(toForm));
 const errors = ref<FieldErrors>({});
-const message = ref<{ tone: 'success' | 'error'; text: string; details?: string[] } | null>(null);
+const message = ref<{ tone: 'success' | 'error' | 'info'; text: string; details?: string[] } | null>(null);
 const pending = ref(false);
 
 const zone = computed(() => WEDDING_TIMEZONES[wedding.value.timezone].label);
@@ -86,7 +86,17 @@ async function save() {
   errors.value = {};
   pending.value = true;
   try {
-    const res = await api<WeddingResponse>(`/weddings/${wedding.value.id}/events`, { method: 'PUT', body: check.data });
+    const res = await saveWithCorrection((useCorrection) =>
+      api<WeddingResponse>(`/weddings/${wedding.value.id}/events`, {
+        method: 'PUT',
+        body: check.data,
+        query: useCorrection ? { useCorrection: 'true' } : undefined,
+      }),
+    );
+    if (!res) {
+      message.value = { tone: 'info', text: 'Belum disimpan. Tanggal acara tidak diubah.' };
+      return;
+    }
     wedding.value = res.wedding;
     events.value = res.wedding.events.map(toForm);
     message.value = { tone: 'success', text: 'Acara tersimpan.' };
@@ -101,6 +111,7 @@ async function save() {
 
 <template>
   <form class="space-y-6" novalidate @submit.prevent="save">
+    <WeddingIdentityLockNote />
     <UiAlert v-if="message" :tone="message.tone">
       {{ message.text }}
       <ul v-if="message.details?.length && message.tone === 'error'" class="mt-2 list-disc pl-5">

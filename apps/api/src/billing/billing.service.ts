@@ -26,6 +26,7 @@ import { randomBytes } from 'node:crypto';
 import type { Env } from '../config/env';
 import { isUniqueViolation } from '../database/errors';
 import type { OrderRecord, UserRecord } from '../database/schema';
+import { MAILER, type Mailer } from '../mail/mailer';
 import { PlansService } from '../plans/plans.service';
 import { BillingRepository } from './billing.repository';
 import { type GatewayTransaction, PAYMENT_GATEWAY, type PaymentGateway } from './payment-gateway';
@@ -67,6 +68,7 @@ export class BillingService {
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
     @Inject(ConfigService) private readonly config: ConfigService<Env, true>,
     private readonly plans: PlansService,
+    @Inject(MAILER) private readonly mailer: Mailer,
   ) {}
 
   async getBilling(weddingId: string, ownerId: string): Promise<BillingResponse> {
@@ -219,6 +221,30 @@ export class BillingService {
     }
   }
 
+  /** Once per paid order (applyPayment answers true only the first time). A failed send is logged, not retried. */
+  private async sendReceipt(code: string): Promise<void> {
+    try {
+      const receipt = await this.repo.findReceipt(code);
+      const paidAt = receipt?.order.paidAt;
+      if (!receipt || !paidAt) return;
+      const { order } = receipt;
+      const web = this.config.get('WEB_ORIGIN', { infer: true });
+      await this.mailer.sendPaymentReceipt({
+        to: receipt.email,
+        name: receipt.name,
+        orderCode: order.code,
+        weddingTitle: receipt.weddingTitle,
+        items: order.items,
+        amount: order.amount,
+        paymentType: order.paymentType,
+        paidAt,
+        manageUrl: order.weddingId ? `${web}/dashboard/weddings/${order.weddingId}/paket` : null,
+      });
+    } catch (err) {
+      this.logger.error(`Receipt for ${code} not sent: ${(err as Error).message}`);
+    }
+  }
+
   private async apply(order: OrderRecord, transaction: GatewayTransaction): Promise<void> {
     const facts = { paymentType: transaction.paymentType, transactionId: transaction.transactionId };
     switch (transaction.status) {
@@ -229,6 +255,7 @@ export class BillingService {
         }
         if (await this.repo.applyPayment(order.code, facts)) {
           this.logger.log(`${order.code} paid (${transaction.paymentType ?? '?'})`);
+          await this.sendReceipt(order.code);
         }
         return;
       case 'expired':

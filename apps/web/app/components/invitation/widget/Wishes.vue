@@ -12,6 +12,8 @@ const props = defineProps<{
   slug?: string;
   /** From the personal invitation link (?to=). */
   guestName?: string;
+  /** New wishes closed: archive after the active period (the wishes stay), or a shared preview. */
+  closed?: 'archived' | 'preview';
   interactive: boolean;
 }>();
 
@@ -42,7 +44,8 @@ async function load(more = false) {
   }
 }
 onMounted(() => {
-  if (props.interactive) void load();
+  // A shared preview shows no guest messages (a draft has none; the couple's own stay private).
+  if (props.interactive && props.closed !== 'preview') void load();
 });
 
 // ------------------------------------------------------------ form
@@ -162,6 +165,12 @@ function toggleVideo(event: Event) {
       </template>
       <template v-else-if="!slug">
         <p class="w-wishes__muted">Ucapan bisa dikirim setelah undangan dipublikasikan.</p>
+      </template>
+      <template v-else-if="closed === 'archived'">
+        <p class="w-wishes__muted">Undangan ini sudah menjadi arsip kenangan. Terima kasih untuk semua doa dan ucapannya.</p>
+      </template>
+      <template v-else-if="closed === 'preview'">
+        <p class="w-wishes__muted">Di undangan asli, tamu menulis ucapan dan doa di sini.</p>
       </template>
       <template v-else>
         <div class="w-wishes__tabs" role="tablist" aria-label="Jenis ucapan">

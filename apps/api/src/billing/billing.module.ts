@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env';
+import { MailModule } from '../mail/mail.module';
 import { BillingController, OrdersController, PaymentNotificationsController } from './billing.controller';
 import { BillingRepository } from './billing.repository';
 import { BillingService } from './billing.service';
@@ -8,6 +9,7 @@ import { MidtransGateway } from './midtrans.gateway';
 import { PAYMENT_GATEWAY, type PaymentGateway } from './payment-gateway';
 
 @Module({
+  imports: [MailModule],
   controllers: [BillingController, OrdersController, PaymentNotificationsController],
   providers: [
     BillingService,

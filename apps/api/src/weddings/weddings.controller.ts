@@ -72,13 +72,26 @@ export class WeddingsController {
     return { wedding: await this.weddings.update(id, auth.user.id, body) };
   }
 
+  /** Shareable watermarked preview (/pratinjau/<token>); a new one replaces the old. */
+  @HttpCode(HttpStatus.OK)
+  @Post(':id/preview-link')
+  async createPreviewLink(@CurrentAuth() auth: AuthContext, @Param('id', idPipe) id: string): Promise<WeddingResponse> {
+    return { wedding: await this.weddings.createPreviewLink(id, auth.user.id) };
+  }
+
+  @Delete(':id/preview-link')
+  async deletePreviewLink(@CurrentAuth() auth: AuthContext, @Param('id', idPipe) id: string): Promise<WeddingResponse> {
+    return { wedding: await this.weddings.deletePreviewLink(id, auth.user.id) };
+  }
+
   @Put(':id/couple')
   async updateCouple(
     @CurrentAuth() auth: AuthContext,
     @Param('id', idPipe) id: string,
     @Body(new ZodValidationPipe(coupleSchema)) body: CoupleInput,
+    @Query('useCorrection') useCorrection: string | undefined,
   ): Promise<WeddingResponse> {
-    return { wedding: await this.weddings.updateCouple(id, auth.user.id, body) };
+    return { wedding: await this.weddings.updateCouple(id, auth.user.id, body, useCorrection === 'true') };
   }
 
   @Put(':id/events')
@@ -86,8 +99,9 @@ export class WeddingsController {
     @CurrentAuth() auth: AuthContext,
     @Param('id', idPipe) id: string,
     @Body(new ZodValidationPipe(eventsSchema)) body: EventsInput,
+    @Query('useCorrection') useCorrection: string | undefined,
   ): Promise<WeddingResponse> {
-    return { wedding: await this.weddings.replaceEvents(id, auth.user.id, body) };
+    return { wedding: await this.weddings.replaceEvents(id, auth.user.id, body, useCorrection === 'true') };
   }
 
   @HttpCode(HttpStatus.OK)

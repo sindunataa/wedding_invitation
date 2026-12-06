@@ -265,6 +265,47 @@ export function planActiveUntil(plan: WeddingPlan | null, lastEventDate: string 
   return target.toISOString().slice(0, 10);
 }
 
+/**
+ * Where a paid invitation is in its life: `active` until `activeUntil` (inclusive, in the wedding's
+ * time zone), then `archived` with Simpan Selamanya (still opens, no new RSVP or wishes) or `ended`
+ * (guests see that it has ended). No plan or no event date yet = active.
+ */
+export const INVITATION_PHASES = ['active', 'archived', 'ended'] as const;
+export type InvitationPhase = (typeof INVITATION_PHASES)[number];
+export const INVITATION_PHASE_LABELS: Record<InvitationPhase, string> = {
+  active: 'Aktif',
+  archived: 'Arsip kenangan',
+  ended: 'Berakhir',
+};
+
+export interface InvitationLifecycle {
+  /** Last fully active day (YYYY-MM-DD), null without a plan or events. */
+  activeUntil: string | null;
+  phase: InvitationPhase;
+  /** What the invitation becomes after `activeUntil`: an archive with Simpan Selamanya. */
+  afterwards: 'archived' | 'ended';
+}
+
+/** Today's date (YYYY-MM-DD) in an IANA time zone. */
+export function todayIn(timeZone: string, now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+export function invitationLifecycle(
+  billing: Pick<WeddingBilling, 'plan' | 'keepForever' | 'extraYears'>,
+  lastEventDate: string | null,
+  today: string,
+): InvitationLifecycle {
+  const activeUntil = planActiveUntil(billing.plan, lastEventDate, billing.extraYears);
+  const afterwards = billing.keepForever ? 'archived' : 'ended';
+  return { activeUntil, phase: !activeUntil || today <= activeUntil ? 'active' : afterwards, afterwards };
+}
+
+/** Days from `today` to `date` (both YYYY-MM-DD); negative once past. */
+export function daysUntil(date: string, today: string): number {
+  return Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+}
+
 export const ORDER_STATUSES = ['pending', 'paid', 'expired', 'failed', 'refunded'] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {

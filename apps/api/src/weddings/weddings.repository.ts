@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { type CoupleInput, type EventInput, PARTNER_ROLES, type WeddingStatus } from '@wedding/types';
-import { and, asc, count, desc, eq, getTableColumns, ne, type SQL, sql } from 'drizzle-orm';
+import { type CoupleInput, type EventInput, type IdentitySnapshot, PARTNER_ROLES, type WeddingStatus } from '@wedding/types';
+import { and, asc, count, desc, eq, getTableColumns, gt, ne, type SQL, sql } from 'drizzle-orm';
 import { type Database, DRIZZLE } from '../database/database.tokens';
 import { isUniqueViolation } from '../database/errors';
 import {
@@ -20,6 +20,22 @@ export interface WeddingAggregate {
 }
 
 export type WeddingListRow = WeddingRecord & { firstEventDate: string | null };
+
+type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
+
+/** Saved with a couple/events edit of a paid wedding. */
+export interface IdentityUpdate {
+  lock: IdentitySnapshot;
+  /** The edit changes the locked names/dates: take one identity correction. */
+  useCorrection: boolean;
+}
+
+/** A correction was needed but none is left (another request may just have used the last one). */
+export class NoCorrectionLeftError extends Error {
+  constructor() {
+    super('No identity correction left');
+  }
+}
 
 @Injectable()
 export class WeddingsRepository {
@@ -58,6 +74,17 @@ export class WeddingsRepository {
 
   findBySlug(slug: string): Promise<WeddingAggregate | undefined> {
     return this.findOne(eq(weddings.slug, slug));
+  }
+
+  findByPreviewToken(token: string): Promise<WeddingAggregate | undefined> {
+    return this.findOne(eq(weddings.previewToken, token));
+  }
+
+  async setPreviewLink(id: string, link: { token: string; expiresAt: Date } | null): Promise<void> {
+    await this.db
+      .update(weddings)
+      .set({ previewToken: link?.token ?? null, previewExpiresAt: link?.expiresAt ?? null })
+      .where(eq(weddings.id, id));
   }
 
   async slugTaken(slug: string, exceptWeddingId?: string): Promise<boolean> {
@@ -110,8 +137,9 @@ export class WeddingsRepository {
     }
   }
 
-  async replaceCouple(id: string, couple: CoupleInput): Promise<void> {
+  async replaceCouple(id: string, couple: CoupleInput, identity?: IdentityUpdate): Promise<void> {
     await this.db.transaction(async (tx) => {
+      if (identity) await this.updateIdentity(tx, id, identity);
       for (const role of PARTNER_ROLES) {
         const person = couple[role];
         await tx
@@ -130,8 +158,9 @@ export class WeddingsRepository {
    * Replaces the whole event list (the editor saves the list as one form). Event ids change on
    * every save; switch to per-id upserts once something (e.g. RSVP per event) references them.
    */
-  async replaceEvents(id: string, events: EventInput[]): Promise<void> {
+  async replaceEvents(id: string, events: EventInput[], identity?: IdentityUpdate): Promise<void> {
     await this.db.transaction(async (tx) => {
+      if (identity) await this.updateIdentity(tx, id, identity);
       await tx.delete(weddingEvents).where(eq(weddingEvents.weddingId, id));
       if (events.length > 0) {
         await tx
@@ -140,6 +169,22 @@ export class WeddingsRepository {
       }
       await tx.update(weddings).set({ updatedAt: new Date() }).where(eq(weddings.id, id));
     });
+  }
+
+  /**
+   * Stores the new identity lock in the same transaction as the edit. A paid correction takes one
+   * from identity_corrections_left only while one is left; otherwise the whole edit rolls back.
+   */
+  private async updateIdentity(tx: Tx, id: string, { lock, useCorrection }: IdentityUpdate): Promise<void> {
+    const rows = await tx
+      .update(weddings)
+      .set({
+        identityLock: lock,
+        ...(useCorrection && { identityCorrectionsLeft: sql`${weddings.identityCorrectionsLeft} - 1` }),
+      })
+      .where(and(eq(weddings.id, id), useCorrection ? gt(weddings.identityCorrectionsLeft, 0) : undefined))
+      .returning({ id: weddings.id });
+    if (rows.length === 0) throw new NoCorrectionLeftError();
   }
 
   async setStatus(id: string, status: WeddingStatus, publishedAt: Date | null): Promise<void> {

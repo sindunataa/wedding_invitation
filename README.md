@@ -392,6 +392,18 @@ Media kini juga menerima audio (MP3/M4A/OGG/WAV, maks. 12 MB), dikenali dari isi
   digital dicek saat publikasi dan saat desain undangan yang sudah terbit diubah (402 + daftar
   alasan); ucapan suara/video mulai Premium; buku tamu digital hanya Eksklusif; kirim WhatsApp dan
   ekspor CSV dikunci di tampilan mulai Premium. Draf bebas memakai semua fitur.
+- **Kunci nama/tanggal** (`checkIdentity`): setelah bayar, mengganti nama mempelai atau tanggal
+  acara memakai 1 jatah koreksi (409 → konfirmasi → `PUT ...?useCorrection=true`; habis = 402).
+  Salah ketik dan gelar tetap gratis. Rincian di [paket-harga.md](docs/product/paket-harga.md).
+- **Masa aktif** (`invitationLifecycle`): lewat masa aktif, undangan publik menjawab 410 ("sudah
+  berakhir"), atau tetap tampil sebagai arsip (RSVP/ucapan baru ditutup) dengan Simpan Selamanya.
+  Dihitung saat dibuka, tanpa cron; perpanjangan langsung berlaku.
+- **Link pratinjau** (`POST/DELETE /weddings/:id/preview-link`, publik `GET /public/previews/:token`,
+  halaman `/pratinjau/<token>`): draf bisa dibagikan 7 hari dengan watermark, RSVP/ucapan mati.
+- **Go-live**: halaman `/harga`, `/syarat-ketentuan`, `/kebijakan-privasi`, `/kebijakan-refund`,
+  `/kontak` (identitas usaha dari `NUXT_PUBLIC_BUSINESS_*`); kuitansi email via SMTP (`SMTP_URL`);
+  `/admin` untuk semua pesanan (`GET /api/v1/admin/orders`, akses `ADMIN_EMAILS`). Daftar yang
+  masih harus diisi sebelum produksi: [docs/product/go-live.md](docs/product/go-live.md).
 - `.env`: `MIDTRANS_SERVER_KEY`, `MIDTRANS_SIGNATURE_KEY`, `MIDTRANS_IS_PRODUCTION`,
   `NUXT_PUBLIC_MIDTRANS_CLIENT_KEY`. Sejak 28 Okt 2026 webhook ditandatangani dengan **Signature
   Secret Key** (Settings → Access Keys), yang berbeda dari Server Key begitu Server Key baru dibuat;

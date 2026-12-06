@@ -163,6 +163,7 @@ const PAYMENT_LABELS: Record<string, string> = {
         <template v-else> · masa aktif dihitung dari tanggal acara</template>
         <template v-if="billing.keepForever"> · disimpan selamanya</template>
       </p>
+      <WeddingLifecycleNote :link-to-paket="false" />
       <UiAlert v-if="data?.issues.length" tone="error">
         Desain sekarang melebihi isi paket {{ PLANS[current!].name }}, jadi perubahan desain belum bisa disimpan:
         <ul class="mt-2 list-disc pl-5">
@@ -254,6 +255,11 @@ const PAYMENT_LABELS: Record<string, string> = {
       <div class="space-y-1 text-right">
         <UiButton :loading="busy" :disabled="!('items' in quote) || !!watching" @click="checkout">Bayar sekarang</UiButton>
         <p class="text-xs text-brand-500">QRIS, transfer bank (VA), GoPay. Diproses oleh Midtrans.</p>
+        <p class="text-xs text-brand-500">
+          Dengan membayar, kamu setuju dengan
+          <NuxtLink to="/syarat-ketentuan" target="_blank" class="underline">Syarat &amp; Ketentuan</NuxtLink> dan
+          <NuxtLink to="/kebijakan-refund" target="_blank" class="underline">Kebijakan Refund</NuxtLink>.
+        </p>
       </div>
     </section>
 

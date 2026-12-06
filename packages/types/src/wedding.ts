@@ -1,7 +1,8 @@
 import type { DesignDocument } from '@wedding/design-schema';
 import { z } from 'zod';
 import type { AssetUrlMap } from './asset';
-import type { WeddingPlan } from './billing';
+import type { InvitationLifecycle, WeddingPlan } from './billing';
+import type { IdentityLockInfo } from './identity';
 
 // ---------------------------------------------------------------------------
 // Time zones: Indonesia has three, none with daylight saving, so a fixed offset is exact.
@@ -27,9 +28,10 @@ export const SLUG_MAX = 60;
 /** Words that are (or will be) app routes, so they can never be an invitation address. */
 export const RESERVED_SLUGS: readonly string[] = [
   'about', 'admin', 'api', 'app', 'assets', 'auth', 'billing', 'blog', 'contact', 'dashboard',
-  'design', 'docs', 'editor', 'favicon', 'forgot-password', 'hadir', 'help', 'invitation', 'invitations',
-  'layar', 'login', 'logout', 'mail', 'new', 'ornaments', 'penerima', 'preview', 'pricing', 'privacy', 'profile',
-  'public', 'register',
+  'design', 'docs', 'editor', 'favicon', 'forgot-password', 'hadir', 'harga', 'help', 'invitation', 'invitations',
+  'kebijakan-privasi', 'kebijakan-refund', 'kontak',
+  'layar', 'login', 'logout', 'mail', 'new', 'ornaments', 'penerima', 'pratinjau', 'preview', 'pricing', 'privacy', 'profile',
+  'public', 'register', 'syarat-ketentuan',
   'reset-password', 'robots', 'settings', 'sitemap', 'static', 'status', 'support', 'template',
   'templates', 'terms', 'undangan', 'user', 'users', 'wedding', 'weddings', 'www',
 ];
@@ -232,11 +234,26 @@ export interface WeddingDetailDto extends WeddingSummaryDto {
   timezone: WeddingTimezone;
   couple: { groom: PersonDto; bride: PersonDto };
   events: WeddingEventDto[];
+  /** Names and event dates are locked once paid (see checkIdentity). */
+  identity: IdentityLockInfo;
+  /** Active period and what happens after it (see invitationLifecycle). */
+  lifecycle: InvitationLifecycle;
+  /** Shareable watermarked preview (/pratinjau/<token>), null when none or expired. */
+  previewLink: PreviewLinkDto | null;
   createdAt: string;
 }
 
 export interface WeddingResponse {
   wedding: WeddingDetailDto;
+}
+
+/** How long a shared preview link works; the owner can make a new one any time. */
+export const PREVIEW_LINK_DAYS = 7;
+
+export interface PreviewLinkDto {
+  token: string;
+  /** ISO 8601 */
+  expiresAt: string;
 }
 
 export interface WeddingListResponse {
@@ -257,6 +274,10 @@ export interface PublicWeddingInfo {
   timezone: WeddingTimezone;
   couple: { groom: PersonDto; bride: PersonDto };
   events: Omit<WeddingEventDto, 'id'>[];
+  /** Past its active period with Simpan Selamanya: still shown, RSVP and new wishes closed. */
+  archived?: boolean;
+  /** Shared preview (/pratinjau/<token>): watermarked, RSVP and wishes closed. */
+  preview?: boolean;
 }
 
 /** GET /public/weddings/:slug: the data plus the design (null until one was made in the editor). */

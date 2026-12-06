@@ -42,6 +42,10 @@ class FakeBillingRepository {
   async findByCode(code: string) {
     return this.orders.find((o) => o.code === code);
   }
+  async findReceipt(code: string) {
+    const order = this.orders.find((o) => o.code === code);
+    return order && { order, email: user.email, name: user.name, weddingTitle: 'Rizky & Aisyah' };
+  }
   async create(order: NewOrder) {
     const now = new Date();
     const row: OrderRecord = {
@@ -117,7 +121,8 @@ function setup() {
   const gateway = new FakeGateway();
   const config = { get: () => 'http://localhost:3000' };
   const plans = { usage: async () => ({ videos: 1, galleryPhotos: 3, gift: false }) };
-  return { repo, gateway, service: new BillingService(repo as any, gateway, config as any, plans as any) };
+  const mailer = { sendPasswordReset: vi.fn(), sendPaymentReceipt: vi.fn(async () => undefined) };
+  return { repo, gateway, mailer, service: new BillingService(repo as any, gateway, config as any, plans as any, mailer) };
 }
 
 describe('BillingService', () => {
@@ -168,7 +173,7 @@ describe('BillingService', () => {
 
   describe('notifications', () => {
     it('applies a paid order once, using the status asked from the gateway', async () => {
-      const { service, repo, gateway } = setup();
+      const { service, repo, gateway, mailer } = setup();
       const { order } = await service.checkout(WEDDING, user, { plan: 'premium', addons: ['keep-forever'] });
       gateway.pay(order.code, 298_000);
       const body = { order_id: order.code, transaction_status: 'settlement', signature_key: 'good' };
@@ -177,6 +182,26 @@ describe('BillingService', () => {
       expect(repo.orders[0]).toMatchObject({ status: 'paid', paymentType: 'qris' });
       expect(repo.wedding).toMatchObject({ plan: 'premium', keepForever: true });
       expect(repo.notifications).toHaveLength(2);
+      // One receipt, for the first time the order was applied.
+      expect(mailer.sendPaymentReceipt).toHaveBeenCalledTimes(1);
+      expect(mailer.sendPaymentReceipt).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: user.email,
+          orderCode: order.code,
+          amount: 298_000,
+          weddingTitle: 'Rizky & Aisyah',
+          manageUrl: `http://localhost:3000/dashboard/weddings/${WEDDING}/paket`,
+        }),
+      );
+    });
+
+    it('keeps the payment when the receipt cannot be sent', async () => {
+      const { service, repo, gateway, mailer } = setup();
+      mailer.sendPaymentReceipt.mockRejectedValueOnce(new Error('SMTP down'));
+      const { order } = await service.checkout(WEDDING, user, { plan: 'basic', addons: [] });
+      gateway.pay(order.code, 99_000);
+      await service.handleNotification({ order_id: order.code, transaction_status: 'settlement', signature_key: 'good' });
+      expect(repo.orders[0]!.status).toBe('paid');
     });
 
     it('logs and refuses a bad signature', async () => {

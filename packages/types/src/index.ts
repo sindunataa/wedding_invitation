@@ -64,3 +64,5 @@ export * from './guest';
 export * from './checkin';
 export * from './embed';
 export * from './billing';
+export * from './identity';
+export * from './admin';

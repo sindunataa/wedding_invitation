@@ -65,7 +65,7 @@ export class WishesService {
     if (input.website) {
       throw new BadRequestException('Ucapan tidak bisa dikirim.');
     }
-    const { weddingId } = await this.weddings.getPublished(slug);
+    const { weddingId } = await this.weddings.getPublished(slug, 'write');
     const widget = await this.findWidget(weddingId);
     if (!widget) {
       throw new ForbiddenException('Ucapan belum diaktifkan di undangan ini.');

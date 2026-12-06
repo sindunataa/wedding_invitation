@@ -63,6 +63,7 @@ const vars = computed(() => {
       :widget="el.widget"
       :slug="wedding?.slug"
       :guest-name="guestName"
+      :closed="wedding?.archived ? 'archived' : wedding?.preview ? 'preview' : undefined"
       :interactive="interactive"
     />
     <InvitationWidgetStream v-else-if="el.widget.kind === 'stream'" :widget="el.widget" :wedding="wedding" :interactive="interactive" />
@@ -75,6 +76,7 @@ const vars = computed(() => {
       :wedding="wedding"
       :guest-link="guestLink"
       :guest-name="guestName"
+      :closed="wedding?.archived ? 'archived' : wedding?.preview ? 'preview' : undefined"
       :interactive="interactive"
     />
   </div>

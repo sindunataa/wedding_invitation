@@ -41,7 +41,7 @@ aplikasi. Yang perlu dibuat hanya pembatasnya per paket.
 - **Jasa setting oleh admin** — Rp 75–100rb.
 - **Domain sendiri** — ±Rp 150rb/tahun (ikut harga domain).
 - **Perpanjang masa aktif** — Rp 49rb/tahun.
-- **Koreksi nama mempelai/tanggal setelah publish** — gratis 1×, berikutnya Rp 25rb (supaya satu
+- **Koreksi nama mempelai/tanggal setelah bayar** — gratis 1×, berikutnya Rp 25rb (supaya satu
   pembayaran tidak dipakai untuk undangan pasangan lain).
 
 ## Biaya yang perlu dijaga
@@ -65,8 +65,46 @@ Daftar di `PLAN_LIMITS` (`@wedding/types`), dicek di API (`PlansService`):
 - **Buku tamu digital** (link penerima tamu, layar sambutan, check-in): hanya Eksklusif.
 - **Kirim WhatsApp dan ekspor CSV**: dikunci di tampilan (fitur di browser), mulai Premium.
 
+## Kunci nama/tanggal (sudah berjalan)
+
+Begitu undangan punya paket, nama lengkap dan nama panggilan kedua mempelai serta tanggal acara
+dikunci ke data saat dibayar (`checkIdentity` di `@wedding/types`, kolom `weddings.identity_lock`).
+
+- **Gratis:** beda huruf besar/kecil, spasi, atau tanda baca; satu salah ketik (Sindu → Sindy);
+  tambahan di sekitar nama (gelar: "Sindu Kaya, S.Kom."); mengisi nama yang masih kosong saat
+  dibayar; menghapus acara; menambah acara di tanggal yang sudah ada.
+- **Memakai 1 jatah koreksi:** nama lain, atau tanggal yang belum ada di kunci (acara dipindah atau
+  ditambah di hari lain, karena itu juga memperpanjang masa aktif). Dashboard menanyakan dulu
+  sebelum jatah dipakai (API menjawab 409, lalu simpan ulang dengan `?useCorrection=true`). Setelah
+  koreksi, kunci pindah ke data baru.
+- Setiap perubahan dibandingkan dengan kunci, bukan dengan simpanan terakhir, jadi salah ketik
+  gratis tidak bisa dicicil menjadi nama lain.
+- Jatah habis: API menjawab 402 dan dashboard mengarahkan ke add-on Koreksi nama/tanggal.
+- Belum dikunci: judul undangan dan teks yang diketik langsung di desain (template memakai
+  placeholder data, jadi umumnya ikut terkunci).
+
+## Masa aktif dan arsip (sudah berjalan)
+
+`invitationLifecycle` (`@wedding/types`), dihitung setiap kali undangan dibuka, tanpa cron:
+
+- **Aktif** sampai tanggal acara terakhir + masa paket + tahun yang dibeli (tanggal terakhir ikut
+  dihitung, menurut zona waktu undangan).
+- **Arsip kenangan** (punya Simpan Selamanya): undangan tetap tampil, RSVP dan ucapan baru ditolak
+  API (403) dan ditutup di tampilan; ucapan lama tetap terbaca.
+- **Berakhir** (tanpa Simpan Selamanya): semua jalur publik menjawab 410 dan tamu melihat halaman
+  "Undangan sudah berakhir". Data tidak dihapus; membeli Perpanjang 1 tahun atau Simpan Selamanya
+  langsung membukanya lagi.
+- Dashboard (Ringkasan dan Paket) mengingatkan 30 hari terakhir dan menjelaskan status sesudahnya.
+
+## Link pratinjau (sudah berjalan)
+
+Ringkasan undangan yang belum terbit punya kotak **Bagikan pratinjau**: link `/pratinjau/<token>`
+(16 karakter acak) yang berlaku 7 hari, bisa dibuat ulang (link lama mati) atau dihapus. Halaman itu
+diberi watermark "PRATINJAU" dan pita "belum aktif"; konfirmasi kehadiran dan ucapan dinonaktifkan,
+dan tidak diindeks mesin pencari. Jadi keluarga bisa memberi pendapat sebelum bayar, tapi link ini
+tidak bisa menggantikan undangan berbayar.
+
 ## Belum ada di aplikasi
 
-Batas waktu aktif dan mode arsip, unduh arsip, kunci nama/tanggal setelah bayar (kolom jatah
-koreksi sudah ada), watermark pratinjau, pustaka lagu, undangan akad/resepsi terpisah, domain
-sendiri.
+Unduh arsip, pustaka lagu, undangan
+akad/resepsi terpisah, domain sendiri.

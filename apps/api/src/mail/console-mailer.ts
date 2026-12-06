@@ -1,9 +1,10 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { formatRupiah } from '@wedding/types';
 import type { Env } from '../config/env';
-import type { Mailer, PasswordResetMail } from './mailer';
+import type { Mailer, PasswordResetMail, PaymentReceiptMail } from './mailer';
 
-/** Development mailer: prints the email to the API log instead of sending it. */
+/** Without SMTP_URL: prints the email to the API log instead of sending it. */
 @Injectable()
 export class ConsoleMailer implements Mailer {
   private readonly logger = new Logger('Mail');
@@ -20,5 +21,13 @@ export class ConsoleMailer implements Mailer {
       `[DEV] Reset password untuk ${mail.name} <${mail.to}> ` +
         `(berlaku ${mail.expiresInMinutes} menit): ${mail.resetUrl}`,
     );
+  }
+
+  async sendPaymentReceipt(mail: PaymentReceiptMail): Promise<void> {
+    if (this.config.get('NODE_ENV', { infer: true }) === 'production') {
+      this.logger.error(`No mail transport configured; receipt ${mail.orderCode} to ${mail.to} NOT sent`);
+      return;
+    }
+    this.logger.log(`[DEV] Kuitansi ${mail.orderCode} ${formatRupiah(mail.amount)} untuk ${mail.name} <${mail.to}>`);
   }
 }

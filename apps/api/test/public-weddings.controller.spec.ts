@@ -1,7 +1,11 @@
 import { NotFoundException } from '@nestjs/common';
 import { designDocumentSchema, SAMPLE_DESIGN } from '@wedding/design-schema';
 import { describe, expect, it, vi } from 'vitest';
-import { PublicWeddingsController } from '../src/weddings/public-weddings.controller';
+import {
+  InvitationPresenter,
+  PublicPreviewsController,
+  PublicWeddingsController,
+} from '../src/weddings/public-weddings.controller';
 
 const info = {
   slug: 'rizky-aisyah',
@@ -20,11 +24,21 @@ function setup(design: unknown, mediaWishes = true) {
       if (slug !== 'rizky-aisyah') throw new NotFoundException('Undangan tidak ditemukan');
       return { weddingId: 'w-1', wedding: info };
     }),
+    getPreview: vi.fn(async (token: string) => {
+      if (token !== 'tok') throw new NotFoundException('Link pratinjau tidak berlaku');
+      return { weddingId: 'w-1', wedding: { ...info, preview: true } };
+    }),
   };
   const designs = { findDocument: vi.fn(async () => design) };
   const assets = { urlMap: vi.fn(async (_wid: string, ids: string[]) => Object.fromEntries(ids.map((id) => [id, { url: `https://cdn.test/${id}.webp`, width: 10, height: 10 }]))) };
   const plans = { allows: vi.fn(async () => mediaWishes) };
-  return { controller: new PublicWeddingsController(weddings as any, designs as any, assets as any, plans as any), designs, assets };
+  const presenter = new InvitationPresenter(designs as any, assets as any, plans as any);
+  return {
+    controller: new PublicWeddingsController(weddings as any, presenter),
+    previews: new PublicPreviewsController(weddings as any, presenter),
+    designs,
+    assets,
+  };
 }
 
 describe('PublicWeddingsController', () => {
@@ -83,5 +97,13 @@ describe('PublicWeddingsController', () => {
     const { controller, designs } = setup(null);
     await expect(controller.get('tidak-ada')).rejects.toBeInstanceOf(NotFoundException);
     expect(designs.findDocument).not.toHaveBeenCalled();
+  });
+
+  it('serves a shared preview the same way, marked as preview', async () => {
+    const doc = designDocumentSchema.parse(SAMPLE_DESIGN);
+    const { previews } = setup(doc);
+    const res = await previews.get('tok');
+    expect(res.wedding).toEqual({ ...info, preview: true, design: doc, assets: {} });
+    await expect(previews.get('nope')).rejects.toBeInstanceOf(NotFoundException);
   });
 });

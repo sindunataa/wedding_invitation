@@ -106,7 +106,10 @@ function setup() {
   const sessions = new FakeSessions(users);
   const resets = new FakeResets();
   const sent: PasswordResetMail[] = [];
-  const mailer = { sendPasswordReset: vi.fn(async (m: PasswordResetMail) => void sent.push(m)) };
+  const mailer = {
+    sendPasswordReset: vi.fn(async (m: PasswordResetMail) => void sent.push(m)),
+    sendPaymentReceipt: vi.fn(async () => undefined),
+  };
   const config = { get: vi.fn((key: string) => (key === 'WEB_ORIGIN' ? 'http://localhost:3000' : undefined)) };
   const service = new AuthService(
     users as any,

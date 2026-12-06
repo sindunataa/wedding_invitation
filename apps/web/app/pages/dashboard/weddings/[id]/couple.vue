@@ -27,7 +27,7 @@ function toForm(role: PartnerRole): PersonForm {
 
 const form = reactive({ groom: toForm('groom'), bride: toForm('bride') });
 const errors = ref<FieldErrors>({});
-const message = ref<{ tone: 'success' | 'error'; text: string } | null>(null);
+const message = ref<{ tone: 'success' | 'error' | 'info'; text: string; details?: string[] } | null>(null);
 const pending = ref(false);
 
 const sections: { role: PartnerRole; title: string; child: string }[] = [
@@ -46,13 +46,23 @@ async function save() {
   errors.value = {};
   pending.value = true;
   try {
-    const res = await api<WeddingResponse>(`/weddings/${wedding.value.id}/couple`, { method: 'PUT', body: check.data });
+    const res = await saveWithCorrection((useCorrection) =>
+      api<WeddingResponse>(`/weddings/${wedding.value.id}/couple`, {
+        method: 'PUT',
+        body: check.data,
+        query: useCorrection ? { useCorrection: 'true' } : undefined,
+      }),
+    );
+    if (!res) {
+      message.value = { tone: 'info', text: 'Belum disimpan. Nama mempelai tidak diubah.' };
+      return;
+    }
     wedding.value = res.wedding;
     Object.assign(form, { groom: toForm('groom'), bride: toForm('bride') });
     message.value = { tone: 'success', text: 'Data mempelai tersimpan.' };
   } catch (err) {
     errors.value = apiFieldErrors(err);
-    message.value = { tone: 'error', text: apiErrorMessage(err) };
+    message.value = { tone: 'error', text: apiErrorMessage(err), details: isIdentityLocked(err) ? apiErrorList(err) : [] };
   } finally {
     pending.value = false;
   }
@@ -61,7 +71,13 @@ async function save() {
 
 <template>
   <form class="space-y-6" novalidate @submit.prevent="save">
-    <UiAlert v-if="message" :tone="message.tone">{{ message.text }}</UiAlert>
+    <WeddingIdentityLockNote />
+    <UiAlert v-if="message" :tone="message.tone">
+      {{ message.text }}
+      <ul v-if="message.details?.length" class="mt-2 list-disc pl-5">
+        <li v-for="d in message.details" :key="d">{{ d }}</li>
+      </ul>
+    </UiAlert>
 
     <div class="grid gap-6 lg:grid-cols-2">
       <fieldset

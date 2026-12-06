@@ -54,6 +54,7 @@ const comingSoon = ['Galeri foto', 'Cerita', 'Musik', 'Amplop digital', 'Tamu & 
     <div class="space-y-6">
       <section class="space-y-4 rounded-2xl border border-brand-100 bg-white p-6">
         <h2 class="text-lg font-semibold text-brand-900">Publikasi</h2>
+        <WeddingLifecycleNote />
         <UiAlert v-if="message" :tone="message.tone">
           {{ message.text }}
           <ul v-if="message.details?.length" class="mt-2 list-disc pl-5">
@@ -112,6 +113,8 @@ const comingSoon = ['Galeri foto', 'Cerita', 'Musik', 'Amplop digital', 'Tamu & 
           <UiButton :loading="pending" @click="setPublished(true)">Publikasikan</UiButton>
         </template>
       </section>
+
+      <WeddingPreviewLink v-if="wedding.status !== 'published'" />
 
       <section class="space-y-4 rounded-2xl border border-brand-100 bg-white p-6">
         <div class="flex items-center justify-between gap-3">

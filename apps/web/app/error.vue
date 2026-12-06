@@ -3,11 +3,19 @@ import type { NuxtError } from '#app';
 
 const props = defineProps<{ error: NuxtError }>();
 const notFound = computed(() => props.error.statusCode === 404);
+/** An invitation past its active period (without Simpan Selamanya). */
+const ended = computed(() => props.error.statusCode === 410);
 /** The API did not answer (restarting, down): the auth middleware sends the page to retry. */
 const offline = computed(() => props.error.statusCode === 503);
 
 useHead({
-  title: notFound.value ? 'Tidak ditemukan' : offline.value ? 'Server tidak bisa dihubungi' : 'Terjadi kesalahan',
+  title: notFound.value
+    ? 'Tidak ditemukan'
+    : ended.value
+      ? 'Undangan sudah berakhir'
+      : offline.value
+        ? 'Server tidak bisa dihubungi'
+        : 'Terjadi kesalahan',
 });
 
 /** Where to go once the API is back: the page that failed (only same-site paths). */
@@ -63,12 +71,18 @@ onBeforeUnmount(() => clearInterval(timer));
 
 <template>
   <main class="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
-    <p class="font-serif text-6xl text-brand-300">{{ error.statusCode }}</p>
+    <p v-if="!ended" class="font-serif text-6xl text-brand-300">{{ error.statusCode }}</p>
     <h1 class="font-serif text-2xl text-brand-900">
-      {{ notFound ? 'Halaman tidak ditemukan' : offline ? 'Server sedang tidak bisa dihubungi' : 'Terjadi kesalahan' }}
+      <template v-if="notFound">Halaman tidak ditemukan</template>
+      <template v-else-if="ended">Undangan sudah berakhir</template>
+      <template v-else-if="offline">Server sedang tidak bisa dihubungi</template>
+      <template v-else>Terjadi kesalahan</template>
     </h1>
     <p class="max-w-sm text-brand-700">
-      <template v-if="notFound">
+      <template v-if="ended">
+        Masa aktif undangan ini sudah selesai. Terima kasih atas doa dan kehadiran Bapak/Ibu/Saudara/i.
+      </template>
+      <template v-else-if="notFound">
         Undangan atau halaman yang kamu cari tidak ada, belum dipublikasikan, atau alamatnya sudah berubah.
       </template>
       <template v-else-if="offline">

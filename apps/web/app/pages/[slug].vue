@@ -6,11 +6,17 @@ const route = useRoute();
 const api = useApi();
 const slug = String(route.params.slug);
 
-const { data: wedding } = await useAsyncData(`public-wedding:${slug}`, () =>
+const { data: wedding, error } = await useAsyncData(`public-wedding:${slug}`, () =>
   api<PublicWeddingResponse>(`/public/weddings/${encodeURIComponent(slug)}`).then((r) => r.wedding),
 );
 if (!wedding.value) {
-  throw createError({ statusCode: 404, statusMessage: 'Undangan tidak ditemukan', fatal: true });
+  // 410: paid period over without Simpan Selamanya.
+  const ended = apiStatus(error.value) === 410;
+  throw createError({
+    statusCode: ended ? 410 : 404,
+    statusMessage: ended ? 'Undangan sudah berakhir' : 'Undangan tidak ditemukan',
+    fatal: true,
+  });
 }
 
 /**

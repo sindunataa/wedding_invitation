@@ -2,14 +2,17 @@ import { designDocumentSchema, SAMPLE_DESIGN } from '@wedding/design-schema';
 import { describe, expect, it } from 'vitest';
 import {
   checkoutSchema,
+  daysUntil,
   designUsage,
   formatRupiah,
+  invitationLifecycle,
   planActiveUntil,
   planAllows,
   planFor,
   planIssues,
   quoteOrder,
   requiredPlan,
+  todayIn,
   type WeddingBilling,
 } from '../src';
 
@@ -73,6 +76,28 @@ describe('planActiveUntil', () => {
   it('is null without a plan or a date', () => {
     expect(planActiveUntil(null, '2027-07-10')).toBeNull();
     expect(planActiveUntil('basic', null)).toBeNull();
+  });
+});
+
+describe('invitationLifecycle', () => {
+  it('is active through the last day, then archived or ended', () => {
+    expect(invitationLifecycle(basic, '2027-07-10', '2027-08-10')).toEqual({ activeUntil: '2027-08-10', phase: 'active', afterwards: 'ended' });
+    expect(invitationLifecycle(basic, '2027-07-10', '2027-08-11').phase).toBe('ended');
+    expect(invitationLifecycle({ ...basic, keepForever: true }, '2027-07-10', '2027-08-11').phase).toBe('archived');
+  });
+
+  it('counts bought years and stays active without a plan or a date', () => {
+    expect(invitationLifecycle({ ...basic, extraYears: 1 }, '2027-07-10', '2027-08-11').phase).toBe('active');
+    expect(invitationLifecycle(unpaid, '2020-01-01', '2027-01-01')).toEqual({ activeUntil: null, phase: 'active', afterwards: 'ended' });
+    expect(invitationLifecycle(basic, null, '2027-01-01').phase).toBe('active');
+  });
+
+  it('reads today in the wedding time zone', () => {
+    const now = new Date('2027-08-10T17:30:00Z'); // 00:30 WIB on the 11th
+    expect(todayIn('Asia/Jakarta', now)).toBe('2027-08-11');
+    expect(todayIn('UTC', now)).toBe('2027-08-10');
+    expect(daysUntil('2027-08-10', '2027-08-03')).toBe(7);
+    expect(daysUntil('2027-08-10', '2027-08-12')).toBe(-2);
   });
 });
 

@@ -14,8 +14,22 @@ describe('validateEnv', () => {
       STORAGE_LOCAL_DIR: 'storage',
       ASSET_PUBLIC_URL: 'http://localhost:3001/files',
       S3_REGION: 'auto',
+      ADMIN_EMAILS: [],
+      APP_NAME: 'Undangan Studio',
+      MAIL_FROM: 'Undangan Studio <no-reply@localhost>',
       MIDTRANS_IS_PRODUCTION: false,
     });
+  });
+
+  it('reads the admin list and checks the SMTP URL', () => {
+    expect(validateEnv({ DATABASE_URL, ADMIN_EMAILS: ' Owner@Example.com, ,ops@example.com' }).ADMIN_EMAILS).toEqual([
+      'owner@example.com',
+      'ops@example.com',
+    ]);
+    expect(validateEnv({ DATABASE_URL, SMTP_URL: 'smtps://u:p@smtp.example.com:465' }).SMTP_URL).toBe(
+      'smtps://u:p@smtp.example.com:465',
+    );
+    expect(() => validateEnv({ DATABASE_URL, SMTP_URL: 'http://smtp.example.com' })).toThrowError(/SMTP_URL/);
   });
 
   it('refuses a Sandbox Midtrans key with production switched on', () => {

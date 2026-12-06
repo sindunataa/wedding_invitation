@@ -22,6 +22,8 @@ const props = defineProps<{
   guestLink?: { token: string; guest: PublicGuestDto };
   /** Name from ?to= on the general link. */
   guestName?: string;
+  /** Answers closed: archive after the active period, or a shared preview. */
+  closed?: 'archived' | 'preview';
   interactive: boolean;
 }>();
 
@@ -84,6 +86,16 @@ async function submit() {
         <p class="w-rsvp__title">Konfirmasi kehadiran</p>
         <p class="w-rsvp__muted">
           Tamu memilih Hadir / Tidak hadir lewat link pribadinya<template v-if="hasWhatsapp">, atau lewat WhatsApp dari link umum</template>.
+        </p>
+      </template>
+      <template v-else-if="closed">
+        <p class="w-rsvp__title">Konfirmasi kehadiran</p>
+        <p class="w-rsvp__muted">
+          {{
+            closed === 'archived'
+              ? 'Acara sudah berlangsung. Konfirmasi kehadiran sudah ditutup.'
+              : 'Di undangan asli, tamu mengonfirmasi kehadiran di sini.'
+          }}
         </p>
       </template>
       <template v-else-if="!guestLink && hasWhatsapp">
