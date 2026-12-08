@@ -23,8 +23,11 @@ export interface BlockLook {
   backgrounds: [ColorValue, ColorValue];
   /** Card colour inside widgets on each background. */
   surfaces: [ColorValue, ColorValue];
-  /** Extra decoration per section (ornaments in corners, ...). */
-  decorate?: (id: string, height: number) => DesignElementInput[];
+  /**
+   * Extra decoration per section (ornaments in corners, ...). `kind` lets a look keep its ornaments
+   * clear of a widget, e.g. away from the story timeline, which grows downwards along the left.
+   */
+  decorate?: (id: string, height: number, kind: DesignSectionInput['kind']) => DesignElementInput[];
 }
 
 const rise = (delay = 0) => anim('slide-up', 1600, delay);
@@ -35,7 +38,7 @@ function block(look: BlockLook, kind: DesignSectionInput['kind'], key: string, l
   const head = look.heading(id, label, title, 110);
   const content = body(head.bottom + 40, look.surfaces[index]);
   const height = Math.ceil((content.bottom + 90) / 10) * 10;
-  return section(key, kind, height, [...(look.decorate?.(id, height) ?? []), ...head.elements, ...content.elements], look.backgrounds[index]);
+  return section(key, kind, height, [...(look.decorate?.(id, height, kind) ?? []), ...head.elements, ...content.elements], look.backgrounds[index]);
 }
 
 export function countdownSection(look: BlockLook, index: 0 | 1 = 1): DesignSectionInput {

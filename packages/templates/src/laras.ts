@@ -113,10 +113,12 @@ export const laras: TemplateDefinition = {
       ...backdrop('ls-cover', 1920),
       orn('ls-cover-mahkota', 'damask-mahkota', { x: 0, y: 0, w: 1080 }, { animation: anim('slide-down', 2000, 200), parallax: 0.2 }),
       orn('ls-cover-renda', 'damask-renda', { x: 0, y: 1481, w: 1080 }, { animation: anim('slide-up', 2000, 300), parallax: -0.1 }),
-      text('ls-cover-label', { x: cx(860), y: 680, w: 860 }, 'The Wedding of', { ...caps, fontSize: 34, letterSpacing: 10 }, { animation: rise(500) }),
-      text('ls-cover-names', { x: cx(960), y: 760, w: 960 }, '{{couple.groom.nickname}}\n&\n{{couple.bride.nickname}}', { ...script, fontSize: 140 }, { animation: anim('letters', 1800, 700) }),
-      text('ls-cover-date', { x: cx(860), y: 1260, w: 860 }, '{{events.akad.date}}', { ...caps, fontSize: 34, letterSpacing: 4, color: '$text', lineHeight: 1.3 }, { animation: rise(1100) }),
-      text('ls-cover-guest', { x: cx(860), y: 1340, w: 860 }, 'Kepada Yth.\n{{guest.name}}', { ...body, fontSize: 38, lineHeight: 1.3 }, { animation: rise(1300) }),
+      // The couple's photo hangs under the damask crown, the words below it.
+      photo('ls-cover-photo', { x: 400, y: 540, w: 280, h: 360 }, 140, { animation: anim('zoom-out', 2000, 300), name: 'Foto sampul (ganti dari tab Media)' }),
+      text('ls-cover-label', { x: cx(860), y: 920, w: 860 }, 'The Wedding of', { ...caps, fontSize: 30, letterSpacing: 10 }, { animation: rise(500) }),
+      text('ls-cover-names', { x: cx(960), y: 980, w: 960 }, '{{couple.groom.nickname}}\n&\n{{couple.bride.nickname}}', { ...script, fontSize: 96 }, { animation: anim('letters', 1800, 700) }),
+      text('ls-cover-date', { x: cx(860), y: 1335, w: 860 }, '{{events.akad.date}}', { ...caps, fontSize: 32, letterSpacing: 4, color: '$text', lineHeight: 1.3 }, { animation: rise(1100) }),
+      text('ls-cover-guest', { x: cx(860), y: 1395, w: 860 }, 'Kepada Yth.\n{{guest.name}}', { ...body, fontSize: 34, lineHeight: 1.3 }, { animation: rise(1300) }),
       widget({ id: 'ls-music', type: 'widget', x: 930, y: 40, width: 110, height: 110, widget: { kind: 'music', autoplay: true, loop: true } }),
     ]),
     section('opening', 'opening', 1300, [

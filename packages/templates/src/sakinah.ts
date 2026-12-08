@@ -119,13 +119,16 @@ export const sakinah: TemplateDefinition = {
     section('cover', 'cover', 1920, [
       lattice('sk-cover', 1920),
       ...lanterns('sk-cover', 120),
-      orn('sk-cover-mihrab', 'mihrab', { x: cx(740), y: 220, w: 740 }, { animation: anim('zoom-out', 2200) }),
-      text('sk-cover-label', { x: cx(600), y: 520, w: 600 }, 'The Wedding of', { ...caps, fontSize: 30, letterSpacing: 9 }, { animation: rise(500) }),
-      text('sk-cover-names', { x: cx(620), y: 600, w: 620 }, '{{couple.groom.nickname}}\n&\n{{couple.bride.nickname}}', { ...script, fontSize: 130 }, { animation: anim('letters', 1800, 700) }),
-      orn('sk-cover-bintang', 'pembatas-bintang', { x: cx(380), y: 1070, w: 380 }, { animation: anim('zoom-in', 1400, 1000) }),
-      text('sk-cover-date', { x: cx(600), y: 1140, w: 600 }, '{{events.akad.date}}', { ...caps, fontSize: 30, letterSpacing: 3, color: '$text', lineHeight: 1.3 }, { animation: rise(1100) }),
-      text('sk-cover-guest', { x: cx(600), y: 1210, w: 600 }, 'Kepada Yth.\n{{guest.name}}', { ...body, fontSize: 34, lineHeight: 1.35 }, { animation: rise(1300) }),
-      orn('sk-cover-masjid', 'masjid', { x: cx(980), y: 1354, w: 980 }, { animation: anim('slide-up', 2200, 400), parallax: -0.08 }),
+      // A bigger mihrab holds the couple's photo in a rounded window under its point; the guest line
+      // stays above the mihrab's base so it never touches it.
+      orn('sk-cover-mihrab', 'mihrab', { x: cx(820), y: 170, w: 820 }, { animation: anim('zoom-out', 2200) }),
+      photo('sk-cover-photo', { x: 400, y: 330, w: 280, h: 340 }, 140, { animation: anim('zoom-out', 2000, 300), name: 'Foto sampul (ganti dari tab Media)' }),
+      text('sk-cover-label', { x: cx(600), y: 705, w: 600 }, 'The Wedding of', { ...caps, fontSize: 28, letterSpacing: 9 }, { animation: rise(500) }),
+      text('sk-cover-names', { x: cx(620), y: 765, w: 620 }, '{{couple.groom.nickname}}\n&\n{{couple.bride.nickname}}', { ...script, fontSize: 100 }, { animation: anim('letters', 1800, 700) }),
+      orn('sk-cover-bintang', 'pembatas-bintang', { x: cx(340), y: 1085, w: 340 }, { animation: anim('zoom-in', 1400, 1000) }),
+      text('sk-cover-date', { x: cx(600), y: 1145, w: 600 }, '{{events.akad.date}}', { ...caps, fontSize: 30, letterSpacing: 3, color: '$text', lineHeight: 1.3 }, { animation: rise(1100) }),
+      text('sk-cover-guest', { x: cx(600), y: 1200, w: 600 }, 'Kepada Yth.\n{{guest.name}}', { ...body, fontSize: 34, lineHeight: 1.35 }, { animation: rise(1300) }),
+      orn('sk-cover-masjid', 'masjid', { x: cx(860), y: 1420, w: 860 }, { animation: anim('slide-up', 2200, 400), parallax: -0.08 }),
       widget({ id: 'sk-music', type: 'widget', x: 940, y: 1760, width: 110, height: 110, widget: { kind: 'music', autoplay: true, loop: true } }),
     ]),
     section('opening', 'opening', 1500, [

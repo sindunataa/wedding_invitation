@@ -116,11 +116,12 @@ export const inai: TemplateDefinition = {
   sections: [
     section('cover', 'cover', 1920, [
       ...corners('in-cover', 440),
-      orn('in-cover-buket', 'inai-buket', { x: cx(760), y: 520, w: 760 }, { opacity: 0.1, animation: soft(200, 2600) }),
-      text('in-cover-label', { x: cx(860), y: 600, w: 860 }, 'The Wedding of', { ...caps, fontSize: 34, letterSpacing: 10 }, { animation: rise(500) }),
-      text('in-cover-names', { x: cx(960), y: 680, w: 960 }, '{{couple.groom.nickname}}\n&\n{{couple.bride.nickname}}', { ...script, fontSize: 140 }, { animation: anim('letters', 1800, 700) }),
-      text('in-cover-date', { x: cx(860), y: 1180, w: 860 }, '{{events.akad.date}}', { ...caps, fontSize: 34, letterSpacing: 4, color: '$text', lineHeight: 1.3 }, { animation: rise(1100) }),
-      text('in-cover-guest', { x: cx(860), y: 1260, w: 860 }, 'Kepada Yth.\n{{guest.name}}', { ...body, fontSize: 36, lineHeight: 1.3 }, { animation: rise(1300) }),
+      orn('in-cover-buket', 'inai-buket', { x: cx(760), y: 640, w: 760 }, { opacity: 0.1, animation: soft(200, 2600) }),
+      photo('in-cover-photo', { x: 390, y: 340, w: 300, h: 400 }, 150, { animation: anim('zoom-out', 2000, 300), name: 'Foto sampul (ganti dari tab Media)' }),
+      text('in-cover-label', { x: cx(860), y: 785, w: 860 }, 'The Wedding of', { ...caps, fontSize: 32, letterSpacing: 10 }, { animation: rise(500) }),
+      text('in-cover-names', { x: cx(960), y: 850, w: 960 }, '{{couple.groom.nickname}}\n&\n{{couple.bride.nickname}}', { ...script, fontSize: 112 }, { animation: anim('letters', 1800, 700) }),
+      text('in-cover-date', { x: cx(860), y: 1250, w: 860 }, '{{events.akad.date}}', { ...caps, fontSize: 34, letterSpacing: 4, color: '$text', lineHeight: 1.3 }, { animation: rise(1100) }),
+      text('in-cover-guest', { x: cx(860), y: 1325, w: 860 }, 'Kepada Yth.\n{{guest.name}}', { ...body, fontSize: 36, lineHeight: 1.3 }, { animation: rise(1300) }),
       orn('in-cover-teratai', 'inai-teratai', { x: cx(1000), y: 1440, w: 1000 }, { animation: anim('slide-up', 2000, 300), parallax: -0.1 }),
       widget({ id: 'in-music', type: 'widget', x: 930, y: 40, width: 110, height: 110, widget: { kind: 'music', autoplay: true, loop: true } }),
     ]),

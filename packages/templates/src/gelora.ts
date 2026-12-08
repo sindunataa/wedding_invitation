@@ -80,8 +80,9 @@ const look: BlockLook = {
   muted: { ...muted },
   backgrounds: ['$background', '$surface'],
   surfaces: ['$surface', '$background'],
-  // Beside the content, below the heading, so the waves never cross a title.
-  decorate: (id, height) => [wave(id, Math.max(0, Math.round(height * 0.55) - 156), id.length % 2 === 0, 480)],
+  // Beside the content, below the heading, so the waves never cross a title. In the story section
+  // the timeline runs down the left, so the wave sits beside the heading there instead.
+  decorate: (id, height, kind) => [wave(id, kind === 'story' ? 0 : Math.max(0, Math.round(height * 0.55) - 156), id.length % 2 === 0, 480)],
 };
 
 export const gelora: TemplateDefinition = {
@@ -127,13 +128,16 @@ export const gelora: TemplateDefinition = {
   sections: [
     section('cover', 'cover', 1920, [
       orn('gl-cover-sinar', 'retro-sinar', { x: -180, y: 0, w: 1440, h: 1920 }, { opacity: 0.9, animation: anim('zoom-out', 2200, 0) }),
-      ellipse('gl-cover-oval', { x: 140, y: 470, w: 800, h: 980 }, { fill: '$background', stroke: { color: '$text', width: 5 }, animation: pop(300) }),
-      text('gl-cover-label', { x: cx(600), y: 640, w: 600 }, 'The Wedding of', { ...script, fontSize: 60 }, { animation: rise(500) }),
-      text('gl-cover-groom', { x: cx(640), y: 740, w: 640 }, '{{couple.groom.nickname}}', { ...display, fontSize: 120 }, { animation: anim('letters', 1200, 700) }),
-      text('gl-cover-and', { x: cx(200), y: 890, w: 200 }, '&', { ...script, fontSize: 110 }, { animation: pop(900) }),
-      text('gl-cover-bride', { x: cx(640), y: 1010, w: 640 }, '{{couple.bride.nickname}}', { ...display, fontSize: 120 }, { animation: anim('letters', 1200, 1000) }),
-      rect('gl-cover-date-pill', { x: cx(520), y: 1190, w: 520, h: 72 }, { fill: '$primary', radius: 36, animation: pop(1200) }),
-      text('gl-cover-date', { x: cx(520), y: 1208, w: 520 }, '{{events.akad.date}}', { fontFamily: '$body', fontSize: 28, fontWeight: 700, color: '$background' }, { animation: pop(1300) }),
+      // A taller oval with the couple's photo in a teal-ringed circle at the top.
+      ellipse('gl-cover-oval', { x: 110, y: 240, w: 860, h: 1220 }, { fill: '$background', stroke: { color: '$text', width: 5 }, animation: pop(300) }),
+      ellipse('gl-cover-ring', { x: 325, y: 345, w: 430, h: 430 }, { fill: '$secondary', animation: pop(400) }),
+      photo('gl-cover-photo', { x: 340, y: 360, w: 400, h: 400 }, 200, { animation: anim('zoom-out', 1200, 500), name: 'Foto sampul (ganti dari tab Media)' }),
+      text('gl-cover-label', { x: cx(600), y: 800, w: 600 }, 'The Wedding of', { ...script, fontSize: 56 }, { animation: rise(500) }),
+      text('gl-cover-groom', { x: cx(640), y: 875, w: 640 }, '{{couple.groom.nickname}}', { ...display, fontSize: 104 }, { animation: anim('letters', 1200, 700) }),
+      text('gl-cover-and', { x: cx(200), y: 990, w: 200 }, '&', { ...script, fontSize: 90 }, { animation: pop(900) }),
+      text('gl-cover-bride', { x: cx(640), y: 1080, w: 640 }, '{{couple.bride.nickname}}', { ...display, fontSize: 104 }, { animation: anim('letters', 1200, 1000) }),
+      rect('gl-cover-date-pill', { x: cx(520), y: 1225, w: 520, h: 72 }, { fill: '$primary', radius: 36, animation: pop(1200) }),
+      text('gl-cover-date', { x: cx(520), y: 1243, w: 520 }, '{{events.akad.date}}', { fontFamily: '$body', fontSize: 28, fontWeight: 700, color: '$background' }, { animation: pop(1300) }),
       rect('gl-cover-guest-box', { x: cx(700), y: 1560, w: 700, h: 170 }, { fill: '$surface', stroke: { color: '$text', width: 4 }, radius: 40, animation: rise(1400) }),
       text('gl-cover-guest', { x: cx(640), y: 1595, w: 640 }, 'Kepada Yth.\n{{guest.name}}', { ...body, fontSize: 34, fontWeight: 600, lineHeight: 1.3 }, { animation: rise(1500) }),
       widget({ id: 'gl-music', type: 'widget', x: 930, y: 40, width: 110, height: 110, widget: { kind: 'music', autoplay: true, loop: true } }),

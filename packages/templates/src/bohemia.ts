@@ -43,10 +43,10 @@ function heading(id: string, label: string, title: string, top: number, size = 9
 }
 
 /** Mandalas cut by the left and right edges, at different heights. */
-function edges(id: string, height: number, left = 'mandala-panah', right = 'mandala-renda'): DesignElementInput[] {
+function edges(id: string, height: number, left = 'mandala-panah', right = 'mandala-renda', leftTop?: number): DesignElementInput[] {
   const size = 440;
   return [
-    orn(`${id}-tepi-l`, left, { x: -size / 2, y: Math.max(0, Math.min(300, height - size)), w: size }, { opacity: 0.55, animation: soft(0), parallax: 0.15 }),
+    orn(`${id}-tepi-l`, left, { x: -size / 2, y: leftTop ?? Math.max(0, Math.min(300, height - size)), w: size }, { opacity: 0.55, animation: soft(0), parallax: 0.15 }),
     orn(`${id}-tepi-r`, right, { x: 1080 - size / 2, y: Math.max(0, height - size - 80), w: size }, { opacity: 0.55, animation: soft(200), parallax: -0.15 }),
   ];
 }
@@ -80,7 +80,8 @@ const look: BlockLook = {
   muted: { ...muted },
   backgrounds: ['$background', '$surface'],
   surfaces: ['$surface', '$background'],
-  decorate: (id, height) => edges(id, height, 'mandala-tombak', 'mandala-bulu'),
+  // The story timeline runs down the left, so there the left mandala moves up beside the heading.
+  decorate: (id, height, kind) => edges(id, height, 'mandala-tombak', 'mandala-bulu', kind === 'story' ? 0 : undefined),
 };
 
 export const bohemia: TemplateDefinition = {
@@ -125,12 +126,14 @@ export const bohemia: TemplateDefinition = {
   ],
   sections: [
     section('cover', 'cover', 1920, [
-      orn('bh-cover-mandala', 'mandala-sinar', { x: 40, y: 400, w: 1000 }, { opacity: 0.28, animation: anim('rotate', 2600, 0) }),
+      // The couple's photo is the sun of the big mandala; the words sit under it.
+      orn('bh-cover-mandala', 'mandala-sinar', { x: 140, y: 60, w: 800 }, { opacity: 0.28, animation: anim('rotate', 2600, 0) }),
       ...edges('bh-cover', 1920),
-      text('bh-cover-label', { x: cx(860), y: 640, w: 860 }, 'The Wedding of', { ...caps, fontSize: 32, letterSpacing: 10 }, { animation: rise(500) }),
-      text('bh-cover-names', { x: cx(960), y: 720, w: 960 }, '{{couple.groom.nickname}}\n&\n{{couple.bride.nickname}}', { ...script, fontSize: 140 }, { animation: anim('letters', 1800, 700) }),
-      text('bh-cover-date', { x: cx(860), y: 1230, w: 860 }, '{{events.akad.date}}', { ...caps, fontSize: 32, letterSpacing: 4, color: '$text', lineHeight: 1.3 }, { animation: rise(1100) }),
-      text('bh-cover-guest', { x: cx(860), y: 1310, w: 860 }, 'Kepada Yth.\n{{guest.name}}', { ...body, fontSize: 36, lineHeight: 1.3 }, { animation: rise(1300) }),
+      photo('bh-cover-photo', { x: 330, y: 250, w: 420, h: 420 }, 210, { animation: anim('zoom-out', 2000, 300), name: 'Foto sampul (ganti dari tab Media)' }),
+      text('bh-cover-label', { x: cx(860), y: 740, w: 860 }, 'The Wedding of', { ...caps, fontSize: 32, letterSpacing: 10 }, { animation: rise(500) }),
+      text('bh-cover-names', { x: cx(960), y: 810, w: 960 }, '{{couple.groom.nickname}}\n&\n{{couple.bride.nickname}}', { ...script, fontSize: 120 }, { animation: anim('letters', 1800, 700) }),
+      text('bh-cover-date', { x: cx(860), y: 1250, w: 860 }, '{{events.akad.date}}', { ...caps, fontSize: 32, letterSpacing: 4, color: '$text', lineHeight: 1.3 }, { animation: rise(1100) }),
+      text('bh-cover-guest', { x: cx(860), y: 1325, w: 860 }, 'Kepada Yth.\n{{guest.name}}', { ...body, fontSize: 36, lineHeight: 1.3 }, { animation: rise(1300) }),
       widget({ id: 'bh-music', type: 'widget', x: 930, y: 40, width: 110, height: 110, widget: { kind: 'music', autoplay: true, loop: true } }),
     ]),
     section('opening', 'opening', 1300, [

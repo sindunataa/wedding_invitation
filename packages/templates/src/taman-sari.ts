@@ -122,16 +122,18 @@ export const tamanSari: TemplateDefinition = {
   ],
   sections: [
     section('cover', 'cover', 1920, [
-      orn('ts-cover-glow', 'pendar', { x: 90, y: 380, w: 900 }, { animation: soft(0) }),
+      // The glow sits behind the couple's photo, a butterfly on its corner.
+      orn('ts-cover-glow', 'pendar', { x: 140, y: 140, w: 800 }, { animation: soft(0) }),
       ...blossoms('ts-cover', 440),
       ...garden('ts-cover', 1920),
-      orn('ts-cover-kupu', 'kupu-kupu-kiri', { x: 780, y: 500, w: 170 }, { rotation: 12, animation: anim('zoom-in', 1600, 1200), parallax: -0.35 }),
+      photo('ts-cover-photo', { x: 380, y: 330, w: 320, h: 420 }, 160, { animation: anim('zoom-out', 2000, 300), name: 'Foto sampul (ganti dari tab Media)' }),
+      orn('ts-cover-kupu', 'kupu-kupu-kiri', { x: 650, y: 300, w: 150 }, { rotation: 12, animation: anim('zoom-in', 1600, 1200), parallax: -0.35 }),
       orn('ts-cover-kupu-2', 'kupu-kupu-kanan', { x: 130, y: 1250, w: 110 }, { rotation: -10, animation: anim('zoom-in', 1600, 1500), parallax: -0.25 }),
-      text('ts-cover-label', { x: cx(860), y: 600, w: 860 }, 'The Wedding of', { ...caps, fontSize: 34, letterSpacing: 10 }, { animation: rise(300) }),
-      text('ts-cover-names', { x: cx(960), y: 690, w: 960 }, '{{couple.groom.nickname}}\n&\n{{couple.bride.nickname}}', { ...script, fontSize: 150 }, { animation: anim('letters', 1800, 600) }),
-      text('ts-cover-date', { x: cx(860), y: 1220, w: 860 }, '{{events.akad.date}}', { ...body, fontSize: 40, lineHeight: 1.2 }, { animation: rise(1000) }),
-      orn('ts-cover-sulur', 'sulur-kalung', { x: cx(460), y: 1262, w: 460 }, { animation: soft(1100) }),
-      text('ts-cover-guest', { x: cx(860), y: 1420, w: 860 }, 'Kepada Yth. Bapak/Ibu/Saudara/i\n{{guest.name}}', { ...body, fontSize: 34, lineHeight: 1.4 }, { animation: rise(1300) }),
+      text('ts-cover-label', { x: cx(860), y: 790, w: 860 }, 'The Wedding of', { ...caps, fontSize: 32, letterSpacing: 10 }, { animation: rise(300) }),
+      text('ts-cover-names', { x: cx(960), y: 855, w: 960 }, '{{couple.groom.nickname}}\n&\n{{couple.bride.nickname}}', { ...script, fontSize: 112 }, { animation: anim('letters', 1800, 600) }),
+      text('ts-cover-date', { x: cx(860), y: 1255, w: 860 }, '{{events.akad.date}}', { ...body, fontSize: 40, lineHeight: 1.2 }, { animation: rise(1000) }),
+      orn('ts-cover-sulur', 'sulur-kalung', { x: cx(420), y: 1300, w: 420 }, { animation: soft(1100) }),
+      text('ts-cover-guest', { x: cx(640), y: 1450, w: 640 }, 'Kepada Yth.\nBapak/Ibu/Saudara/i\n{{guest.name}}', { ...body, fontSize: 34, lineHeight: 1.4 }, { animation: rise(1300) }),
       widget({ id: 'ts-music', type: 'widget', x: 910, y: 1750, width: 130, height: 130, widget: { kind: 'music', autoplay: true, loop: true } }),
     ]),
     section('opening', 'opening', 1300, [

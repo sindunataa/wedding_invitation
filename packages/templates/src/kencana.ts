@@ -118,11 +118,13 @@ export const kencana: TemplateDefinition = {
   sections: [
     section('cover', 'cover', 1920, [
       framed('kc-cover', 'bingkai-antik'),
-      text('kc-cover-label', { x: cx(700), y: 560, w: 700 }, 'The Wedding of', { ...caps, fontSize: 30, letterSpacing: 10 }, { animation: rise(500) }),
-      text('kc-cover-names', { x: cx(720), y: 640, w: 720 }, '{{couple.groom.nickname}}\n&\n{{couple.bride.nickname}}', { ...script, fontSize: 130 }, { animation: anim('letters', 1800, 700) }),
-      orn('kc-cover-pembatas', 'pembatas-ukir', { x: cx(440), y: 1110, w: 440 }, { animation: anim('zoom-in', 1400, 1000) }),
-      text('kc-cover-date', { x: cx(700), y: 1250, w: 700 }, '{{events.akad.date}}', { ...caps, fontSize: 32, letterSpacing: 4, color: '$text', lineHeight: 1.3 }, { animation: rise(1100) }),
-      text('kc-cover-guest', { x: cx(700), y: 1330, w: 700 }, 'Kepada Yth.\n{{guest.name}}', { ...body, fontSize: 38, lineHeight: 1.3 }, { animation: rise(1300) }),
+      // The couple's photo in a rounded window under the frame's crest, the words below it.
+      photo('kc-cover-photo', { x: 380, y: 330, w: 320, h: 420 }, 160, { animation: anim('zoom-out', 2000, 300), name: 'Foto sampul (ganti dari tab Media)' }),
+      text('kc-cover-label', { x: cx(700), y: 775, w: 700 }, 'The Wedding of', { ...caps, fontSize: 30, letterSpacing: 10 }, { animation: rise(500) }),
+      text('kc-cover-names', { x: cx(720), y: 830, w: 720 }, '{{couple.groom.nickname}}\n&\n{{couple.bride.nickname}}', { ...script, fontSize: 96 }, { animation: anim('letters', 1800, 700) }),
+      orn('kc-cover-pembatas', 'pembatas-ukir', { x: cx(400), y: 1150, w: 400 }, { animation: anim('zoom-in', 1400, 1000) }),
+      text('kc-cover-date', { x: cx(700), y: 1290, w: 700 }, '{{events.akad.date}}', { ...caps, fontSize: 32, letterSpacing: 4, color: '$text', lineHeight: 1.3 }, { animation: rise(1100) }),
+      text('kc-cover-guest', { x: cx(700), y: 1360, w: 700 }, 'Kepada Yth.\n{{guest.name}}', { ...body, fontSize: 36, lineHeight: 1.3 }, { animation: rise(1300) }),
       widget({ id: 'kc-music', type: 'widget', x: 940, y: 24, width: 110, height: 110, widget: { kind: 'music', autoplay: true, loop: true } }),
     ]),
     section('opening', 'opening', 1300, [
@@ -262,12 +264,13 @@ export const kencana: TemplateDefinition = {
     ], '$surface'),
     section('closing', 'closing', 1920, [
       framed('kc-closing', 'bingkai-ukir'),
-      text('kc-closing-title', { x: cx(700), y: 480, w: 700 }, 'Terima Kasih', { ...script, fontSize: 120, lineHeight: 1.25 }, { animation: rise(200) }),
-      text('kc-closing-text', { x: cx(660), y: 680, w: 660, h: 280 }, 'Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.', { ...body, fontSize: 38 }, { animation: rise(400) }),
-      orn('kc-closing-pembatas', 'pembatas-lili', { x: cx(360), y: 990, w: 360 }, { animation: anim('zoom-in', 1400, 500) }),
-      text('kc-closing-label', { x: cx(700), y: 1230, w: 700 }, 'Kami yang berbahagia', { ...caps, fontSize: 28 }, { animation: rise(600) }),
-      text('kc-closing-names', { x: cx(720), y: 1290, w: 720 }, '{{couple.groom.nickname}} & {{couple.bride.nickname}}', { ...script, fontSize: 96 }, { animation: anim('letters', 1600, 700) }),
-      text('kc-closing-family', { x: cx(660), y: 1440, w: 660 }, 'Keluarga {{couple.groom.father}} & Keluarga {{couple.bride.father}}', { ...muted, fontSize: 30 }, { animation: rise(900) }),
+      // Everything sits above the frame's lower scrolls, the family line kept narrow and on two lines.
+      text('kc-closing-title', { x: cx(700), y: 440, w: 700 }, 'Terima Kasih', { ...script, fontSize: 120, lineHeight: 1.25 }, { animation: rise(200) }),
+      text('kc-closing-text', { x: cx(660), y: 620, w: 660, h: 240 }, 'Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir dan memberikan doa restu.', { ...body, fontSize: 38 }, { animation: rise(400) }),
+      orn('kc-closing-pembatas', 'pembatas-lili', { x: cx(320), y: 880, w: 320 }, { animation: anim('zoom-in', 1400, 500) }),
+      text('kc-closing-label', { x: cx(700), y: 1070, w: 700 }, 'Kami yang berbahagia', { ...caps, fontSize: 28 }, { animation: rise(600) }),
+      text('kc-closing-names', { x: cx(720), y: 1120, w: 720 }, '{{couple.groom.nickname}} & {{couple.bride.nickname}}', { ...script, fontSize: 96 }, { animation: anim('letters', 1600, 700) }),
+      text('kc-closing-family', { x: cx(560), y: 1250, w: 560 }, 'Keluarga {{couple.groom.father}}\n& Keluarga {{couple.bride.father}}', { ...muted, fontSize: 30 }, { animation: rise(900) }),
     ], '$background'),
   ],
 };
