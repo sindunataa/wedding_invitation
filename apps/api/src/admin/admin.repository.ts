@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { OrderStatus } from '@wedding/types';
 import { and, count, desc, eq, ilike, or, type SQL, sql } from 'drizzle-orm';
 import { type Database, DRIZZLE } from '../database/database.tokens';
-import { orders, users, weddings } from '../database/schema';
+import { designDocuments, orders, users, weddings } from '../database/schema';
 
 /** `%` and `_` typed by the admin are matched literally. */
 const like = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -53,5 +53,16 @@ export class AdminRepository {
       })
       .from(orders);
     return row ?? { paidCount: 0, paidAmount: 0, pending: 0 };
+  }
+
+  /** Designs per template they are based on (`source.templateId` in the Design JSON). */
+  async designCountsByTemplate(): Promise<Map<string, number>> {
+    const templateId = sql<string | null>`${designDocuments.document} -> 'source' ->> 'templateId'`;
+    const rows = await this.db
+      .select({ templateId, n: count() })
+      .from(designDocuments)
+      .where(sql`${templateId} is not null`)
+      .groupBy(templateId);
+    return new Map(rows.map((r) => [r.templateId!, r.n]));
   }
 }

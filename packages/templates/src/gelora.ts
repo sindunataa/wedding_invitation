@@ -170,8 +170,9 @@ export const gelora: TemplateDefinition = {
     section('closing', 'closing', 1920, [
       orn('gl-closing-sinar', 'retro-sinar', { x: -180, y: 0, w: 1440, h: 1920 }, { opacity: 0.35, animation: soft(0) }),
       ellipse('gl-closing-oval', { x: 120, y: 420, w: 840, h: 1080 }, { fill: '$background', stroke: { color: '$text', width: 5 }, animation: pop(200) }),
-      text('gl-closing-title', { x: cx(700), y: 600, w: 700 }, 'Terima Kasih!', { ...display, fontSize: 110 }, { animation: rise(300) }),
-      text('gl-closing-text', { x: cx(620), y: 780, w: 620, h: 280 }, 'Kehadiran dan doa restu Bapak/Ibu/Saudara/i adalah kebahagiaan terbesar bagi kami.', { ...body, fontSize: 34 }, { animation: rise(400) }),
+      // Two lines on purpose: on one line it wrapped by itself and ran into the text below.
+      text('gl-closing-title', { x: cx(700), y: 560, w: 700 }, 'Terima\nKasih!', { ...display, fontSize: 110 }, { animation: rise(300) }),
+      text('gl-closing-text', { x: cx(620), y: 860, w: 620, h: 200 }, 'Kehadiran dan doa restu Bapak/Ibu/Saudara/i adalah kebahagiaan terbesar bagi kami.', { ...body, fontSize: 34 }, { animation: rise(400) }),
       text('gl-closing-label', { x: cx(620), y: 1080, w: 620 }, 'Kami yang berbahagia', { ...script, fontSize: 56 }, { animation: rise(500) }),
       text('gl-closing-names', { x: cx(660), y: 1170, w: 660 }, '{{couple.groom.nickname}} & {{couple.bride.nickname}}', { ...display, fontSize: 72 }, { animation: anim('letters', 1200, 600) }),
       text('gl-closing-family', { x: cx(600), y: 1290, w: 600 }, 'Keluarga {{couple.groom.father}} & Keluarga {{couple.bride.father}}', { ...muted, fontSize: 28 }, { animation: rise(800) }),

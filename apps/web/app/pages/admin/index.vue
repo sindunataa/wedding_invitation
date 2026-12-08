@@ -47,10 +47,7 @@ const tone: Record<OrderStatus, string> = {
 
 <template>
   <main class="mx-auto max-w-6xl space-y-6 px-4 py-8">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="font-serif text-3xl text-brand-900">Pesanan</h1>
-      <NuxtLink to="/dashboard" class="text-sm text-brand-500 underline hover:text-brand-900">Dashboard</NuxtLink>
-    </div>
+    <AdminNav title="Pesanan" />
 
     <UiAlert v-if="forbidden" tone="error">Halaman ini khusus admin (ADMIN_EMAILS di .env API).</UiAlert>
     <UiAlert v-else-if="error" tone="error">{{ apiErrorMessage(error) }}</UiAlert>

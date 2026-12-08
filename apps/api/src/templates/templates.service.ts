@@ -10,10 +10,14 @@ import {
 } from '@wedding/templates';
 import type { TemplateDetailResponse, TemplateListResponse, TemplateSummaryDto } from '@wedding/types';
 import { TemplateFavoritesRepository } from './template-favorites.repository';
+import { TemplateSettingsRepository } from './template-settings.repository';
+
+/** Shown when a template the admin switched off is opened or applied. */
+export const TEMPLATE_UNAVAILABLE = 'Template ini sedang tidak tersedia';
 
 const CATEGORY_IDS = new Set<string>(TEMPLATE_CATEGORIES.map((c) => c.id));
 
-function toSummary(template: TemplateDefinition, favorite: boolean): TemplateSummaryDto {
+export function toSummary(template: TemplateDefinition, favorite: boolean): TemplateSummaryDto {
   const full = buildTemplateDocument(template);
   return {
     id: template.id,
@@ -30,15 +34,19 @@ function toSummary(template: TemplateDefinition, favorite: boolean): TemplateSum
 
 @Injectable()
 export class TemplatesService {
-  constructor(private readonly favorites: TemplateFavoritesRepository) {}
+  constructor(
+    private readonly favorites: TemplateFavoritesRepository,
+    private readonly settings: TemplateSettingsRepository,
+  ) {}
 
   async list(
     userId: string,
     filter: { query?: string; category?: string; favoritesOnly?: boolean },
   ): Promise<TemplateListResponse> {
-    const favoriteIds = await this.favorites.listIds(userId);
+    const [favoriteIds, inactive] = await Promise.all([this.favorites.listIds(userId), this.settings.inactiveIds()]);
     const category = filter.category && CATEGORY_IDS.has(filter.category) ? (filter.category as TemplateCategory) : undefined;
     const templates = searchTemplates({ query: filter.query, category })
+      .filter((t) => !inactive.has(t.id))
       .filter((t) => !filter.favoritesOnly || favoriteIds.has(t.id))
       .map((t) => toSummary(t, favoriteIds.has(t.id)));
     return { templates, categories: TEMPLATE_CATEGORIES.map((c) => ({ id: c.id, label: c.label })) };
@@ -46,6 +54,9 @@ export class TemplatesService {
 
   async get(userId: string, templateId: string, variantId?: string): Promise<TemplateDetailResponse> {
     const template = this.require(templateId);
+    if (!(await this.settings.isActive(template.id))) {
+      throw new NotFoundException(TEMPLATE_UNAVAILABLE);
+    }
     const variant = findVariant(template, variantId) ?? template.variants[0]!;
     const favoriteIds = await this.favorites.listIds(userId);
     return {

@@ -97,7 +97,8 @@ function setup() {
     }),
   };
   const plans = { assertPublishedDesignFits: vi.fn(async (_id: string, _doc: unknown) => undefined) };
-  return { repo, plans, service: new DesignsService(repo as any, weddings as any, plans as any) };
+  const templateSettings = { inactive: new Set<string>(), isActive: async (id: string) => !templateSettings.inactive.has(id) };
+  return { repo, plans, templateSettings, service: new DesignsService(repo as any, weddings as any, plans as any, templateSettings as any) };
 }
 
 function edited(doc: DesignDocument, color: string): DesignDocument {
@@ -293,6 +294,14 @@ describe('DesignsService', () => {
     await expect(service.applyTemplate(WEDDING, OWNER, { templateId: 'nope', variantId: null, keepContent: true })).rejects.toBeInstanceOf(NotFoundException);
     await expect(service.applyTemplate(WEDDING, OWNER, { templateId: 'huruf', variantId: 'nope', keepContent: true })).rejects.toBeInstanceOf(NotFoundException);
     await expect(service.applyTemplate(WEDDING, STRANGER, { templateId: 'huruf', variantId: null, keepContent: true })).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('refuses templates the admin switched off', async () => {
+    const { service, templateSettings } = setup();
+    templateSettings.inactive.add('huruf');
+    await expect(service.applyTemplate(WEDDING, OWNER, { templateId: 'huruf', variantId: null, keepContent: true })).rejects.toThrow('Template ini sedang tidak tersedia');
+    const applied = await service.applyTemplate(WEDDING, OWNER, { templateId: 'sunyi', variantId: null, keepContent: true });
+    expect(applied.document.source?.templateId).toBe('sunyi');
   });
 
   it('keeps added sections when switching template, and only recolours within the same template', async () => {

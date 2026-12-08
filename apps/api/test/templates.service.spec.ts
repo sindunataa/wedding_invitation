@@ -16,7 +16,17 @@ class FakeFavorites {
   }
 }
 
-const setup = () => new TemplatesService(new FakeFavorites() as any);
+class FakeSettings {
+  inactive = new Set<string>();
+  async inactiveIds() {
+    return new Set(this.inactive);
+  }
+  async isActive(id: string) {
+    return !this.inactive.has(id);
+  }
+}
+
+const setup = (settings = new FakeSettings()) => new TemplatesService(new FakeFavorites() as any, settings as any);
 
 describe('TemplatesService', () => {
   it('lists every template with categories and a one-section preview', async () => {
@@ -53,6 +63,21 @@ describe('TemplatesService', () => {
     expect(res.document.theme.colors.background).toBe('#FFE600');
     expect(res.document.sections.length).toBeGreaterThan(1);
     expect((await service.get('u1', 'beton', 'tidak-ada')).variantId).toBe('monokrom');
+  });
+
+  it('hides templates the admin switched off, and 404s when one is opened', async () => {
+    const settings = new FakeSettings();
+    settings.inactive.add('beton');
+    settings.inactive.add('huruf');
+    const service = setup(settings);
+    const ids = (await service.list('u1', {})).templates.map((t) => t.id);
+    expect(ids).toEqual(TEMPLATES.map((t) => t.id).filter((id) => id !== 'beton' && id !== 'huruf'));
+    expect((await service.list('u1', { category: 'brutalism' })).templates).toEqual([]);
+
+    await service.setFavorite('u1', 'huruf', true);
+    expect((await service.list('u1', { favoritesOnly: true })).templates).toEqual([]);
+    await expect(service.get('u1', 'beton')).rejects.toThrow('Template ini sedang tidak tersedia');
+    expect((await service.get('u1', 'sunyi')).template.id).toBe('sunyi');
   });
 
   it('404s for unknown templates', async () => {

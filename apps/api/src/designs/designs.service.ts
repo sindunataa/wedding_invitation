@@ -28,6 +28,8 @@ import {
 } from '@wedding/types';
 import type { DesignDocumentRecord } from '../database/schema';
 import { PlansService } from '../plans/plans.service';
+import { TemplateSettingsRepository } from '../templates/template-settings.repository';
+import { TEMPLATE_UNAVAILABLE } from '../templates/templates.service';
 import { WeddingsService } from '../weddings/weddings.service';
 import { toDesignDto, toVersionDto } from './design.mapper';
 import { DesignsRepository } from './designs.repository';
@@ -49,6 +51,7 @@ export class DesignsService {
     private readonly repo: DesignsRepository,
     private readonly weddings: WeddingsService,
     private readonly plans: PlansService,
+    private readonly templateSettings: TemplateSettingsRepository,
   ) {}
 
   /** The wedding's design; created from the starter design on first open. */
@@ -175,6 +178,9 @@ export class DesignsService {
     const variant = template && findVariant(template, input.variantId);
     if (!template || !variant) {
       throw new NotFoundException('Template tidak ditemukan');
+    }
+    if (!(await this.templateSettings.isActive(template.id))) {
+      throw new NotFoundException(TEMPLATE_UNAVAILABLE);
     }
     const design = await this.ensure(weddingId);
     const { document, themeOnly } = applyTemplateTo(design.document, template, variant.id, {

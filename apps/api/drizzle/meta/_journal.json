@@ -92,6 +92,13 @@
       "when": 1796494354816,
       "tag": "0012_preview_link",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796697477194,
+      "tag": "0013_template_settings",
+      "breakpoints": true
     }
   ]
 }

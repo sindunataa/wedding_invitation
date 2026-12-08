@@ -134,8 +134,9 @@ export const laras: TemplateDefinition = {
     ], '$surface'),
     section('couple', 'couple', 2880, [
       ...backdrop('ls-couple', 2880),
-      ...heading('ls-couple', 'Mempelai', 'Dua Insan, Satu Ikatan', 110),
-      text('ls-couple-intro', { x: cx(760), y: 340, w: 760, h: 150 }, 'Dengan memohon rahmat Tuhan Yang Maha Esa, kami bermaksud menyelenggarakan pernikahan putra-putri kami:', { ...muted, fontSize: 34 }, { animation: rise(300) }),
+      // 90 like the other long titles: at 100 it wrapped onto the intro below.
+      ...heading('ls-couple', 'Mempelai', 'Dua Insan, Satu Ikatan', 110, 90),
+      text('ls-couple-intro', { x: cx(760), y: 330, w: 760, h: 150 }, 'Dengan memohon rahmat Tuhan Yang Maha Esa, kami bermaksud menyelenggarakan pernikahan putra-putri kami:', { ...muted, fontSize: 34 }, { animation: rise(300) }),
       ...person('ls-groom', 'groom', 640),
       text('ls-couple-and', { x: cx(300), y: 1620, w: 300 }, '&', { ...script, fontSize: 150, color: '$accent' }, { animation: anim('zoom-in', 1400), parallax: -0.2 }),
       ...person('ls-bride', 'bride', 1880),
